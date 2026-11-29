@@ -41,6 +41,20 @@ $flashPendentes = Flash::pull();
 if ($flashPendentes) {
     $flash = ['type' => $flashPendentes[0]['type'], 'message' => $flashPendentes[0]['message']];
 }
+
+// Barra de cotações (0014): dólar, euro e USDT com a variação do dia.
+// Aqui só lemos o que já está no banco — a página abre rápido e o JavaScript
+// renova a cada 5 minutos por /api/ticker.
+$fxTicker = [];
+if ($usuarioLogado && Schema::accessReady()) {
+    try {
+        $fxTicker = (new \App\Services\QuoteService())->ticker();
+    } catch (\Throwable $e) {
+        $fxTicker = [];
+    }
+}
+$fxNumero = static fn(float $valor): string => number_format($valor, ($valor > 0 && $valor < 1) ? 4 : 2, ',', '.');
+$fxSetas = ['up' => '▲', 'down' => '▼', 'flat' => '•'];
 $appName = 'SOMASE';
 $menu = [
     ['/dashboard', 'Visão geral', 'home'],
@@ -136,6 +150,20 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
                 <img src="/assets/brand/somase-wordmark-light.png" alt="SOMASE" width="91" height="20">
             </a>
             <div class="topbar-title"><span class="eyebrow"><?= Auth::canAccessAdmin() ? 'SOMASE · Administração' : 'SOMASE' ?></span><h1><?= htmlspecialchars($title ?? '') ?></h1></div>
+            <?php if ($fxTicker): ?>
+                <div class="fx-ticker" data-fx-ticker data-endpoint="/api/ticker" role="group" aria-label="Cotações do dia">
+                    <?php foreach ($fxTicker as $fx): $dir = (string) $fx['direction']; ?>
+                        <span class="fx-item is-<?= htmlspecialchars($dir) ?>" data-fx-item="<?= htmlspecialchars((string) $fx['code']) ?>">
+                            <span class="fx-arrow" data-fx-arrow aria-hidden="true"><?= $fxSetas[$dir] ?? '•' ?></span>
+                            <span class="fx-name"><?= htmlspecialchars((string) $fx['label']) ?></span>
+                            <span class="fx-short"><?= htmlspecialchars((string) $fx['short']) ?></span>
+                            <span class="fx-cur">R$</span><strong data-fx-rate><?= $fx['rate'] > 0 ? $fxNumero((float) $fx['rate']) : '—' ?></strong>
+                            <em data-fx-pct><?= ((float) $fx['change_pct'] > 0 ? '+' : '') . number_format((float) $fx['change_pct'], 2, ',', '.') ?>%</em>
+                        </span>
+                    <?php endforeach; ?>
+                    <span class="fx-time" data-fx-time hidden></span>
+                </div>
+            <?php endif; ?>
             <div class="topbar-actions">
                 <div class="topbar-popover" data-notif-root>
                     <button type="button" class="icon-button bell-button" data-notif-toggle aria-label="Notificações" aria-expanded="false">

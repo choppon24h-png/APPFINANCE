@@ -2,6 +2,7 @@
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Diagnostics;
 use App\Models\Currency;
 use App\Support\HttpClient;
 use PDO;
@@ -55,10 +56,11 @@ class QuoteService
      * Garante que existe cotação recente. Chamado nas telas que mostram
      * valores em outra moeda (contas, investimentos e painel).
      */
-    public function ensureFresh(bool $force = false): void
+    public function ensureFresh(bool $force = false, ?int $ttl = null): void
     {
         $ultima = $this->ultimaColeta();
-        if (!$force && $ultima !== null && (time() - $ultima) < self::TTL) {
+        $validade = $ttl ?? self::TTL;
+        if (!$force && $ultima !== null && (time() - $ultima) < $validade) {
             return;
         }
         try {
@@ -229,6 +231,76 @@ class QuoteService
         return max($datas);
     }
 
+    /**
+     * Cotações da barra do topo: dólar, euro e USDT com a variação do dia.
+     * Não busca na internet — quem decide atualizar é quem chama ensureFresh().
+     *
+     * @return array<int,array{code:string,label:string,short:string,rate:float,change_pct:float,direction:string,at:?string}>
+     */
+    public function ticker(): array
+    {
+        $variacoes = $this->variacoes();
+        $itens = [
+            ['code' => 'USD', 'label' => 'Dólar', 'short' => 'US$'],
+            ['code' => 'EUR', 'label' => 'Euro', 'short' => '€'],
+            ['code' => 'USDT', 'label' => 'Tether', 'short' => 'USDT'],
+        ];
+
+        $saida = [];
+        foreach ($itens as $item) {
+            $linha = $variacoes[$item['code']] ?? null;
+            $taxa = $linha !== null ? (float) $linha['rate'] : 0.0;
+            $pct = $linha !== null ? (float) $linha['change_pct'] : 0.0;
+            if ($taxa <= 0) {
+                $pct = 0.0;
+            }
+            $saida[] = [
+                'code'      => $item['code'],
+                'label'     => $item['label'],
+                'short'     => $item['short'],
+                'rate'      => $taxa,
+                'change_pct' => $pct,
+                'direction' => $taxa <= 0 ? 'flat' : ($pct > 0.005 ? 'up' : ($pct < -0.005 ? 'down' : 'flat')),
+                'at'        => $linha['fetched_at'] ?? null,
+            ];
+        }
+        return $saida;
+    }
+
+    /**
+     * Linhas de exchange_rates com a variação do dia.
+     * @return array<string,array{rate:float,change_pct:float,fetched_at:?string}>
+     */
+    private function variacoes(): array
+    {
+        $saida = [];
+        try {
+            $stmt = $this->pdo->query('SELECT base, rate, change_pct, fetched_at FROM exchange_rates');
+            foreach ($stmt->fetchAll(PDO::FETCH_OBJ) as $linha) {
+                $saida[strtoupper((string) $linha->base)] = [
+                    'rate'       => (float) $linha->rate,
+                    'change_pct' => (float) ($linha->change_pct ?? 0),
+                    'fetched_at' => $linha->fetched_at,
+                ];
+            }
+        } catch (Throwable $e) {
+            // Sem a 0014 (coluna change_pct): a barra mostra a cotação sem seta.
+            try {
+                $stmt = $this->pdo->query('SELECT base, rate, fetched_at FROM exchange_rates');
+                foreach ($stmt->fetchAll(PDO::FETCH_OBJ) as $linha) {
+                    $saida[strtoupper((string) $linha->base)] = [
+                        'rate'       => (float) $linha->rate,
+                        'change_pct' => 0.0,
+                        'fetched_at' => $linha->fetched_at,
+                    ];
+                }
+            } catch (Throwable $e2) {
+                return [];
+            }
+        }
+        return $saida;
+    }
+
     /** Quanto vale 1 unidade da moeda em reais, já formatado (ex.: R$ 5,56). */
     public function rateLabel(string $currency, ?string $symbol = null): string
     {
@@ -236,18 +308,69 @@ class QuoteService
         return $valor > 0 ? 'R$ ' . number_format($valor, $valor < 1 ? 6 : 4, ',', '.') : 'sem cotação';
     }
 
+    /**
+     * Grava a cotação e calcula a variação do dia usada pelas setas da barra
+     * do topo (migration 0014).
+     *
+     * A abertura é a primeira cotação do dia: se o registro é de hoje, ela é
+     * mantida; se virou o dia (ou é a primeira gravação), a cotação atual vira
+     * a abertura e a variação começa em zero — nada de inventar alta/baixa.
+     */
     private function gravar(string $base, float $rate, string $source): void
     {
+        $base = strtoupper($base);
+        $codigo = Diagnostics::inicio('cotacao.gravar', ['base' => $base, 'rate' => $rate, 'source' => $source]);
+        $abertura = $rate;
+        $anterior = null;
         try {
             $stmt = $this->pdo->prepare(
-                'INSERT INTO exchange_rates (base, quote, rate, source, fetched_at)
-                 VALUES (:base, :quote, :rate, :source, NOW())
-                 ON DUPLICATE KEY UPDATE rate = VALUES(rate), source = VALUES(source), fetched_at = NOW()'
+                'SELECT rate, day_open_rate, day_open_date FROM exchange_rates
+                  WHERE base = :base AND quote = :quote LIMIT 1'
             );
-            $stmt->execute(['base' => strtoupper($base), 'quote' => 'BRL', 'rate' => $rate, 'source' => $source]);
+            $stmt->execute(['base' => $base, 'quote' => 'BRL']);
+            $linha = $stmt->fetch(PDO::FETCH_OBJ);
+            if ($linha) {
+                $anterior = (float) $linha->rate;
+                $mesmoDia = (string) ($linha->day_open_date ?? '') === date('Y-m-d');
+                if ($mesmoDia && (float) $linha->day_open_rate > 0) {
+                    $abertura = (float) $linha->day_open_rate;
+                }
+            }
         } catch (Throwable $e) {
-            // Sem a tabela (0012 pendente) não há onde gravar: ignora.
+            // Banco sem a 0014: a abertura fica igual à cotação atual.
+            Diagnostics::falha('cotacao.leitura', $codigo, $e, ['base' => $base]);
         }
+
+        $variacao = $abertura > 0 ? round((($rate - $abertura) / $abertura) * 100, 4) : 0.0;
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO exchange_rates
+                    (base, quote, rate, source, day_open_rate, day_open_date, previous_rate, change_pct, fetched_at)
+                 VALUES (:base, :quote, :rate, :source, :abertura, :dia, :anterior, :variacao, NOW())
+                 ON DUPLICATE KEY UPDATE rate = VALUES(rate), source = VALUES(source),
+                    day_open_rate = VALUES(day_open_rate), day_open_date = VALUES(day_open_date),
+                    previous_rate = VALUES(previous_rate), change_pct = VALUES(change_pct),
+                    fetched_at = NOW()'
+            );
+            $stmt->execute([
+                'base' => $base, 'quote' => 'BRL', 'rate' => $rate, 'source' => $source,
+                'abertura' => $abertura, 'dia' => date('Y-m-d'), 'anterior' => $anterior, 'variacao' => $variacao,
+            ]);
+        } catch (Throwable $e) {
+            // Sem a tabela (0012) ou sem as colunas novas (0014): grava no
+            // formato antigo para não perder a cotação e deixa o registro.
+            Diagnostics::falha('cotacao.gravar', $codigo, $e, ['base' => $base, 'fallback' => 'formato_antigo']);
+            try {
+                $this->pdo->prepare(
+                    'INSERT INTO exchange_rates (base, quote, rate, source, fetched_at)
+                     VALUES (:base, :quote, :rate, :source, NOW())
+                     ON DUPLICATE KEY UPDATE rate = VALUES(rate), source = VALUES(source), fetched_at = NOW()'
+                )->execute(['base' => $base, 'quote' => 'BRL', 'rate' => $rate, 'source' => $source]);
+            } catch (Throwable $e2) {
+                Diagnostics::falha('cotacao.gravar', $codigo, $e2, ['base' => $base, 'fallback' => 'sem_tabela']);
+            }
+        }
+        Diagnostics::sucesso('cotacao.gravar', $codigo, ['base' => $base, 'variacao' => $variacao]);
     }
 
     private function precisa(string $base): bool

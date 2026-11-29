@@ -113,6 +113,13 @@ class Schema
                 'users' => ['two_factor_enabled', 'two_factor_secret', 'two_factor_confirmed_at', 'password_changed_at'],
             ],
         ],
+        [
+            'file'  => '0014_exchange_rate_trend.sql',
+            'label' => '0014 (variação das cotações na barra do topo)',
+            'columns' => [
+                'exchange_rates' => ['day_open_rate', 'day_open_date', 'previous_rate', 'change_pct'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */

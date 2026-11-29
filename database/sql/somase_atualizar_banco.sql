@@ -1264,6 +1264,42 @@ SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('user_notification_settings','notifications')) AS `tabelas_0013`;
 
 -- ============================================================
+-- 0014_exchange_rate_trend.sql — incluída integralmente (idempotente)
+-- ============================================================
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates' AND COLUMN_NAME = 'day_open_rate');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `exchange_rates` ADD COLUMN `day_open_rate` DECIMAL(18,8) NULL DEFAULT NULL AFTER `source`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates' AND COLUMN_NAME = 'day_open_date');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `exchange_rates` ADD COLUMN `day_open_date` DATE NULL DEFAULT NULL AFTER `day_open_rate`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates' AND COLUMN_NAME = 'previous_rate');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `exchange_rates` ADD COLUMN `previous_rate` DECIMAL(18,8) NULL DEFAULT NULL AFTER `day_open_date`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates' AND COLUMN_NAME = 'change_pct');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `exchange_rates` ADD COLUMN `change_pct` DECIMAL(10,4) NOT NULL DEFAULT 0.0000 AFTER `previous_rate`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+UPDATE `exchange_rates`
+   SET `day_open_rate` = `rate`,
+       `day_open_date` = DATE(`fetched_at`),
+       `change_pct`    = 0
+ WHERE `day_open_rate` IS NULL;
+SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates'
+          AND COLUMN_NAME IN ('day_open_rate','day_open_date','previous_rate','change_pct')) AS `colunas_0014`;
+
+-- ============================================================
 -- VERIFICACAO FINAL — esperado: 1 em cada coluna abaixo
 -- ============================================================
 SELECT

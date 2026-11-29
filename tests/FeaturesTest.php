@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0013', 'versao de schema esperada pelo codigo', '0013', Schema::version());
+check(Schema::version() === '0014', 'versao de schema esperada pelo codigo', '0014', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -212,6 +212,7 @@ check(str_contains($atualizador, "'0010_card_invoice_payments.sql' => ["), 'atua
 check(str_contains($atualizador, "'0011_onboarding_manual.sql' => ["), 'atualizador conhece a migration 0011');
 check(str_contains($atualizador, "'0012_investment_currency_brokers.sql' => ["), 'atualizador conhece a migration 0012');
 check(str_contains($atualizador, "'0013_notifications_profile_2fa.sql' => ["), 'atualizador conhece a migration 0013');
+check(str_contains($atualizador, "'0014_exchange_rate_trend.sql' => ["), 'atualizador conhece a migration 0014');
 
 grupo('SQL avulso da 0009 (para phpMyAdmin)');
 $sqlAvulso = __DIR__ . '/../database/sql/atualizar_0009_cartao.sql';
@@ -579,7 +580,64 @@ $transferView = (string) file_get_contents(__DIR__ . '/../app/Views/transactions
 check(str_contains($transferView, '$account->display_name'), 'transferencia usa o rotulo hierarquico');
 $reportsView = (string) file_get_contents(__DIR__ . '/../app/Views/reports/index.php');
 check(str_contains($reportsView, '$account->display_name'), 'relatorios usam o rotulo hierarquico');
-check(Schema::version() === '0013', 'versao do schema continua 0013 (rodada sem migration)');
+check(Schema::version() === '0014', 'schema avancou para 0014 com a barra de cotacoes');
+
+/* ------------------------------------------------------------------
+ | Barra de cotacoes do topo (0014)
+ | ---------------------------------------------------------------- */
+$rotas = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+check(str_contains($rotas, "'/ticker', 'QuoteController@ticker'"), 'rota /api/ticker registrada');
+
+$quoteController = (string) file_get_contents(__DIR__ . '/../app/Controllers/QuoteController.php');
+check(str_contains($quoteController, 'public function ticker'), 'controller expoe a acao ticker');
+check(str_contains($quoteController, '$servico->ensureFresh(false, 300)'), 'ticker renova a cotacao a cada 5 minutos');
+check(str_contains($quoteController, "'items'      => \$servico->ticker()"), 'endpoint devolve os itens da barra');
+
+$quoteService = (string) file_get_contents(__DIR__ . '/../app/Services/QuoteService.php');
+check(str_contains($quoteService, 'public function ticker'), 'servico tem ticker()');
+check(str_contains($quoteService, 'day_open_rate'), 'gravacao guarda a abertura do dia');
+check(str_contains($quoteService, 'previous_rate'), 'gravacao guarda a cotacao anterior');
+check(str_contains($quoteService, 'change_pct'), 'gravacao calcula a variacao percentual');
+check(str_contains($quoteService, "Diagnostics::falha('cotacao.gravar'"), 'falha de gravacao vai para o log');
+check(str_contains($quoteService, 'ensureFresh(bool $force = false, ?int $ttl = null)'), 'ensureFresh aceita validade propria');
+
+$header = (string) file_get_contents(__DIR__ . '/../app/Views/layout/app_header.php');
+check(str_contains($header, 'data-fx-ticker'), 'topo tem a barra de cotacoes');
+check(str_contains($header, 'data-fx-rate'), 'barra tem o valor da cotacao');
+check(str_contains($header, 'data-fx-arrow'), 'barra tem a seta de alta/baixa');
+check(str_contains($header, 'data-fx-pct'), 'barra tem o percentual de variacao');
+check(str_contains($header, 'data-endpoint="/api/ticker"'), 'barra aponta para o endpoint');
+
+$js = (string) file_get_contents(__DIR__ . '/../public/assets/js/app.js');
+check(str_contains($js, 'initFxTicker'), 'JS tem initFxTicker');
+check(str_contains($js, 'const INTERVALO = 5 * 60 * 1000'), 'JS usa intervalo de 5 minutos');
+check(str_contains($js, 'window.setInterval(carregar, INTERVALO)'), 'JS reagenda a atualizacao da barra');
+check(str_contains($js, "visibilitychange"), 'JS atualiza ao voltar para a aba');
+check(str_contains($js, "'is-changed'"), 'JS sinaliza valor alterado na barra');
+
+$css = (string) file_get_contents(__DIR__ . '/../public/assets/css/panel.css');
+foreach (['.fx-ticker', '.fx-item.is-up', '.fx-item.is-down', '.fx-item.is-flat'] as $classe) {
+    check(str_contains($css, $classe), "CSS tem $classe");
+}
+
+$migracao0014 = __DIR__ . '/../database/migrations/0014_exchange_rate_trend.sql';
+check(is_file($migracao0014), 'migration 0014 existe');
+$conteudo0014 = is_file($migracao0014) ? (string) file_get_contents($migracao0014) : '';
+foreach (['day_open_rate', 'day_open_date', 'previous_rate', 'change_pct'] as $coluna) {
+    check(str_contains($conteudo0014, "`$coluna`"), "migration 0014 cria exchange_rates.$coluna");
+}
+check(substr_count($conteudo0014, 'PREPARE stmt FROM @sql') === 4, 'migration 0014 protege as 4 colunas', 4, substr_count($conteudo0014, 'PREPARE stmt FROM @sql'));
+check(str_contains($conteudo0014, 'colunas_0014'), 'migration 0014 termina com a conferencia');
+
+$sql0014 = __DIR__ . '/../database/sql/atualizar_0014_cotacoes_ticker.sql';
+check(is_file($sql0014), 'SQL avulso da 0014 existe');
+$conteudoSql0014 = is_file($sql0014) ? (string) file_get_contents($sql0014) : '';
+check(str_contains($conteudoSql0014, 'colunas_0014'), 'SQL avulso da 0014 confere as colunas');
+check(str_contains($conteudoSql0014, 'day_open_rate'), 'SQL avulso da 0014 cria a abertura do dia');
+
+$manual = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
+check(str_contains($manual, 'Barra de cotações'), 'manual documenta a barra de cotacoes');
+check(str_contains($manual, '0014'), 'historico do manual cita a 0014');
 
 /* ------------------------------------------------------------------
  | Resultado

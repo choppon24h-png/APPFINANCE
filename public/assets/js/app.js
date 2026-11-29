@@ -1132,6 +1132,90 @@
         });
     };
 
+    /* ---------- barra de cotações do topo (0014) ---------- */
+    // O HTML já vem com a última cotação do banco; aqui renovamos por
+    // /api/ticker a cada 5 minutos (e quando a aba volta a ficar visível),
+    // trocando seta, valor e cor sem recarregar a página.
+    const initFxTicker = () => {
+        const raiz = document.querySelector('[data-fx-ticker]');
+        if (!raiz) return;
+        const endpoint = raiz.getAttribute('data-endpoint') || '/api/ticker';
+        const INTERVALO = 5 * 60 * 1000;
+        const SETAS = { up: '▲', down: '▼', flat: '•' };
+        let ultimaBusca = 0;
+        let ocupado = false;
+
+        const numero = (valor) => (Number(valor) || 0)
+            .toLocaleString('pt-BR', { minimumFractionDigits: (valor > 0 && valor < 1) ? 4 : 2, maximumFractionDigits: (valor > 0 && valor < 1) ? 4 : 2 });
+
+        const pct = (valor) => {
+            const n = Number(valor) || 0;
+            return (n > 0 ? '+' : '') + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+        };
+
+        const pintar = (itens, atualizadoEm) => {
+            (itens || []).forEach((item) => {
+                const alvo = raiz.querySelector('[data-fx-item="' + item.code + '"]');
+                if (!alvo) return;
+                const direcao = item.direction || 'flat';
+                const valor = Number(item.rate) || 0;
+                const texto = valor > 0 ? numero(valor) : '—';
+                const campoValor = alvo.querySelector('[data-fx-rate]');
+                const campoPct = alvo.querySelector('[data-fx-pct]');
+                const seta = alvo.querySelector('[data-fx-arrow]');
+                const mudou = campoValor && campoValor.textContent.trim() !== texto;
+
+                alvo.classList.remove('is-up', 'is-down', 'is-flat');
+                alvo.classList.add('is-' + direcao);
+                if (campoValor) campoValor.textContent = texto;
+                if (campoPct) campoPct.textContent = pct(item.change_pct);
+                if (seta) seta.textContent = SETAS[direcao] || '•';
+                alvo.setAttribute('title', (item.label || item.code) + ' em reais · variação do dia ' + pct(item.change_pct));
+
+                if (mudou) {
+                    alvo.classList.remove('is-changed');
+                    // reinicia a animação de piscada
+                    void alvo.offsetWidth;
+                    alvo.classList.add('is-changed');
+                }
+            });
+
+            const horario = raiz.querySelector('[data-fx-time]');
+            if (horario && atualizadoEm) {
+                const quando = new Date(String(atualizadoEm).replace(' ', 'T'));
+                if (!Number.isNaN(quando.getTime())) {
+                    horario.textContent = 'atualizado ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    horario.hidden = false;
+                }
+            }
+        };
+
+        const carregar = async () => {
+            if (ocupado) return;
+            ocupado = true;
+            ultimaBusca = Date.now();
+            try {
+                const resposta = await fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                if (resposta.ok) {
+                    const dados = await resposta.json();
+                    pintar(dados.items, dados.updated_at);
+                }
+            } catch (erro) {
+                // Offline ou API fora: mantém o valor que já está na tela.
+            } finally {
+                ocupado = false;
+            }
+        };
+
+        carregar();
+        window.setInterval(carregar, INTERVALO);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && (Date.now() - ultimaBusca) >= INTERVALO) {
+                carregar();
+            }
+        });
+    };
+
     /* ---------- bootstrap ---------- */
     ready(() => {
         initShell();
@@ -1141,6 +1225,7 @@
         initMoneyInputs();
         initCurrencyFields();
         initTopbarPanels();
+        initFxTicker();
         initLogin();
         initRegister();
         initModalityMenu();

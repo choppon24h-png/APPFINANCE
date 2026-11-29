@@ -288,6 +288,42 @@ php tests/DocumentsTest.php      # 62 verificações, sem banco
 bash tools/validar_tudo.sh       # PHP, JS, paridade SQL e smoke test
 ```
 
+## Barra de cotações no topo (29/11/2026 — rodada 8)
+O cabeçalho ganhou uma barra com **dólar, euro e USDT** em reais, com seta de alta/baixa e
+variação do dia, renovada a cada 5 minutos sem recarregar a página.
+1. **`exchange_rates` ganhou a variação** (migration **0014**): `day_open_rate`,
+   `day_open_date`, `previous_rate` e `change_pct`. A abertura é a primeira cotação do
+   dia; a variação é `(rate - abertura) / abertura`. Virou o dia, a cotação atual passa a
+   ser a abertura (0,00%) — nada de seta inventada.
+2. **`QuoteService::ticker()`** devolve os três pares com `rate`, `change_pct` e
+   `direction` (`up`/`down`/`flat`). `ensureFresh()` aceita validade própria: a barra usa
+   **300 s**, enquanto contas e investimentos continuam com 900 s.
+3. **`GET /api/ticker`** (`QuoteController@ticker`) renova a cotação quando o cache passa
+   de 5 minutos e devolve `{updated_at, ttl, items[]}`.
+4. **`app_header.php`** renderiza a barra com o que já está no banco (página abre rápido) e
+   `initFxTicker()` (em `app.js`) atualiza por `fetch` a cada 5 minutos, ao voltar para a
+   aba e com piscada quando o valor muda.
+5. **Responsivo**: em todas as larguras aparecem nome, `R$`, valor e percentual; o horário
+   "atualizado HH:MM" só cabe acima de 1500px. Abaixo de 1300px a barra vira a segunda
+   linha do cabeçalho (o título e o chip do usuário não são espremidos), no celular fica
+   mais compacta e, abaixo de 480px, mostra só seta + nome + valor.
+6. **Sem internet** a barra mantém o último valor gravado; a gravação tem fallback para o
+   formato antigo (banco sem a 0014) e registra tudo em `storage/logs` via `Diagnostics`.
+### Migration e ordem de deploy (0014)
+- Migration: **`database/migrations/0014_exchange_rate_trend.sql`** — 4 colunas em
+  `exchange_rates`, com `UPDATE` de primeira carga (abertura = cotação atual).
+- SQL avulso: **`database/sql/atualizar_0014_cotacoes_ticker.sql`** (idempotente, termina
+  com `colunas_0014` = 4).
+- Versão PostgreSQL regenerada: `database/postgresql/0014_exchange_rate_trend.pg.sql`.
+- O `Schema::boot()` aplica a 0014 sozinho no primeiro acesso; `/_atualizar.php?sql=1`
+  também executa. Rodar o SQL antes dos arquivos não quebra nada.
+### Testes da rodada 8
+```bash
+php tests/FeaturesTest.php      # 396 verificações (inclui a barra de cotações)
+php tests/SmokeTest.php         # direção da seta, ordem dos pares e colunas da 0014
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
 ## Hierarquia das contas nos seletores (29/11/2026 — rodada 7)
 O filtro **Todas as contas** de `/lancamentos` mostrava as modalidades (investimento e
 cartão) soltas no fim da lista, longe da conta principal, e nomes repetidos apareciam
@@ -310,7 +346,7 @@ de todos os bancos ficavam empilhadas no rodapé do seletor.
    validação, então basta subir os arquivos.
 ### Testes da rodada 7
 ```bash
-php tests/FeaturesTest.php      # 359 verificações (inclui a hierarquia e a guarda)
+php tests/FeaturesTest.php      # 359 na rodada 7 · 396 hoje
 php tests/SmokeTest.php         # ordem pai→filhas, display_name, duplicata e grupos
 php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
@@ -355,7 +391,7 @@ o **sino de notificações**, com contador de não lidas e painel com os último
 ### Testes da rodada
 
 ```bash
-php tests/FeaturesTest.php      # 339 na rodada 6 · 359 hoje
+php tests/FeaturesTest.php      # 339 na rodada 6 · 396 hoje
 php tests/SmokeTest.php         # preferências, dedupe de notificação e TOTP (com banco)
 php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único

@@ -107,6 +107,30 @@ sistema tenta o próximo e mantém a última cotação gravada, sem travar a tel
 - Em `/investimentos` a coluna **Aplicado** mostra o valor original na moeda
   (US$ 1.000,00, por exemplo) e **Valor de hoje** mostra a conversão atualizada.
 
+### Barra de cotações no topo
+
+No canto direito do cabeçalho ficam três cápsulas com a cotação do dia:
+
+```
+▲ Dólar R$ 5,56 +1,06%    • Euro R$ 6,08 0,00%    ▼ Tether R$ 5,55 -0,18%
+```
+
+- **▲ verde** = subiu em relação à abertura do dia; **▼ vermelho** = caiu;
+  **• cinza** = estável.
+- Cada cápsula traz a seta, o nome da moeda, o valor em reais e o percentual do dia.
+  Passar o mouse mostra o nome completo, a variação e a hora da coleta.
+- Acima de 1500px aparece também o horário "atualizado HH:MM" no fim da barra.
+- A barra **se atualiza sozinha a cada 5 minutos**, sem recarregar a página (e também
+  quando você volta para a aba). Quando o valor muda, a cápsula pisca uma vez.
+- A variação é sempre medida contra a **primeira cotação do dia** daquela moeda, então
+  a seta não muda de direção a cada atualização. Se ainda não houve coleta no dia, a
+  primeira passa a ser a abertura (0,00%).
+- Abaixo de 1300px a barra ganha uma linha própria abaixo do título (o título e o seu
+  nome não ficam espremidos); no celular ela fica compacta e, abaixo de 480px, mostra
+  só a seta, o nome e o valor.
+- A cotação em si continua vindo da AwesomeAPI (com open.er-api e CoinGecko de
+  reserva). Sem internet, a barra mantém o último valor gravado e apenas para de
+  piscar.
 ## 3. Lançamentos
 
 `/lancamentos` lista tudo o que entra e sai. Por padrão abre nos **débitos do mês**;
@@ -331,6 +355,11 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 
 ## 13. Histórico de versões
 
+- **0014** — Barra de cotações no topo: dólar, euro e USDT em reais, com seta de alta,
+  baixa ou estável, percentual de variação do dia e atualização automática a cada 5
+  minutos (endpoint `/api/ticker`). A variação é calculada contra a abertura do dia,
+  guardada em `exchange_rates` (`day_open_rate`, `day_open_date`, `previous_rate`,
+  `change_pct`); sem migration aplicada a barra continua mostrando a cotação sem seta.
 - **0013 · correção de 29/11** — Hierarquia das contas nos seletores: o filtro de
   Lançamentos (e formulários, transferências, importação, relatórios e investimentos)
   passou a listar a conta principal seguida das modalidades com **↳** e o tipo da

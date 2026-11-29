@@ -1400,6 +1400,25 @@ SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
        (SELECT COUNT(*) FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('user_notification_settings','notifications')) AS "tabelas_0013";
 
+-- ===== 0014_exchange_rate_trend.sql =====
+ALTER TABLE "exchange_rates" ADD COLUMN IF NOT EXISTS "day_open_rate" numeric(18,8) NULL DEFAULT NULL;
+
+ALTER TABLE "exchange_rates" ADD COLUMN IF NOT EXISTS "day_open_date" date NULL DEFAULT NULL;
+
+ALTER TABLE "exchange_rates" ADD COLUMN IF NOT EXISTS "previous_rate" numeric(18,8) NULL DEFAULT NULL;
+
+ALTER TABLE "exchange_rates" ADD COLUMN IF NOT EXISTS "change_pct" numeric(10,4) NOT NULL DEFAULT 0.0000;
+
+UPDATE "exchange_rates"
+   SET "day_open_rate" = "rate",
+       "day_open_date" = DATE("fetched_at"),
+       "change_pct"    = 0
+ WHERE "day_open_rate" IS NULL;
+
+SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates'
+          AND COLUMN_NAME IN ('day_open_rate','day_open_date','previous_rate','change_pct')) AS "colunas_0014";
+
 -- ------------------------------------------------------------
 -- ajusta as sequences de identity apos cargas com id explicito
 -- ------------------------------------------------------------

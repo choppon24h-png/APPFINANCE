@@ -54,6 +54,28 @@ class QuoteController extends Controller
         ]);
     }
 
+    /**
+     * Barra de cotações do topo: dólar, euro e USDT com a variação do dia.
+     * A barra do topo chama este endpoint a cada 5 minutos, então ele renova
+     * a cotação quando o cache passou de 5 minutos (TTL próprio, menor que os
+     * 15 minutos usados pelas telas de conta e investimento).
+     */
+    public function ticker(): void
+    {
+        $servico = new QuoteService();
+        try {
+            $servico->ensureFresh(false, 300);
+        } catch (Throwable $e) {
+            // Sem internet: devolve a última cotação boa gravada.
+        }
+
+        $this->json([
+            'updated_at' => $servico->lastUpdated(),
+            'ttl'        => 300,
+            'items'      => $servico->ticker(),
+        ]);
+    }
+
     /** Autocomplete de ativos para o campo "código do ativo". */
     public function search(): void
     {

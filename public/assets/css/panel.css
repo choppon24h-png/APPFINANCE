@@ -1,7 +1,7 @@
 /* Rodada 6 — painel do usuário no topo, notificações, 2FA e preferências */
 
 /* ---------- ações do topo ---------- */
-.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
 
 .topbar-popover { position: relative; }
 
@@ -63,6 +63,8 @@
 
 .user-chip {
     display: flex;
+    flex-shrink: 1;
+    min-width: 0;
     align-items: center;
     gap: 8px;
     padding: 4px 10px 4px 5px;
@@ -76,8 +78,8 @@
 
 .user-chip:hover { border-color: var(--brand-blue-2); }
 .user-chip .avatar { width: 30px; height: 30px; flex: 0 0 30px; }
-.user-chip-name { display: flex; flex-direction: column; line-height: 1.15; font-size: 12px; font-weight: 650; text-align: left; overflow: hidden; }
-.user-chip-name small { font-size: 9.5px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.user-chip-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; font-size: 12px; font-weight: 650; text-align: left; overflow: hidden; }
+.user-chip-name small { font-size: 9.5px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-chip .chev { color: var(--muted); font-size: 12px; }
 
 /* ---------- painéis dropdown ---------- */
@@ -411,4 +413,106 @@
     .quick-add b { display: none; }
     .panel-head { padding: 10px 12px; }
     .notif-panel .notif-item { padding: 9px 12px; }
+}
+
+/* ---------- barra de cotações do topo (0014) ---------- */
+/* Dólar, euro e USDT em reais, com seta de alta/baixa. O HTML já vem com a
+   última cotação do banco; o JS renova a cada 5 minutos por /api/ticker. */
+.fx-ticker {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 4px;
+}
+
+.fx-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: rgba(18, 37, 74, .55);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color .2s ease, background .2s ease;
+}
+
+.fx-item .fx-name,
+.fx-item .fx-short { color: var(--muted, #93a4bd); font-weight: 600; letter-spacing: .01em; }
+.fx-item .fx-short { display: none; }
+.fx-item .fx-cur { font-size: 10px; color: #93a4bd; font-weight: 600; }
+.fx-item strong { font-size: 11.5px; font-weight: 700; color: #eaf1fb; }
+.fx-item em { font-style: normal; font-size: 10.5px; font-weight: 700; color: #93a4bd; }
+.fx-item .fx-arrow { font-size: 8.5px; line-height: 1; color: #93a4bd; }
+
+.fx-item.is-up { border-color: rgba(52, 199, 120, .35); background: rgba(23, 84, 55, .35); }
+.fx-item.is-up .fx-arrow,
+.fx-item.is-up em { color: #4ade80; }
+
+.fx-item.is-down { border-color: rgba(248, 113, 113, .32); background: rgba(94, 32, 38, .35); }
+.fx-item.is-down .fx-arrow,
+.fx-item.is-down em { color: #f87171; }
+
+.fx-item.is-flat .fx-arrow,
+.fx-item.is-flat em { color: #93a4bd; }
+
+.fx-item.is-stale { opacity: .55; }
+
+.fx-time { font-size: 9.5px; color: #6f8099; white-space: nowrap; }
+.fx-time[hidden] { display: none; }
+
+/* Piscada curta quando o valor muda depois da atualização automática */
+@keyframes fxPulse { 0% { background: rgba(96, 165, 250, .35); } 100% { background: rgba(18, 37, 74, .55); } }
+.fx-item.is-changed { animation: fxPulse 1.1s ease-out; }
+
+/* Em telas médias o horário da atualização sai de cena; nome, R$ e
+   percentual continuam, que é o que o usuário precisa ler. */
+@media (max-width: 1500px) {
+    .fx-time { display: none; }
+    .fx-item { padding: 4px 8px; }
+}
+
+/* Abaixo de 1300px a barra ganha a própria linha no cabeçalho: assim o
+   título da página e o chip do usuário não são espremidos no tablet. */
+@media (max-width: 1300px) {
+    .topbar { flex-wrap: wrap; height: auto; padding: 9px 20px 7px; row-gap: 7px; }
+    .topbar-title { min-width: 0; }
+    .fx-ticker {
+        order: 10;
+        flex: 1 0 100%;
+        margin: 0;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .fx-ticker::-webkit-scrollbar { display: none; }
+    .fx-item { display: inline-flex; padding: 4px 8px; }
+    .fx-item .fx-name { display: inline; }
+    .fx-item .fx-short { display: none; }
+    /* Na linha própria sobra espaço: o nome volta e o R$ continua à vista
+       para não confundir o valor em reais com dólar. */
+    .fx-item .fx-cur { display: inline; }
+    .fx-item em { display: inline; }
+}
+
+/* No celular a linha das cotações fica mais compacta e a marca do topo sai
+   de cena: o menu lateral já tem o logotipo. */
+@media (max-width: 760px) {
+    .topbar { padding: 8px 14px 7px; }
+    .topbar-brand { display: none; }
+    .fx-item { padding: 4px 7px; font-size: 10.5px; }
+    .fx-item strong { font-size: 10.5px; }
+    .fx-item em { font-size: 10px; }
+}
+
+/* Em telas muito estreitas o percentual sai e fica só a seta + valor: as
+   três cotações cabem na linha, sem rolagem lateral. */
+@media (max-width: 480px) {
+    .fx-item em { display: none; }
+    .fx-item { gap: 4px; }
+    .fx-ticker { gap: 5px; }
 }

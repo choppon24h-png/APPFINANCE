@@ -147,6 +147,10 @@ try {
 /* ------------------------------------------------------------------
  | Moeda, corretora e cotação (0012)
  | ---------------------------------------------------------------- */
+// Fotografa o dolar antes de fixar a cotacao de teste, para devolver o valor real no fim.
+$dolarAntes = $pdo->query("SELECT rate, day_open_rate, day_open_date, previous_rate, change_pct, source, fetched_at
+    FROM exchange_rates WHERE base = 'USD' AND quote = 'BRL'")->fetch(PDO::FETCH_OBJ);
+
 $pdo->prepare("INSERT INTO exchange_rates (base, quote, rate, source, fetched_at)
                VALUES ('USD', 'BRL', 5.00000000, 'teste', NOW())
                ON DUPLICATE KEY UPDATE rate = 5.00000000, source = 'teste', fetched_at = NOW()")->execute();
@@ -321,6 +325,67 @@ foreach ($grupos as $grupo) {
 }
 check($grupoPai !== null, 'conta principal aparece como grupo em Contas');
 check(count($grupoPai['children']) === 3, 'grupo da conta principal lista as tres modalidades');
+
+/* ---------- rodada 8: barra de cotações do topo (0014) ---------- */
+$colunasTicker = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exchange_rates'
+      AND COLUMN_NAME IN ('day_open_rate','day_open_date','previous_rate','change_pct')")->fetchColumn();
+check($colunasTicker === 4, 'exchange_rates tem as quatro colunas da 0014');
+
+// $dolarAntes foi fotografado antes da cotacao fixa de teste (bloco 0012).
+$cotacao = new \App\Services\QuoteService();
+$barra = $cotacao->ticker();
+check(count($barra) === 3, 'barra traz três cotações');
+check(array_column($barra, 'code') === ['USD', 'EUR', 'USDT'], 'ordem da barra: dólar, euro e USDT');
+check(array_key_exists('direction', $barra[0]) && array_key_exists('change_pct', $barra[0]), 'item da barra traz direção e variação');
+
+$pdo->exec("UPDATE exchange_rates SET rate = 5.50000000, day_open_rate = 5.00000000,
+    day_open_date = CURDATE(), change_pct = 10.0000, fetched_at = NOW() WHERE base = 'USD'");
+$alta = (new \App\Services\QuoteService())->ticker()[0];
+check($alta['direction'] === 'up', 'variação positiva vira seta de alta');
+check(abs($alta['change_pct'] - 10.0) < 0.001, 'variação positiva chega com o percentual certo');
+check(abs($alta['rate'] - 5.5) < 0.001, 'barra mostra a cotação atual do dólar');
+
+$pdo->exec("UPDATE exchange_rates SET rate = 4.90000000, change_pct = -2.0000 WHERE base = 'USD'");
+$baixa = (new \App\Services\QuoteService())->ticker()[0];
+check($baixa['direction'] === 'down', 'variação negativa vira seta de baixa');
+
+$pdo->exec("UPDATE exchange_rates SET rate = 5.00000000, change_pct = 0.0000 WHERE base = 'USD'");
+$estavel = (new \App\Services\QuoteService())->ticker()[0];
+check($estavel['direction'] === 'flat', 'sem variação a barra fica estável');
+
+$pdo->exec("UPDATE exchange_rates SET rate = 0, change_pct = 0 WHERE base = 'USD'");
+$semCotacao = (new \App\Services\QuoteService())->ticker()[0];
+check($semCotacao['direction'] === 'flat' && $semCotacao['rate'] === 0.0, 'sem cotação a barra não inventa alta nem baixa');
+
+if ($dolarAntes) {
+    $pdo->prepare("UPDATE exchange_rates SET rate = ?, day_open_rate = ?, day_open_date = ?,
+            previous_rate = ?, change_pct = ?, source = ?, fetched_at = ? WHERE base = 'USD' AND quote = 'BRL'")
+        ->execute([
+            $dolarAntes->rate, $dolarAntes->day_open_rate, $dolarAntes->day_open_date,
+            $dolarAntes->previous_rate, $dolarAntes->change_pct, $dolarAntes->source, $dolarAntes->fetched_at,
+        ]);
+    // Se o banco já estava com variação incoerente (resíduo de rodada antiga), realinha
+    // o percentual com a abertura para o teste não devolver um estado inconsistente.
+    $abertura = (float) $dolarAntes->day_open_rate;
+    if ($abertura > 0 && $dolarAntes->day_open_date === date('Y-m-d')) {
+        $esperado = round((((float) $dolarAntes->rate) - $abertura) / $abertura * 100, 4);
+        if (abs($esperado - (float) $dolarAntes->change_pct) > 0.05) {
+            $pdo->prepare("UPDATE exchange_rates SET change_pct = ? WHERE base = 'USD' AND quote = 'BRL'")
+                ->execute([$esperado]);
+            echo "aviso: variação do dólar realinhada com a abertura ({$esperado}%)\n";
+        }
+    }
+}
+$restaurado = (new \App\Services\QuoteService())->ticker()[0];
+check($restaurado['rate'] > 0, 'cotação original do dólar volta ao final do teste');
+
+$coerente = $pdo->query("SELECT rate, day_open_rate, change_pct FROM exchange_rates
+    WHERE base = 'USD' AND quote = 'BRL'")->fetch(PDO::FETCH_OBJ);
+$calc = (float) $coerente->day_open_rate > 0
+    ? round((((float) $coerente->rate) - (float) $coerente->day_open_rate) / (float) $coerente->day_open_rate * 100, 4)
+    : 0.0;
+check(abs($calc - (float) $coerente->change_pct) < 0.05, 'percentual do dólar fecha com a abertura do dia');
 
 echo "SMOKE TEST PASSOU\n";
 

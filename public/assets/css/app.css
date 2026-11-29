@@ -194,6 +194,7 @@ p { margin: 0 0 10px; }
     backdrop-filter: blur(14px);
 }
 .topbar-title { flex: 1; min-width: 0; }
+@media (min-width: 1000px) { .topbar-title { min-width: 168px; } }
 .topbar-title h1 { margin: 1px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
 .eyebrow {
     display: block;
@@ -202,6 +203,9 @@ p { margin: 0 0 10px; }
     font-weight: 800;
     letter-spacing: .16em;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .quick-add {
     display: inline-flex; align-items: center; gap: 7px;

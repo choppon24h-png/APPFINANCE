@@ -151,6 +151,8 @@ Router::group([
         Router::get('/cep', 'CepController@lookup');
         // Cotação do dólar, euro e criptos (AwesomeAPI -> open.er-api -> CoinGecko)
         Router::get('/cotacoes', 'QuoteController@rates');
+        // Barra do topo: dólar, euro e USDT com variação do dia (renova a cada 5 min)
+        Router::get('/ticker', 'QuoteController@ticker');
         // Busca de ativos para o cadastro de investimento (B3, cripto e renda fixa)
         Router::get('/investimentos', 'QuoteController@search');
         // Painel de notificações do topo (sino)

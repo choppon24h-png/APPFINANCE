@@ -219,6 +219,30 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — barra de cotações no topo (0014)
+Dólar, euro e USDT no cabeçalho, com seta de alta/baixa, variação do dia e atualização
+automática a cada 5 minutos. **Esta rodada tem migration.**
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0014_cotacoes_ticker.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0014 pelo
+   `Schema::boot()`. A conferência final deve mostrar `colunas_0014 = 4`.
+2. **Arquivos novos**:
+   - `database/migrations/0014_exchange_rate_trend.sql`
+   - `database/sql/atualizar_0014_cotacoes_ticker.sql`
+   - `database/postgresql/0014_exchange_rate_trend.pg.sql`
+3. **Arquivos alterados principais**: `app/Services/QuoteService.php` (ticker + variação),
+   `app/Controllers/QuoteController.php` (`ticker()`), `routes/web.php` (`/api/ticker`),
+   `app/Core/Schema.php` (0014), `public/_atualizar.php` (0014),
+   `app/Views/layout/app_header.php` (barra), `public/assets/js/app.js` (`initFxTicker`),
+   `public/assets/css/panel.css` e `app.css`, `docs/MANUAL.md`, `README.md`.
+4. **Conferência depois do deploy**: abrir qualquer tela e ver a barra à direita do título
+   com três cápsulas (▲ verde, ▼ vermelho ou • cinza); passar o mouse mostra o nome da
+   moeda e a variação; recarregar depois de 5 minutos deve mudar o horário
+   "atualizado HH:MM". No celular a barra aparece na segunda linha do cabeçalho.
+5. **Se a barra aparecer sem seta** (`•` em todas): a 0014 ainda não rodou. Execute o SQL
+   acima; a cotação continua sendo gravada no formato antigo até lá (há fallback e log em
+   `storage/logs`).
+6. **Não use** `somase_instalacao_completa.sql` para atualizar banco com dados.
 ## Rodada 29/11/2026 — hierarquia das contas nos filtros (sem migration)
 Correção de leitura: o filtro **Todas as contas** de `/lancamentos` passa a mostrar a
 conta principal seguida das modalidades. **Nenhuma alteração de banco** — o schema
