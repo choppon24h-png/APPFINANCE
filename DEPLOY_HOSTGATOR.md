@@ -219,6 +219,42 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — notificações, painel do usuário e 2FA (0013)
+
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0013_notificacoes_2fa.sql` no phpMyAdmin, ou simplesmente
+   abra `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0013 pelo
+   `Schema::boot()`. A conferência final deve mostrar `colunas_users = 4` e
+   `tabelas_0013 = 2`.
+2. **Arquivos novos**:
+   - `app/Support/Totp.php`
+   - `app/Models/Notification.php`, `app/Models/NotificationSetting.php`
+   - `app/Services/NotificationService.php`
+   - `app/Controllers/ProfileController.php`, `app/Controllers/NotificationController.php`
+   - `app/Views/profile/index.php`, `app/Views/notifications/index.php`,
+     `app/Views/auth/two_factor.php`
+   - `public/assets/css/panel.css`
+   - `database/migrations/0013_notifications_profile_2fa.sql`
+3. **Arquivos alterados principais**: `routes/web.php` (rotas de perfil, notificações,
+   `/api/notificacoes` e `/login/2fa`), `app/Core/Schema.php`, `public/_atualizar.php`,
+   `app/Controllers/AuthController.php` (segundo fator no login),
+   `app/Views/layout/app_header.php` (sino e menu do usuário no topo),
+   `app/Views/layout/auth_header.php`, `app/Views/layout/site_header.php`,
+   `public/assets/js/app.js` (`initTopbarPanels`), `docs/MANUAL.md`.
+4. **Extensões necessárias**: nenhuma nova. O TOTP é gerado em PHP puro e o QR code usa
+   a imagem pública do `api.qrserver.com`; se o servidor bloquear saída HTTP, a chave em
+   texto continua funcionando no aplicativo autenticador.
+5. **Conferência rápida depois do deploy**: abrir o painel e ver o sino e o chip do
+   usuário ao lado de **Novo** (a barra lateral não mostra mais o bloco de usuário);
+   abrir `/perfil`, salvar as preferências de notificação e clicar em **Enviar aviso de
+   teste**; ativar o 2FA, sair e entrar digitando o código de 6 dígitos; conferir
+   `/notificacoes` e `GET /api/notificacoes`.
+6. **Atenção**: quem ativar o 2FA passa a depender do aplicativo autenticador. Se perder
+   o celular, o administrador pode desativar em `/admin/usuarios` (ou direto no banco:
+   `UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL,
+   two_factor_confirmed_at = NULL WHERE id = X;`).
+7. **Não use** `somase_instalacao_completa.sql` para atualizar banco com dados.
+
 ## Rodada 29/11/2026 — moeda, corretoras e cotação (0012)
 
 1. **Banco primeiro** (pode rodar duas vezes): envie e execute

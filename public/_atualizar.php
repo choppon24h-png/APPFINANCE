@@ -4,7 +4,7 @@
  *
  * Mostra o estado do ambiente (PHP, .env, banco, schema, permissões de
  * escrita, volume de dados e últimos erros do log) e aplica TODAS as
- * migrations pendentes em `database/migrations/` (0004 a 0012...).
+ * migrations pendentes em `database/migrations/` (0004 a 0013...).
  *
  * Acesso: logado como administrador OU com a chave do .env:
  *   https://seu-dominio.com/_atualizar.php   (formulário pede APP_SECRET)
@@ -152,6 +152,13 @@ const MIGRACOES = [
         'columns' => [
             'accounts' => ['currency', 'broker', 'is_foreign', 'live_quote', 'asset_symbol', 'quote_rate', 'quote_updated_at', 'balance_original'],
             'investments' => ['currency', 'original_amount', 'quote_rate', 'asset_symbol', 'quantity', 'quote_updated_at'],
+        ],
+    ],
+    '0013_notifications_profile_2fa.sql' => [
+        'label'   => '0013 — notificações, painel do usuário e 2FA',
+        'tables'  => ['user_notification_settings', 'notifications'],
+        'columns' => [
+            'users' => ['two_factor_enabled', 'two_factor_secret', 'two_factor_confirmed_at', 'password_changed_at'],
         ],
     ],
 ];
@@ -439,7 +446,7 @@ foreach ($arquivosLog as $logPath) {
 <div class="wrap">
     <img class="brand" src="/assets/brand/somase-logo-horizontal-light.png" alt="SOMASE">
     <h1>Diagnóstico do servidor</h1>
-    <p class="lead">Verifica o ambiente, o banco e aplica todas as migrations pendentes (0004 a 0012). O sistema também faz isso sozinho ao encontrar o banco atrasado.</p>
+    <p class="lead">Verifica o ambiente, o banco e aplica todas as migrations pendentes (0004 a 0013). O sistema também faz isso sozinho ao encontrar o banco atrasado.</p>
 
     <?php if ($erro !== ''): ?>
         <div class="msg err"><?= htmlspecialchars($erro) ?></div>

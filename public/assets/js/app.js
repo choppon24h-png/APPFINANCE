@@ -963,6 +963,175 @@
         atualizar();
     };
 
+    /* ---------- sino de notificações + menu do usuário (topo) ---------- */
+    const initTopbarPanels = () => {
+        const raizes = document.querySelectorAll('[data-notif-root], [data-user-root]');
+        if (!raizes.length) return;
+
+        const fecharTodos = (exceto) => {
+            raizes.forEach((raiz) => {
+                if (raiz === exceto) return;
+                const painel = raiz.querySelector('[data-notif-panel], [data-user-panel]');
+                const botao = raiz.querySelector('[data-notif-toggle], [data-user-toggle]');
+                if (painel) painel.hidden = true;
+                if (botao) botao.setAttribute('aria-expanded', 'false');
+                raiz.classList.remove('is-open');
+            });
+        };
+
+        const alternar = (raiz, painel, botao) => {
+            const abrir = painel.hidden;
+            fecharTodos(raiz);
+            painel.hidden = !abrir;
+            botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            raiz.classList.toggle('is-open', abrir);
+            return abrir;
+        };
+
+        /* ----- sino ----- */
+        const notifRoot = document.querySelector('[data-notif-root]');
+        const notifPainel = notifRoot && notifRoot.querySelector('[data-notif-panel]');
+        const notifBotao = notifRoot && notifRoot.querySelector('[data-notif-toggle]');
+        const notifLista = notifRoot && notifRoot.querySelector('[data-notif-list]');
+        const notifContador = notifRoot && notifRoot.querySelector('[data-notif-count]');
+
+        const pintarContador = (total) => {
+            if (!notifContador) return;
+            const numero = Number(total) || 0;
+            notifContador.textContent = numero > 99 ? '99+' : String(numero);
+            notifContador.classList.toggle('is-empty', numero <= 0);
+        };
+
+        const itemHtml = (item) => {
+            const nivel = ['info', 'success', 'warning', 'critical', 'danger'].indexOf(item.level) >= 0 ? item.level : 'info';
+            const url = item.url || '/notificacoes';
+            const ler = (valor) => String(valor == null ? '' : valor)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            return '<a class="notif-item level-' + nivel + (item.read ? ' is-read' : '') + '"'
+                + ' href="' + ler(url) + '" data-notif-id="' + Number(item.id) + '">'
+                + '<span class="notif-dot" aria-hidden="true"></span>'
+                + '<span class="notif-text"><strong>' + ler(item.title) + '</strong>'
+                + '<small>' + ler(item.message) + '</small>'
+                + '<em>' + ler(item.when) + '</em></span></a>';
+        };
+
+        let csrf = '';
+        const carregar = () => {
+            if (!notifLista) return;
+            fetch('/api/notificacoes', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then((resposta) => resposta.ok ? resposta.json() : null)
+                .then((dados) => {
+                    if (!dados) return;
+                    if (dados.csrf) csrf = dados.csrf;
+                    pintarContador(dados.unread);
+                    const itens = dados.items || [];
+                    notifLista.innerHTML = itens.length
+                        ? itens.map(itemHtml).join('')
+                        : '<p class="notif-empty">Tudo em ordem por aqui. Os avisos de vencimento, dólar e investimentos aparecem neste espaço.</p>';
+                })
+                .catch(() => {});
+        };
+
+        const marcar = (id) => {
+            if (!id) return;
+            fetch('/notificacoes/' + encodeURIComponent(id) + '/lida', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                },
+                credentials: 'same-origin',
+                body: '_csrf_token=' + encodeURIComponent(csrf),
+            }).then((r) => r.ok ? r.json() : null)
+                .then((dados) => { if (dados && typeof dados.unread !== 'undefined') pintarContador(dados.unread); })
+                .catch(() => {});
+        };
+
+        if (notifBotao && notifPainel) {
+            notifBotao.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                const aberto = alternar(notifRoot, notifPainel, notifBotao);
+                if (aberto) carregar();
+            });
+            if (notifPainel) notifPainel.addEventListener('click', (evento) => evento.stopPropagation());
+
+            if (notifLista) {
+                notifLista.addEventListener('click', (evento) => {
+                    const item = evento.target.closest('[data-notif-id]');
+                    if (!item) return;
+                    marcar(item.dataset.notifId);
+                    item.classList.add('is-read');
+                });
+            }
+
+            const marcarTodas = notifRoot.querySelector('[data-notif-readall]');
+            if (marcarTodas) {
+                marcarTodas.addEventListener('click', (evento) => {
+                    evento.preventDefault();
+                    evento.stopPropagation();
+                    fetch('/notificacoes/lidas', {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        },
+                        credentials: 'same-origin',
+                        body: '_csrf_token=' + encodeURIComponent(csrf),
+                    }).then((r) => r.ok ? r.json() : null)
+                        .then((dados) => {
+                            if (!dados) return;
+                            pintarContador(typeof dados.unread === 'undefined' ? 0 : dados.unread);
+                            if (notifLista) {
+                                notifLista.querySelectorAll('.notif-item').forEach((el) => el.classList.add('is-read'));
+                            }
+                        })
+                        .catch(() => {});
+                });
+            }
+
+            carregar();
+        }
+
+        /* ----- menu do usuário ----- */
+        const userRoot = document.querySelector('[data-user-root]');
+        const userPainel = userRoot && userRoot.querySelector('[data-user-panel]');
+        const userBotao = userRoot && userRoot.querySelector('[data-user-toggle]');
+        if (userBotao && userPainel) {
+            userBotao.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                alternar(userRoot, userPainel, userBotao);
+            });
+            userPainel.addEventListener('click', (evento) => evento.stopPropagation());
+        }
+
+        /* copiar a chave do 2FA */
+        document.querySelectorAll('[data-copy-target]').forEach((botao) => {
+            botao.addEventListener('click', () => {
+                const texto = botao.getAttribute('data-copy-target') || '';
+                const alvo = document.querySelector(texto);
+                if (!alvo) return;
+                const valor = (alvo.textContent || '').replace(/\s+/g, '');
+                const pronto = () => {
+                    const rotulo = botao.getAttribute('data-label') || botao.textContent;
+                    botao.setAttribute('data-label', rotulo);
+                    botao.textContent = 'Copiado!';
+                    setTimeout(() => { botao.textContent = rotulo; }, 1600);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(valor).then(pronto).catch(() => {});
+                }
+            });
+        });
+
+        document.addEventListener('click', () => fecharTodos(null));
+        document.addEventListener('keydown', (evento) => {
+            if (evento.key === 'Escape') fecharTodos(null);
+        });
+    };
+
     /* ---------- bootstrap ---------- */
     ready(() => {
         initShell();
@@ -971,6 +1140,7 @@
         initDateMasks();
         initMoneyInputs();
         initCurrencyFields();
+        initTopbarPanels();
         initLogin();
         initRegister();
         initModalityMenu();

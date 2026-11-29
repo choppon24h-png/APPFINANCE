@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\Flash;
 use App\Services\AuthAttemptService;
 use App\Services\OAuthService;
+use App\Support\Totp;
 
 class AuthController extends Controller {
 
@@ -71,6 +72,27 @@ class AuthController extends Controller {
             return;
         }
 
+        // Segundo fator: a senha conferiu, mas a sessão só abre depois do código.
+        $usuario = Auth::user();
+        if ((int) ($usuario->two_factor_enabled ?? 0) === 1 && !empty($usuario->two_factor_secret)) {
+            // Desmonta só o que autentica (sem apagar a sessão/cookie, que
+            // guardará a pendência do código). Auth::logout() destrói a sessão
+            // inteira e o navegador perderia a pendência do segundo fator.
+            unset(
+                $_SESSION['user'],
+                $_SESSION['user_id'],
+                $_SESSION['permissions'],
+                $_SESSION['login_at'],
+                $_SESSION['tenant_id'],
+                $_SESSION['user_tenants']
+            );
+            $_SESSION['_2fa_pending'] = (int) $usuario->id;
+            $_SESSION['_2fa_pending_at'] = time();
+            $_SESSION['_2fa_pending_email'] = $email;
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            $this->redirect('/login/2fa');
+        }
+
         AuthAttemptService::record(AuthAttemptService::ACTION_LOGIN, true, $email);
         AuditLogger::log('login', 'user', (int) Auth::user()->id, ['provider' => 'local']);
 
@@ -84,6 +106,63 @@ class AuthController extends Controller {
             $this->redirect('/selecionar-empresa');
         }
 
+        $this->redirect(Auth::canAccessAdmin() ? '/admin' : '/dashboard');
+    }
+
+    /** Tela do código de 6 dígitos (segundo fator). */
+    public function showTwoFactor(): void
+    {
+        if (empty($_SESSION['_2fa_pending'])) {
+            $this->redirect('/login');
+        }
+        if (Auth::check()) {
+            $this->redirect('/dashboard');
+        }
+        $this->view('auth/two_factor', [
+            'title' => 'Verificação em duas etapas',
+            'email' => (string) ($_SESSION['_2fa_pending_email'] ?? ''),
+            'erro'  => $this->mensagemErro(),
+            'csrf'  => $this->csrfToken(),
+        ], 'auth');
+    }
+
+    /** Confere o código TOTP e abre a sessão. */
+    public function verifyTwoFactor(): void
+    {
+        $id = (int) ($_SESSION['_2fa_pending'] ?? 0);
+        if ($id <= 0) {
+            $this->redirect('/login');
+        }
+        // Cinco minutos para digitar o código; depois volta para o login.
+        if (time() - (int) ($_SESSION['_2fa_pending_at'] ?? 0) > 300) {
+            unset($_SESSION['_2fa_pending'], $_SESSION['_2fa_pending_at'], $_SESSION['_2fa_pending_email']);
+            Flash::set('error', 'O tempo para digitar o código acabou. Entre novamente.');
+            $this->redirect('/login');
+        }
+        $codigo = (string) ($_POST['code'] ?? '');
+        $usuario = Auth::findUser($id);
+        if (!$usuario || (int) ($usuario->two_factor_enabled ?? 0) !== 1) {
+            unset($_SESSION['_2fa_pending']);
+            $this->redirect('/login');
+        }
+        if (!Totp::validar((string) $usuario->two_factor_secret, $codigo)) {
+            AuthAttemptService::record(AuthAttemptService::ACTION_LOGIN, false, (string) $usuario->email);
+            AuditLogger::log('login_2fa_failed', 'user', $id);
+            $this->view('auth/two_factor', [
+                'title' => 'Verificação em duas etapas',
+                'email' => (string) ($_SESSION['_2fa_pending_email'] ?? ''),
+                'erro'  => 'Código inválido ou expirado. Confira o aplicativo autenticador e tente novamente.',
+                'csrf'  => $this->csrfToken(),
+            ], 'auth');
+            return;
+        }
+        unset($_SESSION['_2fa_pending'], $_SESSION['_2fa_pending_at'], $_SESSION['_2fa_pending_email']);
+        Auth::loginUser($usuario);
+        AuthAttemptService::record(AuthAttemptService::ACTION_LOGIN, true, (string) $usuario->email);
+        AuditLogger::log('login', 'user', $id, ['provider' => 'local', 'two_factor' => true]);
+        if ($this->perfilIncompleto() && \App\Core\Schema::accessReady() && !Auth::canAccessAdmin()) {
+            $this->redirect('/cadastro/completar');
+        }
         $this->redirect(Auth::canAccessAdmin() ? '/admin' : '/dashboard');
     }
 

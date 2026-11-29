@@ -11,6 +11,7 @@ use App\Middlewares\SessionTimeoutMiddleware;
  | ------------------------------------------------------------------ */
 Router::publicRoutes([
     '/login',
+    '/login/2fa',
     '/logout',
     '/cadastro',
     '/cadastro/completar',
@@ -24,6 +25,10 @@ Router::get('/', fn() => header('Location: /dashboard'));
 Router::group(['middleware' => [CsrfMiddleware::class]], function () {
     Router::get('/login', 'AuthController@showLogin');
     Router::post('/login', 'AuthController@login');
+
+    // Segundo fator do login (código de 6 dígitos)
+    Router::get('/login/2fa', 'AuthController@showTwoFactor');
+    Router::post('/login/2fa', 'AuthController@verifyTwoFactor');
 
     Router::get('/cadastro', 'RegisterController@show');
     Router::post('/cadastro', 'RegisterController@store');
@@ -57,6 +62,19 @@ Router::group([
     Router::post('/boas-vindas/dispensar', 'DashboardController@dismissOnboarding');
     Router::post('/boas-vindas/reabrir', 'DashboardController@reopenOnboarding');
     Router::get('/manual', 'ManualController@index');
+    // Painel do usuário no topo (senha, 2FA e notificações)
+    Router::get('/perfil', 'ProfileController@index');
+    Router::post('/perfil/senha', 'ProfileController@updatePassword');
+    Router::post('/perfil/2fa/iniciar', 'ProfileController@startTwoFactor');
+    Router::post('/perfil/2fa/confirmar', 'ProfileController@confirmTwoFactor');
+    Router::post('/perfil/2fa/desativar', 'ProfileController@disableTwoFactor');
+    Router::post('/perfil/notificacoes', 'ProfileController@saveNotifications');
+    // Caixa de entrada de notificações
+    Router::get('/notificacoes', 'NotificationController@index');
+    Router::post('/notificacoes/lidas', 'NotificationController@readAll');
+    Router::post('/notificacoes/teste', 'NotificationController@test');
+    Router::post('/notificacoes/limpar', 'NotificationController@clear');
+    Router::post('/notificacoes/{id}/lida', 'NotificationController@read');
     // Cotação e catálogo de ativos (contas de investimento)
     Router::post('/cotacoes/atualizar', 'QuoteController@refresh');
     Router::post('/investimentos/catalogo/sincronizar', 'QuoteController@sync');
@@ -135,6 +153,8 @@ Router::group([
         Router::get('/cotacoes', 'QuoteController@rates');
         // Busca de ativos para o cadastro de investimento (B3, cripto e renda fixa)
         Router::get('/investimentos', 'QuoteController@search');
+        // Painel de notificações do topo (sino)
+        Router::get('/notificacoes', 'NotificationController@feed');
     });
 
     // Rota antiga de usuarios: agora aponta para o painel administrativo

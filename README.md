@@ -288,6 +288,52 @@ php tests/DocumentsTest.php      # 62 verificações, sem banco
 bash tools/validar_tudo.sh       # PHP, JS, paridade SQL e smoke test
 ```
 
+## Notificações, painel do usuário e 2FA (29/11/2026 — rodada 6)
+
+O topo do sistema ganhou duas peças e a barra lateral perdeu uma. O bloco do usuário
+saiu do pé do menu e virou um **chip ao lado do botão Novo**, com menu para Meu painel,
+Alterar senha, Verificação em duas etapas, Notificações e Manual. Ao lado do chip está
+o **sino de notificações**, com contador de não lidas e painel com os últimos avisos.
+
+1. **Painel do usuário** (`/perfil`), em quatro abas: dados, senha, segurança (2FA) e
+   notificações. A troca de senha exige a senha atual, mínimo de 8 caracteres com letras
+   e números, botão **mostrar** em cada campo e registro na auditoria.
+2. **2FA por TOTP** (`app/Support/Totp.php`, RFC 6238, sem dependência externa). A tela
+   mostra QR code e a chave em grupos de 4 (com botão copiar); o login pede o código de
+   6 dígitos e dá 5 minutos para digitar. Desativar exige a senha atual.
+3. **Preferências de notificação** (`user_notification_settings`): resumo diário do
+   dólar, alerta de cotação com teto e piso, alta e baixa de investimento em percentual,
+   vencimentos com antecedência configurável e repetição diária, saldo mínimo por conta e
+   resumo semanal por e-mail (guardado para quando houver SMTP).
+4. **Regras de geração** (`app/Services/NotificationService.php`): resumo forte de
+   pendências, vencimentos (2 dias antes, no dia e todo dia depois), fatura de cartão em
+   aberto, dólar do dia, teto/piso, alta/baixa de investimento e saldo baixo. Cada aviso
+   tem `dedupe_key` única por usuário: o mesmo alerta do mesmo dia nunca se repete, e a
+   checagem roda no máximo a cada 5 minutos por sessão.
+5. **Caixa de entrada** (`/notificacoes`) com filtros Todas / Não lidas, marcar lida,
+   marcar todas, limpar e aviso de teste. O painel do sino usa `GET /api/notificacoes`
+   e marca lida por `POST /notificacoes/{id}/lida` com token CSRF.
+
+### Migration e ordem de deploy (0013)
+
+- Migration: **`database/migrations/0013_notifications_profile_2fa.sql`** — 4 colunas em
+  `users` (`two_factor_enabled`, `two_factor_secret`, `two_factor_confirmed_at`,
+  `password_changed_at`), tabelas `user_notification_settings` e `notifications`.
+- SQL avulso: **`database/sql/atualizar_0013_notificacoes_2fa.sql`** (idempotente,
+  termina com `colunas_users` = 4 e `tabelas_0013` = 2).
+- Versão PostgreSQL regenerada: `database/postgresql/0013_notifications_profile_2fa.pg.sql`.
+- O `Schema::boot()` aplica a 0013 sozinho no primeiro acesso; `/_atualizar.php?sql=1`
+  também executa. Rodar o SQL antes dos arquivos não quebra nada.
+
+### Testes da rodada
+
+```bash
+php tests/FeaturesTest.php      # 339 verificações (rotas, 2FA, regras, views, 0013)
+php tests/SmokeTest.php         # preferências, dedupe de notificação e TOTP (com banco)
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+
 ## Moeda do investimento, corretoras e cotação (29/11/2026 — rodada 5)
 
 A conta de investimento passou a entender que nem todo dinheiro está em real. Quatro

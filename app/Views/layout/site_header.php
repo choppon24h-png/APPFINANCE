@@ -16,6 +16,7 @@
     <title><?= htmlspecialchars($title ?? 'SOMASE') ?> · SOMASE</title>
     <link href="/assets/css/app.css" rel="stylesheet">
     <link href="/assets/css/currency.css" rel="stylesheet">
+    <link href="/assets/css/panel.css" rel="stylesheet">
 </head>
 <body class="site-body">
 <header class="site-header">

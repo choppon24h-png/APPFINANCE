@@ -1,0 +1,227 @@
+<?php
+$membroDesde = !empty($usuario->created_at) ? date('d/m/Y', strtotime((string) $usuario->created_at)) : '—';
+$ultimoAcesso = !empty($usuario->last_login_at) ? date('d/m/Y H:i', strtotime((string) $usuario->last_login_at)) : 'primeiro acesso';
+$doisFatores = (int) ($usuario->two_factor_enabled ?? 0) === 1;
+$f = static fn(string $campo, string $default = '') => htmlspecialchars((string) ($prefs->$campo ?? $default));
+?>
+<section class="hero-row compact-hero">
+    <div>
+        <span class="eyebrow">Sua conta</span>
+        <h2 class="page-heading">Meu painel</h2>
+        <p class="page-subtitle">Senha, verificação em duas etapas e a personalização das notificações que o sistema envia para você.</p>
+    </div>
+    <div class="hero-actions">
+        <a class="button button-ghost" href="/notificacoes">Caixa de entrada<?= $naoLidas > 0 ? ' · ' . (int) $naoLidas : '' ?></a>
+    </div>
+</section>
+
+<nav class="tab-bar" aria-label="Seções do painel">
+    <a class="tab <?= $aba === 'dados' ? 'active' : '' ?>" href="/perfil?tab=dados">Meus dados</a>
+    <a class="tab <?= $aba === 'senha' ? 'active' : '' ?>" href="/perfil?tab=senha">Alterar senha</a>
+    <a class="tab <?= $aba === 'seguranca' ? 'active' : '' ?>" href="/perfil?tab=seguranca">Segurança (2FA) <?= $doisFatores ? '<span class="tag-on">ativo</span>' : '' ?></a>
+    <a class="tab <?= $aba === 'notificacoes' ? 'active' : '' ?>" href="/perfil?tab=notificacoes">Notificações</a>
+</nav>
+
+<?php if ($aba === 'dados'): ?>
+<section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Identificação</span><h3>Seus dados</h3></div></div>
+    <div class="profile-facts">
+        <div><span>Nome</span><strong><?= htmlspecialchars((string) $usuario->name) ?></strong></div>
+        <div><span>E-mail</span><strong><?= htmlspecialchars((string) $usuario->email) ?></strong></div>
+        <div><span>Perfil de acesso</span><strong><?= htmlspecialchars((string) ($usuario->role_name ?? 'Usuário')) ?></strong></div>
+        <div><span>Na SOMASE desde</span><strong><?= $membroDesde ?></strong></div>
+        <div><span>Último acesso</span><strong><?= $ultimoAcesso ?></strong></div>
+        <div><span>Verificação em duas etapas</span><strong class="<?= $doisFatores ? 'positive' : 'muted-text' ?>"><?= $doisFatores ? 'Ativada' : 'Desativada' ?></strong></div>
+    </div>
+    <p class="field-hint">Para corrigir nome ou e-mail, fale com o administrador da conta — assim o histórico financeiro continua íntegro.</p>
+</section>
+
+<?php elseif ($aba === 'senha'): ?>
+<section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Acesso</span><h3>Alterar senha</h3></div></div>
+    <form method="post" action="/perfil/senha" class="form-card compact-form" autocomplete="off">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <div class="form-grid">
+            <label class="field field-wide"><span>Senha atual</span>
+                <span class="field-with-toggle">
+                    <input type="password" name="current_password" id="senha-atual" placeholder="Digite a senha que você usa hoje" required autocomplete="current-password">
+                    <button type="button" class="field-toggle" data-toggle-password aria-controls="senha-atual" aria-pressed="false" aria-label="mostrar senha">mostrar</button>
+                </span>
+            </label>
+            <label class="field"><span>Nova senha</span>
+                <span class="field-with-toggle">
+                    <input type="password" name="new_password" id="senha-nova" placeholder="Nova senha" minlength="8" required autocomplete="new-password">
+                    <button type="button" class="field-toggle" data-toggle-password aria-controls="senha-nova" aria-pressed="false" aria-label="mostrar senha">mostrar</button>
+                </span>
+                <small class="field-hint">Mínimo de 8 caracteres, com letras e números.</small>
+            </label>
+            <label class="field"><span>Repita a nova senha</span>
+                <span class="field-with-toggle">
+                    <input type="password" name="confirm_password" id="senha-repete" placeholder="Repita a nova senha" minlength="8" required autocomplete="new-password">
+                    <button type="button" class="field-toggle" data-toggle-password aria-controls="senha-repete" aria-pressed="false" aria-label="mostrar senha">mostrar</button>
+                </span>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a class="button button-ghost" href="/dashboard">Cancelar</a>
+            <button class="button button-primary" type="submit">Salvar nova senha</button>
+        </div>
+    </form>
+</section>
+
+<?php elseif ($aba === 'seguranca'): ?>
+<section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Segurança</span><h3>Verificação em duas etapas</h3></div>
+        <span class="currency-chip <?= $doisFatores ? 'is-live' : 'is-muted' ?>"><?= $doisFatores ? 'Ativa' : 'Desativada' ?></span>
+    </div>
+    <p class="page-subtitle">Com o 2FA ativo, além da senha você digita um código de 6 dígitos gerado no celular. É a proteção mais eficaz contra senha vazada.</p>
+
+    <?php if ($doisFatores): ?>
+        <div class="info-note">O segundo fator está ativo desde <?= !empty($usuario->two_factor_confirmed_at) ? date('d/m/Y H:i', strtotime((string) $usuario->two_factor_confirmed_at)) : '—' ?>. No próximo login o sistema pede o código do aplicativo.</div>
+        <form method="post" action="/perfil/2fa/desativar" class="form-card compact-form">
+            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <div class="form-grid">
+                <label class="field field-wide"><span>Confirme sua senha para desativar</span>
+                    <input type="password" name="password" required autocomplete="current-password">
+                </label>
+            </div>
+            <div class="form-actions"><button class="button button-danger" type="submit">Desativar 2FA</button></div>
+        </form>
+    <?php elseif ($segredo): ?>
+        <div class="twofa-setup">
+            <div class="twofa-steps">
+                <h4>1. Abra o aplicativo autenticador</h4>
+                <p>Google Authenticator, Microsoft Authenticator, Authy, 1Password ou Bitwarden.</p>
+                <h4>2. Digite a chave abaixo</h4>
+                <p class="secret-box"><code data-copy-target><?= htmlspecialchars((string) $segredoTexto) ?></code>
+                    <button type="button" class="link-button" data-copy-secret>Copiar</button></p>
+                <p class="field-hint">Se o aplicativo aceitar link, use: <code class="twofa-uri"><?= htmlspecialchars((string) $segredoUri) ?></code></p>
+                <h4>3. Confirme com o código de 6 dígitos</h4>
+                <form method="post" action="/perfil/2fa/confirmar" class="inline-form">
+                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+                    <input type="text" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required class="code-input" autofocus>
+                    <button class="button button-primary" type="submit">Ativar 2FA</button>
+                </form>
+            </div>
+            <div class="twofa-qr">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=<?= rawurlencode((string) $segredoUri) ?>" alt="QR code para configurar o 2FA" width="180" height="180" loading="lazy">
+                <small>Aponte a câmera do celular para o código.</small>
+            </div>
+        </div>
+    <?php else: ?>
+        <div class="info-note">Ao gerar a chave, o sistema mostra um código QR e uma chave para digitar no aplicativo. Nada é ativado antes de você confirmar o primeiro código.</div>
+        <form method="post" action="/perfil/2fa/iniciar">
+            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <button class="button button-primary" type="submit">Ativar verificação em duas etapas</button>
+        </form>
+    <?php endif; ?>
+</section>
+
+<?php else: ?>
+<section class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Personalização</span><h3>O que você quer receber</h3></div>
+        <form method="post" action="/notificacoes/teste">
+            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+            <button class="button button-ghost button-small" type="submit">Enviar aviso de teste</button>
+        </form>
+    </div>
+    <p class="page-subtitle">Os avisos aparecem no sino ao lado do botão Novo e também em <a href="/notificacoes">Notificações</a>. Ajuste o que faz sentido para o seu jeito de acompanhar o dinheiro.</p>
+
+    <form method="post" action="/perfil/notificacoes" class="notif-form">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+
+        <div class="notif-group">
+            <h4><span class="nav-icon" data-icon="trend" aria-hidden="true"></span>Dólar e câmbio</h4>
+            <label class="checkbox-line">
+                <input type="checkbox" name="daily_dollar" value="1" <?= (int) $prefs->daily_dollar === 1 ? 'checked' : '' ?>>
+                <span><strong>Resumo diário do dólar</strong><small>Toda manhã um aviso com a cotação do dólar e do euro em real.</small></span>
+            </label>
+            <label class="checkbox-line">
+                <input type="checkbox" name="dollar_alert" value="1" <?= (int) $prefs->dollar_alert === 1 ? 'checked' : '' ?>>
+                <span><strong>Alerta de cotação</strong><small>Avisa quando o dólar passa do teto ou cai abaixo do piso que você definir.</small></span>
+            </label>
+            <div class="notif-inline">
+                <label class="field"><span>Teto do dólar (R$)</span>
+                    <input type="text" name="dollar_high" value="<?= number_format((float) ($prefs->dollar_high ?? 6), 2, ',', '.') ?>" inputmode="decimal" placeholder="Ex.: 6,00">
+                </label>
+                <label class="field"><span>Piso do dólar (R$)</span>
+                    <input type="text" name="dollar_low" value="<?= number_format((float) ($prefs->dollar_low ?? 4.8), 2, ',', '.') ?>" inputmode="decimal" placeholder="Ex.: 4,80">
+                </label>
+            </div>
+        </div>
+
+        <div class="notif-group">
+            <h4><span class="nav-icon" data-icon="chart" aria-hidden="true"></span>Investimentos</h4>
+            <label class="checkbox-line">
+                <input type="checkbox" name="investment_alerts" value="1" <?= (int) $prefs->investment_alerts === 1 ? 'checked' : '' ?>>
+                <span><strong>Alertas de alta e baixa</strong><small>Avisa quando um investimento sobe ou cai além do percentual escolhido.</small></span>
+            </label>
+            <div class="notif-inline">
+                <label class="field"><span>Avisar alta acima de (%)</span>
+                    <input type="text" name="investment_rise_pct" value="<?= number_format((float) ($prefs->investment_rise_pct ?? 10), 2, ',', '.') ?>" inputmode="decimal" placeholder="Ex.: 10,00">
+                </label>
+                <label class="field"><span>Avisar baixa acima de (%)</span>
+                    <input type="text" name="investment_drop_pct" value="<?= number_format((float) ($prefs->investment_drop_pct ?? 10), 2, ',', '.') ?>" inputmode="decimal" placeholder="Ex.: 10,00">
+                </label>
+            </div>
+        </div>
+
+        <div class="notif-group">
+            <h4><span class="nav-icon" data-icon="calendar" aria-hidden="true"></span>Contas a pagar e a receber</h4>
+            <label class="checkbox-line">
+                <input type="checkbox" name="due_alerts" value="1" <?= (int) $prefs->due_alerts === 1 ? 'checked' : '' ?>>
+                <span><strong>Avisar vencimentos</strong><small>Inclui faturas de cartão em aberto.</small></span>
+            </label>
+            <div class="notif-inline">
+                <label class="field"><span>Avisar quantos dias antes</span>
+                    <input type="number" name="due_days" min="0" max="30" value="<?= (int) ($prefs->due_days ?? 2) ?>">
+                    <small class="field-hint">Padrão: 2 dias. No dia e depois, o aviso volta todos os dias.</small>
+                </label>
+                <label class="checkbox-line compact">
+                    <input type="checkbox" name="due_repeat_daily" value="1" <?= (int) $prefs->due_repeat_daily === 1 ? 'checked' : '' ?>>
+                    <span><strong>Repetir todo dia após o vencimento</strong><small>Enquanto a conta não for paga ou recebida.</small></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="notif-group">
+            <h4><span class="nav-icon" data-icon="wallet" aria-hidden="true"></span>Saldo das contas</h4>
+            <label class="checkbox-line">
+                <input type="checkbox" name="balance_alert" value="1" <?= (int) $prefs->balance_alert === 1 ? 'checked' : '' ?>>
+                <span><strong>Avisar saldo baixo</strong><small>Quando a conta ficar abaixo do valor mínimo definido abaixo.</small></span>
+            </label>
+            <label class="field"><span>Saldo mínimo (R$)</span>
+                <input type="text" name="balance_min" value="<?= $prefs->balance_min !== null ? number_format((float) $prefs->balance_min, 2, ',', '.') : '' ?>" inputmode="decimal" placeholder="Ex.: 500,00" data-money>
+                <small class="field-hint">Deixe vazio para não receber este alerta.</small>
+            </label>
+        </div>
+
+        <div class="notif-group">
+            <h4><span class="nav-icon" data-icon="clipboard" aria-hidden="true"></span>Outros</h4>
+            <label class="checkbox-line">
+                <input type="checkbox" name="email_digest" value="1" <?= (int) $prefs->email_digest === 1 ? 'checked' : '' ?>>
+                <span><strong>Resumo semanal por e-mail</strong><small>Guarda a preferência; o envio entra quando o servidor de e-mail estiver configurado.</small></span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Salvar preferências</button>
+        </div>
+    </form>
+
+    <div class="panel-heading" style="margin-top:26px"><div><span class="eyebrow">Últimos avisos</span><h3>Como está sua caixa</h3></div><a class="link-button" href="/notificacoes">Abrir caixa de entrada</a></div>
+    <?php if (!$ultimas): ?>
+        <p class="muted-text">Nenhuma notificação ainda. Ao salvar, o sistema já gera os avisos do dia que se encaixarem nas suas regras.</p>
+    <?php else: ?>
+        <ul class="notif-preview">
+            <?php foreach ($ultimas as $item): ?>
+                <li class="level-<?= htmlspecialchars((string) $item->level) ?>">
+                    <strong><?= htmlspecialchars((string) $item->title) ?></strong>
+                    <span><?= htmlspecialchars((string) $item->message) ?></span>
+                    <em><?= htmlspecialchars(\App\Controllers\NotificationController::quando((string) $item->created_at)) ?></em>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+<?php endif; ?>

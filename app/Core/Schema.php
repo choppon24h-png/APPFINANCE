@@ -105,6 +105,14 @@ class Schema
                 'investments' => ['currency', 'original_amount', 'quote_rate', 'asset_symbol', 'quantity', 'quote_updated_at'],
             ],
         ],
+        [
+            'file'  => '0013_notifications_profile_2fa.sql',
+            'label' => '0013 (notificações, painel do usuário e 2FA)',
+            'tables' => ['user_notification_settings', 'notifications'],
+            'columns' => [
+                'users' => ['two_factor_enabled', 'two_factor_secret', 'two_factor_confirmed_at', 'password_changed_at'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -118,6 +126,8 @@ class Schema
         'card_invoice_payments'        => '0010_card_invoice_payments.sql',
         'card_invoice_payment_items'   => '0010_card_invoice_payments.sql',
         'card_invoice_payment_sources' => '0010_card_invoice_payments.sql',
+        'user_notification_settings'   => '0013_notifications_profile_2fa.sql',
+        'notifications'                => '0013_notifications_profile_2fa.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */

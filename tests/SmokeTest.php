@@ -191,7 +191,70 @@ check(count($achados) > 0, 'catálogo encontra Tesouro na busca local');
 $populares = $catalogo->popular(10);
 check(count($populares) > 0, 'catálogo lista ativos para o autocomplete');
 
+
+/* ---------- rodada 6: preferências, notificações e 2FA ---------- */
+$settings = new \App\Models\NotificationSetting();
+$prefs = $settings->salvar($userId, [
+    'daily_dollar' => '1', 'dollar_alert' => '1', 'dollar_high' => '5,50', 'dollar_low' => '4,20',
+    'investment_alerts' => '1', 'investment_rise_pct' => '7,5', 'investment_drop_pct' => '12',
+    'due_alerts' => '1', 'due_days' => '2', 'due_repeat_daily' => '1',
+    'balance_alert' => '0', 'balance_min' => '', 'email_digest' => '0',
+]);
+check(abs((float) $prefs->dollar_high - 5.5) < 0.0001, 'preferência aceita teto do dólar em formato brasileiro');
+check(abs((float) $prefs->investment_rise_pct - 7.5) < 0.0001, 'preferência aceita percentual com vírgula');
+check((int) $prefs->due_days === 2, 'preferência guarda os dias de antecedência');
+check((int) $prefs->balance_alert === 0, 'preferência desliga o alerta de saldo');
+check($settings->forUser($userId)->dollar_low !== null, 'preferências são criadas na primeira leitura');
+
+$notificacoes = new \App\Models\Notification();
+$chave = 'smoke:' . date('YmdHis');
+$primeira = $notificacoes->criar($userId, [
+    'kind' => 'geral', 'level' => 'critical', 'title' => 'Teste de dedupe',
+    'message' => 'Primeira gravação', 'url' => '/notificacoes', 'dedupe_key' => $chave,
+]);
+check($primeira === true, 'notificação nova é criada');
+$segunda = $notificacoes->criar($userId, [
+    'kind' => 'geral', 'level' => 'critical', 'title' => 'Teste de dedupe',
+    'message' => 'Segunda gravação', 'url' => '/notificacoes', 'dedupe_key' => $chave,
+]);
+check($segunda === false, 'mesma chave não cria notificação repetida');
+$idNotificacao = (int) $pdo->query("SELECT id FROM notifications WHERE user_id = {$userId} AND dedupe_key = '{$chave}'")->fetchColumn();
+check($idNotificacao > 0, 'notificação fica gravada com a chave');
+check($notificacoes->marcarLida($idNotificacao, $userId) === true, 'notificação pode ser marcada como lida');
+$notificacoes->criar($userId, [
+    'kind' => 'geral', 'level' => 'critical', 'title' => 'Teste de dedupe',
+    'message' => 'Terceira gravação', 'url' => '/notificacoes', 'dedupe_key' => $chave,
+]);
+$lidaDepois = $pdo->query("SELECT read_at FROM notifications WHERE id = {$idNotificacao}")->fetchColumn();
+check($lidaDepois !== null, 'recriar a mesma chave não desfaz a leitura');
+
+$servicoNotif = new \App\Services\NotificationService();
+$vencendoId = $finance->createTransaction($userId, [
+    'type' => 'expense', 'description' => $label . ' Conta a vencer', 'amount' => '123.45',
+    'account_id' => $accountIds[0], 'transaction_date' => date('Y-m-d'),
+    'due_date' => date('Y-m-d', strtotime('+2 days')), 'status' => 'pending', 'frequency' => 'none',
+]);
+$novas = $servicoNotif->sync($userId, true);
+check($novas >= 1, 'sync cria os avisos do dia');
+$aviso = $pdo->query("SELECT title, level FROM notifications WHERE user_id = {$userId}
+    AND dedupe_key LIKE 'venc-aviso:{$vencendoId}:%'")->fetch(PDO::FETCH_OBJ);
+check($aviso !== false, 'conta a vencer em 2 dias gera notificação de vencimento');
+check($aviso && in_array($aviso->level, ['warning', 'critical'], true), 'aviso de vencimento tem nível de atenção');
+$repetidas = $servicoNotif->sync($userId, true);
+check($repetidas === 0, 'rodar o sync de novo não duplica avisos');
+$resumo = $pdo->query("SELECT COUNT(*) FROM notifications WHERE user_id = {$userId} AND kind = 'pendencia'")->fetchColumn();
+check((int) $resumo >= 1, 'resumo forte de pendências é gerado');
+
+check(\App\Support\Totp::codigo('JBSWY3DPEHPK3PXP', 0) === '282760', 'TOTP confere o vetor conhecido');
+$segredoSmoke = \App\Support\Totp::gerarSegredo();
+check(\App\Support\Totp::validar($segredoSmoke, \App\Support\Totp::codigo($segredoSmoke)) === true, 'TOTP valida o código atual');
+check(\App\Support\Totp::validar($segredoSmoke, '000000') === false, 'TOTP recusa código inválido');
+$pdo->prepare("DELETE FROM notifications WHERE user_id = ? AND (dedupe_key = ? OR dedupe_key LIKE ?)")
+    ->execute([$userId, $chave, "venc-aviso:{$vencendoId}:%"]);
+$pdo->prepare("DELETE FROM notifications WHERE user_id = ? AND kind = 'pendencia'")->execute([$userId]);
+
 echo "SMOKE TEST PASSOU\n";
+
 } finally {
     $placeholders = implode(',', array_fill(0, count($accountIds), '?'));
     if ($accountIds) {

@@ -20,6 +20,22 @@ if (!isset($_SESSION['_schema_pend'], $_SESSION['_schema_pend_ts'])
     $schemaPendentes = $_SESSION['_schema_pend'];
 }
 $uriAtual = strtok($_SERVER['REQUEST_URI'], '?');
+
+// Notificações do topo: sincroniza no máximo a cada 5 minutos (o serviço
+// controla pela sessão) e já traz o contador e os últimos avisos.
+$notificacoes = ['unread' => 0, 'items' => []];
+if ($usuarioLogado && Schema::accessReady()) {
+    try {
+        $servicoNotificacoes = new \App\Services\NotificationService();
+        $servicoNotificacoes->sync((int) $usuarioLogado->id);
+        $notificacoes = [
+            'unread' => $servicoNotificacoes->unread((int) $usuarioLogado->id),
+            'items'  => $servicoNotificacoes->feed((int) $usuarioLogado->id, 8),
+        ];
+    } catch (\Throwable $e) {
+        $notificacoes = ['unread' => 0, 'items' => []];
+    }
+}
 $flash = null;
 $flashPendentes = Flash::pull();
 if ($flashPendentes) {
@@ -75,6 +91,7 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
     <title><?= htmlspecialchars($title ?? $appName) ?> · <?= $appName ?></title>
     <link href="/assets/css/app.css" rel="stylesheet">
     <link href="/assets/css/currency.css" rel="stylesheet">
+    <link href="/assets/css/panel.css" rel="stylesheet">
 </head>
 <body>
 <div class="app-shell">
@@ -105,7 +122,6 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
             </nav>
         <?php endif; ?>
         <div class="sidebar-bottom">
-            <div class="user-mini"><span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($usuarioLogado->name ?? 'U', 0, 1))) ?></span><div><strong><?= htmlspecialchars($usuarioLogado->name ?? '') ?></strong><small><?= htmlspecialchars($usuarioLogado->role_name ?? 'Usuário') ?></small></div></div>
             <a href="/_suporte.php" class="logout-link"><span class="nav-icon" data-icon="clipboard" aria-hidden="true"></span>Suporte técnico</a>
             <a href="/manual" class="logout-link<?= str_starts_with($uriAtual, '/manual') ? ' is-active' : '' ?>"><span class="nav-icon" data-icon="book" aria-hidden="true"></span>Manual</a>
             <a href="/logout" class="logout-link"><span class="nav-icon" data-icon="logout" aria-hidden="true"></span>Sair</a>
@@ -120,11 +136,70 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
                 <img src="/assets/brand/somase-wordmark-light.png" alt="SOMASE" width="91" height="20">
             </a>
             <div class="topbar-title"><span class="eyebrow"><?= Auth::canAccessAdmin() ? 'SOMASE · Administração' : 'SOMASE' ?></span><h1><?= htmlspecialchars($title ?? '') ?></h1></div>
-            <?php if (Auth::canAccessAdmin() && str_starts_with($uriAtual, '/admin')): ?>
-                <a class="quick-add" href="/admin/usuarios" aria-label="Ver usuários"><span aria-hidden="true">◎</span><b>Usuários</b></a>
-            <?php else: ?>
-                <a class="quick-add" href="/lancamentos/novo" aria-label="Novo lançamento"><span aria-hidden="true">+</span><b>Novo</b></a>
-            <?php endif; ?>
+            <div class="topbar-actions">
+                <div class="topbar-popover" data-notif-root>
+                    <button type="button" class="icon-button bell-button" data-notif-toggle aria-label="Notificações" aria-expanded="false">
+                        <span class="bell-icon" data-icon="bell" aria-hidden="true"></span>
+                        <span class="notif-badge<?= (int) $notificacoes['unread'] > 0 ? '' : ' is-empty' ?>" data-notif-count><?= (int) $notificacoes['unread'] > 99 ? '99+' : (int) $notificacoes['unread'] ?></span>
+                    </button>
+                    <div class="topbar-panel notif-panel" data-notif-panel hidden>
+                        <div class="panel-head">
+                            <strong>Notificações</strong>
+                            <button type="button" class="link-button" data-notif-readall>Marcar todas como lidas</button>
+                        </div>
+                        <div class="notif-list" data-notif-list>
+                            <?php if (!$notificacoes['items']): ?>
+                                <p class="notif-empty">Tudo em ordem por aqui. Os avisos de vencimento, dólar e investimentos aparecem neste espaço.</p>
+                            <?php else: ?>
+                                <?php foreach ($notificacoes['items'] as $item): ?>
+                                    <a class="notif-item level-<?= htmlspecialchars((string) $item->level) ?> <?= $item->read_at ? 'is-read' : '' ?>"
+                                       href="<?= htmlspecialchars((string) ($item->url ?: '/notificacoes')) ?>"
+                                       data-notif-id="<?= (int) $item->id ?>">
+                                        <span class="notif-dot" aria-hidden="true"></span>
+                                        <span class="notif-text">
+                                            <strong><?= htmlspecialchars((string) $item->title) ?></strong>
+                                            <small><?= htmlspecialchars((string) $item->message) ?></small>
+                                            <em><?= htmlspecialchars(\App\Controllers\NotificationController::quando((string) $item->created_at)) ?></em>
+                                        </span>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                        <div class="panel-foot">
+                            <a href="/notificacoes">Ver todas</a>
+                            <a href="/perfil?tab=notificacoes">Personalizar</a>
+                        </div>
+                    </div>
+                </div>
+                <?php if (Auth::canAccessAdmin() && str_starts_with($uriAtual, '/admin')): ?>
+                    <a class="quick-add" href="/admin/usuarios" aria-label="Ver usuários"><span aria-hidden="true">◎</span><b>Usuários</b></a>
+                <?php else: ?>
+                    <a class="quick-add" href="/lancamentos/novo" aria-label="Novo lançamento"><span aria-hidden="true">+</span><b>Novo</b></a>
+                <?php endif; ?>
+                <div class="topbar-popover" data-user-root>
+                    <button type="button" class="user-chip" data-user-toggle aria-label="Meu painel" aria-expanded="false">
+                        <span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($usuarioLogado->name ?? 'U', 0, 1))) ?></span>
+                        <span class="user-chip-name"><?= htmlspecialchars($usuarioLogado->name ?? '') ?><small><?= htmlspecialchars($usuarioLogado->role_name ?? 'Usuário') ?></small></span>
+                        <span class="chev" aria-hidden="true">⌄</span>
+                    </button>
+                    <div class="topbar-panel user-panel" data-user-panel hidden>
+                        <div class="panel-user">
+                            <span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($usuarioLogado->name ?? 'U', 0, 1))) ?></span>
+                            <div><strong><?= htmlspecialchars($usuarioLogado->name ?? '') ?></strong><small><?= htmlspecialchars($usuarioLogado->email ?? '') ?></small></div>
+                        </div>
+                        <nav class="panel-links">
+                            <a href="/perfil"><span class="nav-icon" data-icon="user" aria-hidden="true"></span>Meu painel</a>
+                            <a href="/perfil?tab=senha"><span class="nav-icon" data-icon="lock" aria-hidden="true"></span>Alterar senha</a>
+                            <a href="/perfil?tab=seguranca"><span class="nav-icon" data-icon="shield" aria-hidden="true"></span>Verificação em duas etapas
+                                <?php if ((int) ($usuarioLogado->two_factor_enabled ?? 0) === 1): ?><em class="tag-on">ativo</em><?php endif; ?>
+                            </a>
+                            <a href="/perfil?tab=notificacoes"><span class="nav-icon" data-icon="bell" aria-hidden="true"></span>Notificações e alertas</a>
+                            <a href="/manual"><span class="nav-icon" data-icon="book" aria-hidden="true"></span>Manual do sistema</a>
+                        </nav>
+                        <a class="panel-logout" href="/logout"><span class="nav-icon" data-icon="logout" aria-hidden="true"></span>Sair</a>
+                    </div>
+                </div>
+            </div>
         </header>
         <main class="page-content">
             <?php if ($flash): ?><div class="flash flash-<?= htmlspecialchars($flash['type']) ?>" role="status"><?= htmlspecialchars($flash['message']) ?><button type="button" class="flash-close" data-dismiss aria-label="Fechar aviso">×</button></div><?php endif; ?>

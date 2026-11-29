@@ -212,13 +212,74 @@ custo, e permite exportar em **CSV** para abrir no Excel.
 corrente → poupança). Gera dois lançamentos internos ligados pelo mesmo identificador
 e **não** conta como receita nem despesa.
 
-## 10. Suporte, manual e privacidade
+## 10. Painel do usuário, notificações e 2FA
+
+No canto direito do topo ficam duas peças novas: o **sino de notificações** e o
+**chip do usuário** (a inicial em círculo com o seu nome). O bloco de usuário que
+antes aparecia no pé da barra lateral foi transferido para cá — a barra ficou só com
+a navegação e os atalhos de Suporte, Manual e Sair.
+
+### O sino de notificações
+
+O número vermelho no sino é a quantidade de avisos não lidos. Ao clicar, abre o painel
+com os últimos avisos; cada linha tem uma bolinha colorida que indica a gravidade
+(azul informativo, verde boa notícia, amarelo atenção, vermelho urgente). Clicar em um
+aviso abre a tela relacionada e já marca como lido; **Marcar todas como lidas** zera o
+contador de uma vez. No pé do painel ficam **Ver todas** (a caixa de entrada completa,
+em `/notificacoes`) e **Personalizar** (as preferências, em `/perfil?tab=notificacoes`).
+
+A caixa de entrada tem filtro **Todas / Não lidas**, ação de marcar cada aviso como
+lido, **Marcar todas** e **Limpar caixa**. Nada é enviado por e-mail enquanto o
+servidor de e-mail não estiver configurado: tudo aparece dentro do sistema.
+
+### O que o sistema avisa
+
+| Aviso | Quando aparece | Padrão |
+| --- | --- | --- |
+| Resumo de pendências | Uma vez por dia, somando o que há para pagar e para receber; vira **urgente** se algo já atrasou | ligado |
+| Vencimentos | Avisa 2 dias antes, no dia e, se você quiser, todos os dias depois até dar baixa | ligado |
+| Fatura do cartão | Quando o vencimento da fatura em aberto se aproxima | ligado |
+| Dólar do dia | Resumo diário com dólar e euro em real | ligado |
+| Alerta de cotação | Dólar passou do **teto** ou caiu abaixo do **piso** que você definiu | ligado (teto R$ 6,00 / piso R$ 4,80) |
+| Alta e baixa de investimento | Rendimento passou de +10% ou caiu abaixo de −10% do valor aplicado | ligado (10% para cada lado) |
+| Saldo baixo | Conta ficou abaixo do saldo mínimo que você definiu | ligado, sem valor mínimo |
+
+Cada aviso tem uma **chave de deduplicação**: o mesmo alerta do mesmo dia não se
+repete, mesmo que você abra o sistema dez vezes. A checagem roda ao carregar as telas,
+no máximo a cada 5 minutos; ao salvar as preferências ela roda na hora, para o efeito
+aparecer imediatamente. **Enviar aviso de teste** cria um aviso de exemplo para você
+conferir o sino.
+
+### Alterar a senha
+
+Em **Meu painel → Alterar senha** (`/perfil?tab=senha`) você informa a senha atual, a
+nova e a repetição. A nova precisa ter pelo menos 8 caracteres, com letras e números,
+e ser diferente da atual. O botão **mostrar** exibe o que foi digitado em cada campo.
+A troca fica registrada na auditoria e atualiza a data da última alteração de senha.
+
+### Verificação em duas etapas (2FA)
+
+Em **Meu painel → Segurança (2FA)** você liga o segundo fator em três passos:
+
+1. clique em **Ativar verificação em duas etapas** — o sistema gera a chave;
+2. abra o aplicativo autenticador (Google Authenticator, Microsoft Authenticator,
+   Authy, 1Password, Bitwarden) e leia o **QR code** ou digite a **chave** mostrada
+   (dá para copiar com o botão **Copiar**);
+3. digite o código de 6 dígitos e confirme.
+
+A partir daí o login pede a senha e o código. Depois da senha você tem **5 minutos**
+para digitar o código; passado esse tempo, é preciso entrar de novo. Para desativar,
+informe sua senha atual — assim ninguém desliga a proteção sabendo só a senha da
+sessão aberta. O menu do usuário mostra o selo **ativo** ao lado de "Verificação em
+duas etapas" quando ela está ligada.
+
+## 11. Suporte, manual e privacidade
 
 - **Manual**: esta página, sempre atualizada junto com o sistema.
 - **Suporte técnico**: abre o canal de atendimento (`/_suporte.php`).
 - Seus dados ficam isolados por usuário; ninguém vê lançamentos de outra conta.
 
-## 11. Perguntas frequentes
+## 12. Perguntas frequentes
 
 **Por que meu lançamento não mudou o saldo?** Porque está **Pendente**. Dê baixa
 (botão ✓) ou pague pela fatura, no caso de cartão.
@@ -235,7 +296,20 @@ do extrato. Se acontecer, confira se o arquivo é de outra conta.
 **Esqueci a senha.** Use **Esqueci minha senha** na tela de login; o administrador
 também pode redefinir em `/admin/usuarios`.
 
-## 12. Histórico de versões
+**Por que o sino não mostra nada?** Ou está tudo lido, ou não há nada a avisar. Clique
+em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel funciona.
+
+**Perdi o celular do 2FA.** Peça ao administrador para desativar o segundo fator em
+`/admin/usuarios`; depois entre com a senha e configure de novo.
+
+## 13. Histórico de versões
+
+- **0013** — Painel do usuário no topo (ao lado de Novo), sino de notificações com
+  contador e painel, caixa de entrada em `/notificacoes`, troca de senha dentro do
+  painel, verificação em duas etapas (TOTP) com QR code e chave copiável, e
+  preferências de notificação: resumo diário do dólar, alerta de cotação com teto e
+  piso, alta e baixa de investimento, vencimentos com antecedência configurável e
+  repetição diária, alerta de saldo baixo e resumo forte de pendências.
 
 - **0012** — Conta de investimento com moeda (real, dólar, euro ou cripto), corretora,
   marcação de investimento no exterior e acompanhamento de cotação em tempo real;
@@ -254,7 +328,7 @@ também pode redefinir em `/admin/usuarios`.
 - **0005** — Catálogo de bancos brasileiros (COMPE).
 - **0004** — Cadastro, login social e painel administrativo.
 
-## 13. Como manter este manual
+## 14. Como manter este manual
 
 Quem altera o sistema (pessoa ou agente) segue esta ordem:
 

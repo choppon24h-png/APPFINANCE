@@ -1,0 +1,173 @@
+<?php
+namespace App\Controllers;
+
+use App\Core\Audit\AuditLogger;
+use App\Core\Auth;
+use App\Core\Controller;
+use App\Core\Database;
+use App\Models\NotificationSetting;
+use App\Services\NotificationService;
+use App\Support\Totp;
+use Throwable;
+
+/**
+ * Painel do usuário: dados, senha, segurança (2FA) e notificações.
+ *
+ * Fica no menu do topo, ao lado do botão Novo, para o usuário resolver
+ * tudo sem sair da tela em que está.
+ */
+class ProfileController extends Controller
+{
+    private function userId(): int
+    {
+        return (int) Auth::user()->id;
+    }
+
+    public function index(): void
+    {
+        // Recarrega do banco: o 2FA pode ter mudado desde o login.
+        Auth::refreshSession();
+        $usuario = Auth::user();
+        $aba = (string) ($_GET['tab'] ?? 'dados');
+        if (!in_array($aba, ['dados', 'senha', 'seguranca', 'notificacoes'], true)) {
+            $aba = 'dados';
+        }
+        $servico = new NotificationService();
+        $servico->sync($this->userId());
+        $prefs = $servico->settings($this->userId());
+        $segredo = $_SESSION['_2fa_secret'] ?? null;
+
+        $this->view('profile/index', [
+            'title'        => 'Meu painel',
+            'aba'          => $aba,
+            'usuario'      => $usuario,
+            'prefs'        => $prefs,
+            'segredo'      => $segredo,
+            'segredoUri'   => $segredo ? Totp::uri($segredo, (string) $usuario->email) : null,
+            'segredoTexto' => $segredo ? Totp::formatar($segredo) : null,
+            'csrf'         => $this->csrfToken(),
+            'ultimas'      => $servico->feed($this->userId(), 8),
+            'naoLidas'     => $servico->unread($this->userId()),
+        ]);
+    }
+
+    public function updatePassword(): void
+    {
+        try {
+            $atual = (string) ($_POST['current_password'] ?? '');
+            $nova = (string) ($_POST['new_password'] ?? '');
+            $confirmacao = (string) ($_POST['confirm_password'] ?? '');
+            $pdo = Database::getInstance();
+            $stmt = $pdo->prepare('SELECT password FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute(['id' => $this->userId()]);
+            $hash = (string) $stmt->fetchColumn();
+
+            if ($hash === '' || !password_verify($atual, $hash)) {
+                throw new \InvalidArgumentException('A senha atual não confere.');
+            }
+            if (mb_strlen($nova) < 8) {
+                throw new \InvalidArgumentException('A nova senha precisa ter pelo menos 8 caracteres.');
+            }
+            if (!preg_match('/[A-Za-z]/', $nova) || !preg_match('/\d/', $nova)) {
+                throw new \InvalidArgumentException('Use letras e números na nova senha.');
+            }
+            if ($nova !== $confirmacao) {
+                throw new \InvalidArgumentException('A confirmação não é igual à nova senha.');
+            }
+            if (password_verify($nova, $hash)) {
+                throw new \InvalidArgumentException('A nova senha precisa ser diferente da atual.');
+            }
+            $pdo->prepare('UPDATE users SET password = :senha, password_changed_at = NOW() WHERE id = :id')
+                ->execute(['senha' => password_hash($nova, PASSWORD_DEFAULT), 'id' => $this->userId()]);
+            AuditLogger::log('update', 'user_password', $this->userId());
+            $this->flash('success', 'Senha alterada. Use a nova senha no próximo acesso.');
+        } catch (Throwable $e) {
+            $this->flash('error', $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Não foi possível alterar a senha.');
+        }
+        $this->redirect('/perfil?tab=senha');
+    }
+
+    /** Gera o segredo e mostra o código para o app autenticador. */
+    public function startTwoFactor(): void
+    {
+        try {
+            if ((int) (Auth::user()->two_factor_enabled ?? 0) === 1) {
+                $this->flash('info', 'O segundo fator já está ativo nesta conta.');
+                $this->redirect('/perfil?tab=seguranca');
+            }
+            $_SESSION['_2fa_secret'] = Totp::gerarSegredo();
+            $_SESSION['_2fa_secret_at'] = time();
+            $this->flash('info', 'Escaneie o código ou digite a chave no aplicativo autenticador e confirme com o código de 6 dígitos.');
+        } catch (Throwable $e) {
+            $this->flash('error', 'Não foi possível iniciar a configuração do 2FA.');
+        }
+        $this->redirect('/perfil?tab=seguranca');
+    }
+
+    /** Confirma o primeiro código e liga o 2FA. */
+    public function confirmTwoFactor(): void
+    {
+        try {
+            $segredo = (string) ($_SESSION['_2fa_secret'] ?? '');
+            $codigo = (string) ($_POST['code'] ?? '');
+            if ($segredo === '') {
+                throw new \InvalidArgumentException('Gere uma nova chave para configurar o 2FA.');
+            }
+            if (!Totp::validar($segredo, $codigo)) {
+                throw new \InvalidArgumentException('Código inválido ou expirado. Confira o horário do celular e tente de novo.');
+            }
+            Database::getInstance()->prepare(
+                'UPDATE users SET two_factor_enabled = 1, two_factor_secret = :segredo, two_factor_confirmed_at = NOW() WHERE id = :id'
+            )->execute(['segredo' => $segredo, 'id' => $this->userId()]);
+            unset($_SESSION['_2fa_secret'], $_SESSION['_2fa_secret_at']);
+            Auth::refreshSession();
+            AuditLogger::log('update', 'user_2fa', $this->userId(), ['enabled' => true]);
+            $this->flash('success', 'Verificação em duas etapas ativada. Guarde o aplicativo autenticador: ele será pedido no próximo login.');
+        } catch (Throwable $e) {
+            $this->flash('error', $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Não foi possível ativar o 2FA.');
+        }
+        $this->redirect('/perfil?tab=seguranca');
+    }
+
+    /** Desliga o 2FA exigindo a senha atual. */
+    public function disableTwoFactor(): void
+    {
+        try {
+            $senha = (string) ($_POST['password'] ?? '');
+            $pdo = Database::getInstance();
+            $stmt = $pdo->prepare('SELECT password FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute(['id' => $this->userId()]);
+            if (!password_verify($senha, (string) $stmt->fetchColumn())) {
+                throw new \InvalidArgumentException('Senha incorreta: o 2FA continua ativo.');
+            }
+            $pdo->prepare('UPDATE users SET two_factor_enabled = 0, two_factor_secret = NULL, two_factor_confirmed_at = NULL WHERE id = :id')
+                ->execute(['id' => $this->userId()]);
+            unset($_SESSION['_2fa_secret']);
+            Auth::refreshSession();
+            AuditLogger::log('update', 'user_2fa', $this->userId(), ['enabled' => false]);
+            $this->flash('success', 'Verificação em duas etapas desativada.');
+        } catch (Throwable $e) {
+            $this->flash('error', $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Não foi possível desativar o 2FA.');
+        }
+        $this->redirect('/perfil?tab=seguranca');
+    }
+
+    /** Salva as preferências de notificação e já gera os avisos do dia. */
+    public function saveNotifications(): void
+    {
+        try {
+            (new NotificationSetting())->salvar($this->userId(), $_POST);
+            $novas = (new NotificationService())->sync($this->userId(), true);
+            AuditLogger::log('update', 'notification_settings', $this->userId());
+            $this->flash('success', 'Preferências salvas.' . ($novas > 0 ? " {$novas} aviso(s) novo(s) na sua caixa." : ''));
+        } catch (Throwable $e) {
+            $this->flash('error', 'Não foi possível salvar as preferências de notificação.');
+        }
+        $this->redirect('/perfil?tab=notificacoes');
+    }
+
+    private function flash(string $type, string $message): void
+    {
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+    }
+}

@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0012', 'versao de schema esperada pelo codigo', '0012', Schema::version());
+check(Schema::version() === '0013', 'versao de schema esperada pelo codigo', '0013', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -211,6 +211,7 @@ check(str_contains($atualizador, "'0009_credit_cards.sql' => ["), 'atualizador c
 check(str_contains($atualizador, "'0010_card_invoice_payments.sql' => ["), 'atualizador conhece a migration 0010');
 check(str_contains($atualizador, "'0011_onboarding_manual.sql' => ["), 'atualizador conhece a migration 0011');
 check(str_contains($atualizador, "'0012_investment_currency_brokers.sql' => ["), 'atualizador conhece a migration 0012');
+check(str_contains($atualizador, "'0013_notifications_profile_2fa.sql' => ["), 'atualizador conhece a migration 0013');
 
 grupo('SQL avulso da 0009 (para phpMyAdmin)');
 $sqlAvulso = __DIR__ . '/../database/sql/atualizar_0009_cartao.sql';
@@ -277,7 +278,7 @@ $manual = __DIR__ . '/../docs/MANUAL.md';
 check(is_file($manual), 'docs/MANUAL.md existe');
 $textoManual = is_file($manual) ? (string) file_get_contents($manual) : '';
 foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Cartão de crédito e fatura',
-          '## 5. Importação em lote', '## 8. Relatórios', '## 12. Histórico de versões', '## 13. Como manter este manual'] as $secao) {
+          '## 5. Importação em lote', '## 8. Relatórios', '## 10. Painel do usuário, notificações e 2FA', '## 13. Histórico de versões', '## 14. Como manter este manual'] as $secao) {
     check(str_contains($textoManual, $secao), 'manual tem a secao "' . $secao . '"');
 }
 check(str_contains($textoManual, '**0011**'), 'historico do manual cita a versao 0011');
@@ -426,6 +427,126 @@ check(str_contains($jsNovo, '/api/cotacoes'), 'JS consulta a cotacao');
 $cssNovo = (string) file_get_contents(__DIR__ . '/../public/assets/css/currency.css');
 check(str_contains($cssNovo, '.currency-chip'), 'CSS tem os chips de moeda');
 check(str_contains($cssNovo, '.asset-suggestions'), 'CSS tem a lista de sugestoes de ativos');
+
+
+/* ------------------------------------------------------------------
+ | Rodada 6: notificacoes, painel do usuario e 2FA
+ | ---------------------------------------------------------------- */
+grupo('Notificacoes personalizadas, painel do usuario e 2FA');
+
+$migracao0013 = __DIR__ . '/../database/migrations/0013_notifications_profile_2fa.sql';
+check(is_file($migracao0013), 'migration 0013 existe');
+$conteudo0013 = is_file($migracao0013) ? (string) file_get_contents($migracao0013) : '';
+foreach (['two_factor_enabled', 'two_factor_secret', 'two_factor_confirmed_at', 'password_changed_at'] as $coluna) {
+    check(str_contains($conteudo0013, "`$coluna`"), "migration 0013 cria users.$coluna");
+}
+check(str_contains($conteudo0013, 'CREATE TABLE IF NOT EXISTS `user_notification_settings`'), 'migration 0013 cria user_notification_settings');
+check(str_contains($conteudo0013, 'CREATE TABLE IF NOT EXISTS `notifications`'), 'migration 0013 cria notifications');
+check(str_contains($conteudo0013, 'UNIQUE KEY `uq_notification_dedupe`'), 'notifications tem chave unica de deduplicacao');
+check(str_contains($conteudo0013, 'colunas_users'), 'migration 0013 termina com a conferencia');
+
+$sql0013 = __DIR__ . '/../database/sql/atualizar_0013_notificacoes_2fa.sql';
+check(is_file($sql0013), 'SQL avulso da 0013 existe');
+$conteudoSql0013 = is_file($sql0013) ? (string) file_get_contents($sql0013) : '';
+check(str_contains($conteudoSql0013, 'user_notification_settings'), 'SQL avulso da 0013 cria as preferencias');
+check(str_contains($conteudoSql0013, 'tabelas_0013'), 'SQL avulso da 0013 termina com a conferencia');
+check(substr_count($conteudoSql0013, 'PREPARE stmt FROM @sql') === 4, 'SQL avulso protege as 4 colunas de users', 4, substr_count($conteudoSql0013, 'PREPARE stmt FROM @sql'));
+
+$totp = __DIR__ . '/../app/Support/Totp.php';
+check(is_file($totp), 'existe App\Support\Totp');
+check(class_exists(\App\Support\Totp::class), 'a classe Totp carrega');
+if (class_exists(\App\Support\Totp::class)) {
+    check(\App\Support\Totp::codigo('JBSWY3DPEHPK3PXP', 0) === '282760', 'TOTP bate o vetor do RFC 6238 (SHA1, 6 digitos)', '282760', \App\Support\Totp::codigo('JBSWY3DPEHPK3PXP', 0));
+    $segredo = \App\Support\Totp::gerarSegredo();
+    check(strlen($segredo) === 32, 'segredo TOTP tem 32 caracteres base32', 32, strlen($segredo));
+    check(\App\Support\Totp::validar($segredo, \App\Support\Totp::codigo($segredo)), 'validar aceita o codigo do momento');
+    check(\App\Support\Totp::validar($segredo, '000000') === false || \App\Support\Totp::codigo($segredo) === '000000', 'validar recusa codigo errado');
+    check(str_starts_with(\App\Support\Totp::uri($segredo, 'teste@somase.com'), 'otpauth://totp/'), 'uri devolve otpauth://');
+    check(strlen(\App\Support\Totp::formatar($segredo)) === 39, 'chave formatada em grupos de 4');
+}
+
+$modeloSettings = (string) file_get_contents(__DIR__ . '/../app/Models/NotificationSetting.php');
+check(str_contains($modeloSettings, 'due_repeat_daily'), 'preferencias guardam a repeticao diaria');
+check(str_contains($modeloSettings, 'dollar_high'), 'preferencias guardam o teto do dolar');
+check(str_contains($modeloSettings, 'investment_rise_pct'), 'preferencias guardam o percentual de alta');
+check(str_contains($modeloSettings, 'public function salvar'), 'preferencias tem salvar()');
+check(str_contains($modeloSettings, "str_contains(\$valor, ',')"), 'salvar aceita numero no formato brasileiro');
+
+$modeloNotif = (string) file_get_contents(__DIR__ . '/../app/Models/Notification.php');
+check(str_contains($modeloNotif, 'ON DUPLICATE KEY UPDATE id = id'), 'notificacao nao duplica com a mesma chave');
+check(str_contains($modeloNotif, 'public function marcarTodasLidas'), 'modelo marca todas como lidas');
+check(str_contains($modeloNotif, "'critical' => 'Urgente'"), 'nivel urgente existe');
+
+$servicoNotif = (string) file_get_contents(__DIR__ . '/../app/Services/NotificationService.php');
+foreach (['alertasDeVencimento', 'alertaDeFatura', 'alertaDeDolar', 'resumoDiarioDoDolar', 'alertasDeInvestimento', 'alertasDeSaldo', 'resumoDePendencias'] as $regra) {
+    check(str_contains($servicoNotif, $regra), "servico tem a regra $regra");
+}
+check(str_contains($servicoNotif, '_notif_sync'), 'sync tem throttle por sessao');
+check(str_contains($servicoNotif, 'due_repeat_daily'), 'vencimento respeita a repeticao diaria');
+check(str_contains($servicoNotif, 'dedupe_key'), 'as regras usam chave de deduplicacao');
+
+$perfilController = (string) file_get_contents(__DIR__ . '/../app/Controllers/ProfileController.php');
+foreach (['updatePassword', 'startTwoFactor', 'confirmTwoFactor', 'disableTwoFactor', 'saveNotifications'] as $acao) {
+    check(str_contains($perfilController, "function $acao"), "ProfileController tem $acao");
+}
+check(str_contains($perfilController, 'refreshSession'), 'perfil recarrega o usuario depois de mudar o 2FA');
+check(str_contains($perfilController, 'password_verify'), 'troca de senha confere a senha atual');
+
+$notifController = (string) file_get_contents(__DIR__ . '/../app/Controllers/NotificationController.php');
+foreach (['function index', 'function feed', 'function read', 'function readAll', 'function test', 'function clear'] as $acao) {
+    check(str_contains($notifController, $acao), "NotificationController tem $acao");
+}
+
+$authController = (string) file_get_contents(__DIR__ . '/../app/Controllers/AuthController.php');
+check(str_contains($authController, '_2fa_pending'), 'login guarda a pendencia do segundo fator');
+check(str_contains($authController, 'Totp::validar'), 'login valida o codigo TOTP');
+check(str_contains($authController, '_2fa_pending_at'), 'pendencia do 2FA expira');
+
+$rotas = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+foreach (["'/login/2fa'", "'/perfil'", "'/perfil/senha'", "'/perfil/2fa/iniciar'", "'/perfil/2fa/confirmar'", "'/perfil/2fa/desativar'", "'/perfil/notificacoes'", "'/notificacoes'", "'/notificacoes/lidas'", "'/notificacoes/teste'"] as $rota) {
+    check(str_contains($rotas, $rota), "rota $rota registrada");
+}
+check(str_contains($rotas, "'/notificacoes', 'NotificationController@feed'"), 'rota GET /api/notificacoes registrada');
+check(str_contains($rotas, "'/login/2fa',"), 'a tela do 2FA e uma rota publica');
+
+$perfilView = (string) file_get_contents(__DIR__ . '/../app/Views/profile/index.php');
+check(str_contains($perfilView, 'tab=senha'), 'painel tem a aba de senha');
+check(str_contains($perfilView, 'tab=seguranca'), 'painel tem a aba de seguranca');
+check(str_contains($perfilView, 'tab=notificacoes'), 'painel tem a aba de notificacoes');
+check(str_contains($perfilView, 'name="daily_dollar"'), 'preferencias tem o dolar diario');
+check(str_contains($perfilView, 'name="dollar_high"'), 'preferencias tem o teto do dolar');
+check(str_contains($perfilView, 'name="investment_alerts"'), 'preferencias tem os alertas de investimento');
+check(str_contains($perfilView, 'name="due_days"'), 'preferencias tem os dias de antecedencia');
+check(str_contains($perfilView, 'name="balance_alert"'), 'preferencias tem o alerta de saldo');
+check(str_contains($perfilView, 'data-toggle-password'), 'senha tem botao mostrar/ocultar');
+
+$header = (string) file_get_contents(__DIR__ . '/../app/Views/layout/app_header.php');
+check(str_contains($header, 'data-notif-toggle'), 'topo tem o sino de notificacoes');
+check(str_contains($header, 'data-user-toggle'), 'topo tem o menu do usuario');
+check(str_contains($header, 'data-notif-panel'), 'sino abre o painel de notificacoes');
+check(!str_contains($header, 'class="user-mini"'), 'barra lateral nao mostra mais o bloco do usuario');
+check(str_contains($header, 'panel.css'), 'topo carrega o CSS dos paineis');
+
+$jsPainel = (string) file_get_contents(__DIR__ . '/../public/assets/js/app.js');
+check(str_contains($jsPainel, 'initTopbarPanels'), 'JS tem initTopbarPanels');
+check(str_contains($jsPainel, '/api/notificacoes'), 'JS consulta o feed de notificacoes');
+check(str_contains($jsPainel, 'data-notif-readall'), 'JS marca todas como lidas');
+check(str_contains($jsPainel, "body: '_csrf_token='"), 'JS envia o token CSRF nas acoes do sino');
+check(str_contains($jsPainel, "'critical'"), 'JS preserva o nivel urgente');
+
+$cssPainel = (string) file_get_contents(__DIR__ . '/../public/assets/css/panel.css');
+foreach (['.topbar-actions', '.notif-badge', '.user-chip', '.topbar-panel', '.tab-bar', '.twofa-qr', '.notif-group', '.notif-row', '.field-with-toggle'] as $classe) {
+    check(str_contains($cssPainel, $classe), "CSS tem $classe");
+}
+
+$inbox = (string) file_get_contents(__DIR__ . '/../app/Views/notifications/index.php');
+check(str_contains($inbox, 'notif-row'), 'caixa de entrada lista as notificacoes');
+check(str_contains($inbox, 'Marcar todas'), 'caixa de entrada permite marcar todas');
+check(str_contains($inbox, 'filtro'), 'caixa de entrada tem filtro');
+
+$doisFa = (string) file_get_contents(__DIR__ . '/../app/Views/auth/two_factor.php');
+check(str_contains($doisFa, 'name="code"'), 'tela do 2FA pede o codigo de 6 digitos');
+check(str_contains($doisFa, 'maxlength="6"'), 'campo do codigo limita a 6 digitos');
 
 /* ------------------------------------------------------------------
  | Resultado
