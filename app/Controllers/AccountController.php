@@ -13,6 +13,7 @@ use App\Models\InvestmentType;
 use App\Services\QuoteService;
 use App\Support\FinanceInput;
 use Throwable;
+use App\Support\TextCase;
 
 class AccountController extends Controller
 {
@@ -228,7 +229,7 @@ class AccountController extends Controller
     private function input(array $input, bool $withInitial, ?int $currentId = null): array
     {
         $data = [
-            'name' => FinanceInput::text($input['name'] ?? null, 'Nome da conta', 120),
+            'name' => TextCase::doUsuario(FinanceInput::text($input['name'] ?? null, 'Nome da conta', 120), $this->userId()),
             'bank_name' => FinanceInput::text($input['bank_name'] ?? null, 'Banco', 120, false),
             'bank_code' => $this->bankCode($input['bank_code'] ?? null, $input['bank_name'] ?? null),
             'account_type' => FinanceInput::enum($input['account_type'] ?? 'checking', 'Tipo de conta', Account::TYPES, 'checking'),

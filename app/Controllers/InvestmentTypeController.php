@@ -9,6 +9,7 @@ use App\Models\InvestmentType;
 use App\Support\FinanceInput;
 use App\Support\Slug;
 use Throwable;
+use App\Support\TextCase;
 
 class InvestmentTypeController extends Controller
 {
@@ -107,7 +108,7 @@ class InvestmentTypeController extends Controller
         $slug = Slug::unique($slug, $existentes);
 
         return [
-            'name' => trim($nome),
+            'name' => TextCase::doUsuario(trim($nome), $this->userId()),
             'slug' => $slug,
             'benchmark' => FinanceInput::enum($input['benchmark'] ?? 'none', 'Índice', array_keys(InvestmentType::BENCHMARKS), 'none'),
             'default_rate' => $this->nullableDecimal($input['default_rate'] ?? null),

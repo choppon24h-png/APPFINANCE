@@ -270,6 +270,18 @@ Para imóvel, há campos opcionais de **endereço**, **matrícula/registro** e *
 **mensal** ou **anual**, em **percentual** ou em **valor**. O sistema converte para ano
 (semanal × 52, mensal × 12) e projeta a valorização em juros simples.
 
+O campo **Quanto espera ganhar** aceita número decimal simples, **sem máscara de
+centavos**: digite `10` para 10%, `10,5` para 10,5% e `600` para R$ 600,00 (quando a
+opção é *Valor em reais*). O mesmo vale para o **Limite** do aviso de teto. Se você
+digitar um número já formatado como dinheiro (1.000.000,00) no modo percentual, o
+sistema avisa e pede o número certo em vez de gravar 1.000.000%.
+
+**Editar um bem.** Em `/patrimonio` use **Editar** no cartão do bem (ou abra a ficha e
+clique em Editar). Você pode trocar o valor do bem, mudar o rendimento de percentual
+para valor (e voltar), trocar o período, o teto e os dados do imóvel. Os blocos que não
+se aplicam — parcelas quando a compra é à vista, dados do imóvel quando o bem é veículo
+— ficam desabilitados no envio, então não travam o botão **Salvar alterações**.
+
 **Vincular lançamentos.** Em **Lançamentos**, o campo **Patrimônio (opcional)** amarra a
 despesa ou a receita ao bem. O papel vem do tipo do lançamento:
 
@@ -344,6 +356,20 @@ no máximo a cada 5 minutos; ao salvar as preferências ela roda na hora, para o
 aparecer imediatamente. **Enviar aviso de teste** cria um aviso de exemplo para você
 conferir o sino.
 
+### Configurações e personalize: MAIÚSCULAS ou minúsculas
+
+Em **Meu painel → Meus dados**, no bloco **Configurações e personalize**, você escolhe
+como os textos são gravados: **MAIÚSCULAS (padrão)** ou **minúsculas**. A preferência
+vale para a descrição e a observação dos **lançamentos**, o **nome e os dados do
+patrimônio**, **contas**, **categorias**, **centros de custo**, **formas de pagamento**
+e **tipos de investimento**.
+
+A tela mostra um exemplo de cada opção antes de salvar. A escolha é gravada em
+`users.text_case` (`upper`/`lower`) e passa a valer imediatamente: os campos já
+convertem o que você digita e o servidor normaliza de novo ao gravar (importação de
+extrato e duplicação incluídas). E-mails, senhas, datas, valores e percentuais não
+mudam — a regra é só para texto.
+
 ### Alterar a senha
 
 Em **Meu painel → Alterar senha** (`/perfil?tab=senha`) você informa a senha atual, a
@@ -397,6 +423,14 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
 ## 14. Histórico de versões
+- **0016** — Caixa do texto por usuário: em **Meu painel → Meus dados → Configurações e
+  personalize** você escolhe **MAIÚSCULAS (padrão)** ou **minúsculas** para todos os
+  campos de texto (lançamentos, patrimônio, contas, categorias, centros de custo, formas
+  de pagamento e tipos de investimento), com normalização no navegador e no servidor
+  (`users.text_case`). Na mesma rodada, a **edição do patrimônio** foi corrigida: blocos
+  ocultos (parcelas de compra à vista, dados do imóvel em veículo) não bloqueiam mais o
+  envio do formulário, e o rendimento/teto passaram a usar **máscara decimal simples**
+  (10 = 10%, 10,5 = 10,5%), sem o deslocamento de centavos que transformava 10 em 0,10.
 - **0015** — Menu **Patrimônio** (Investimentos, abaixo de Tipos de investimento):
   cadastro de bens (imóvel, veículo, outro) com valor de compra, dados do imóvel
   (endereço, matrícula, escritura), compra à vista ou a prazo com geração automática das

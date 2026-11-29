@@ -17,7 +17,7 @@ $statusOptions = $type === 'income'
     <?php require __DIR__ . '/_document_reader.php'; ?>
     <div class="type-switch" role="tablist" aria-label="Tipo de lançamento"><button type="button" class="type-option <?= $type === 'expense' ? 'active' : '' ?>" data-type="expense">Despesa</button><button type="button" class="type-option <?= $type === 'income' ? 'active' : '' ?>" data-type="income">Receita <span class="type-arrow" aria-hidden="true">↑</span></button><input type="hidden" name="type" value="<?= htmlspecialchars($type) ?>" data-type-input></div>
     <div class="form-grid">
-        <label class="field field-wide"><span>Descrição</span><input type="text" name="description" value="<?= $value('description') ?>" placeholder="Ex.: CONTA DE LUZ" required maxlength="180" autofocus class="uppercase-input" data-uppercase><small class="field-note">Todo lançamento é salvo em MAIÚSCULAS.</small></label>
+        <label class="field field-wide"><span>Descrição</span><input type="text" name="description" value="<?= $value('description') ?>" placeholder="Ex.: CONTA DE LUZ" required maxlength="180" autofocus><small class="field-note">O texto segue a preferência de Meus dados: <?= \App\Support\TextCase::preferencia() === 'lower' ? 'minúsculas' : 'MAIÚSCULAS' ?>.</small></label>
         <label class="field"><span>Valor</span><div class="input-prefix"><b>R$</b><input type="text" name="amount" value="<?= $value('amount') ?>" inputmode="decimal" data-money placeholder="0,00" step="0.01" min="0.01" required></div></label>
         <?php /* display_name já traz a hierarquia (↳) e o tipo da conta; aqui só
                  complementamos com o final do cartão, sem repetir o tipo. */ ?>
@@ -44,21 +44,10 @@ $statusOptions = $type === 'income'
         <div class="form-grid advanced-grid">
             <label class="field"><span>Recorrência</span><select name="frequency" <?= $editing ? 'disabled' : '' ?>><option value="none">Não repetir</option><?php foreach (['daily'=>'Diária','weekly'=>'Semanal','biweekly'=>'Quinzenal','monthly'=>'Mensal','bimonthly'=>'Bimestral','quarterly'=>'Trimestral','semiannual'=>'Semestral','annual'=>'Anual'] as $key => $label): ?><option value="<?= $key ?>" <?= $frequency === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
             <label class="field"><span>Fim da recorrência</span><input type="date" name="end_date" value="<?= $value('end_date') ?>" <?= $editing ? 'disabled' : '' ?>></label>
-            <label class="field field-wide"><span>Observação <em>opcional</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Algum detalhe importante?" class="uppercase-input" data-uppercase><?= $value('notes') ?></textarea></label>
+            <label class="field field-wide"><span>Observação <em>opcional</em></span><textarea name="notes" rows="3" maxlength="2000" placeholder="Algum detalhe importante?"><?= $value('notes') ?></textarea></label>
         </div>
     </details>
     <?php require __DIR__ . '/_attachment_field.php'; ?>
     <div class="form-actions"><a href="/lancamentos" class="button button-ghost">Cancelar</a><button class="button button-primary" type="submit" data-save-button data-editing="<?= $editing ? '1' : '0' ?>"><?= $editing ? 'Salvar alterações' : 'Salvar lançamento' ?></button></div>
 </form>
-<script>
-(function () {
-    document.querySelectorAll('[data-uppercase]').forEach(function (field) {
-        field.addEventListener('input', function () {
-            var inicio = field.selectionStart;
-            var fim = field.selectionEnd;
-            field.value = field.value.toUpperCase();
-            try { field.setSelectionRange(inicio, fim); } catch (error) { /* textarea sem seleção */ }
-        });
-    });
-})();
-</script>
+

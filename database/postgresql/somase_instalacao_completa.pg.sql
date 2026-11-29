@@ -1561,6 +1561,9 @@ SELECT (SELECT COUNT(*) FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transactions'
           AND COLUMN_NAME IN ('patrimony_id','patrimony_role')) AS "colunas_patrimony";
 
+-- ===== 0016_user_text_case.sql =====
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "text_case" varchar(12) NOT NULL DEFAULT 'upper' CHECK ("text_case" IN ('upper', 'lower'));
+
 -- ------------------------------------------------------------
 -- ajusta as sequences de identity apos cargas com id explicito
 -- ------------------------------------------------------------

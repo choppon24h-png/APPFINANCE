@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Patrimony;
 use App\Services\FinanceService;
 use App\Support\FinanceInput;
+use App\Support\TextCase;
 use DateTimeImmutable;
 use Throwable;
 
@@ -185,7 +186,7 @@ class PatrimonyController extends Controller
      */
     private function dados(array $input): array
     {
-        $nome = FinanceInput::text($input['name'] ?? null, 'Nome do bem', 120, true);
+        $nome = TextCase::doUsuario(FinanceInput::text($input['name'] ?? null, 'Nome do bem', 120, true), $this->userId());
         $tipo = (string) ($input['asset_type'] ?? '');
         if (!isset(Patrimony::TIPOS[$tipo])) {
             $tipo = 'Outro bem';
@@ -214,9 +215,18 @@ class PatrimonyController extends Controller
         $retornoModo = FinanceInput::enum($input['expected_return_mode'] ?? 'percent', 'Rendimento esperado', ['percent', 'value'], 'percent');
         $retornoPeriodo = FinanceInput::enum($input['expected_return_period'] ?? 'yearly', 'Período do rendimento', ['weekly', 'monthly', 'yearly'], 'yearly');
         $retornoValor = FinanceInput::nonNegativeAmount($input['expected_return_value'] ?? 0, 'Rendimento esperado');
+        // Percentual não usa a máscara de centavos: 10 é 10%, não 0,10.
+        // Um valor acima de 1000% só acontece quando alguém digita o número
+        // já formatado como dinheiro (1.000.000,00) — avisa em vez de gravar.
+        if ($retornoModo === 'percent' && $retornoValor > 1000) {
+            throw new \InvalidArgumentException('Rendimento em percentual muito alto. Digite 10 para 10% (sem máscara de centavos) ou mude para "Valor em reais".');
+        }
 
         $alertaModo = FinanceInput::enum($input['alert_mode'] ?? 'percent', 'Alerta de teto', ['percent', 'value'], 'percent');
         $alertaValor = FinanceInput::nonNegativeAmount($input['alert_value'] ?? 0, 'Teto de investimento');
+        if ($alertaModo === 'percent' && $alertaValor > 1000) {
+            throw new \InvalidArgumentException('Teto em percentual muito alto. Digite 10 para 10%.');
+        }
 
         return [
             'name' => $nome,
@@ -229,16 +239,16 @@ class PatrimonyController extends Controller
             'first_due_date' => $primeiroVencimento,
             'account_id' => $conta,
             'category_id' => FinanceInput::intId($input['category_id'] ?? null, 'Categoria'),
-            'address' => $grupo === 'imovel' ? FinanceInput::text($input['address'] ?? null, 'Endereço', 255, false) : null,
-            'registration_number' => $grupo === 'imovel' ? FinanceInput::text($input['registration_number'] ?? null, 'Matrícula', 80, false) : null,
-            'deed' => $grupo === 'imovel' ? FinanceInput::text($input['deed'] ?? null, 'Escritura', 80, false) : null,
+            'address' => $grupo === 'imovel' ? TextCase::doUsuario(FinanceInput::text($input['address'] ?? null, 'Endereço', 255, false), $this->userId()) : null,
+            'registration_number' => $grupo === 'imovel' ? TextCase::doUsuario(FinanceInput::text($input['registration_number'] ?? null, 'Matrícula', 80, false), $this->userId()) : null,
+            'deed' => $grupo === 'imovel' ? TextCase::doUsuario(FinanceInput::text($input['deed'] ?? null, 'Escritura', 80, false), $this->userId()) : null,
             'expected_return_mode' => $retornoModo,
             'expected_return_period' => $retornoPeriodo,
             'expected_return_value' => $retornoValor,
             'alert_mode' => $alertaModo,
             'alert_value' => $alertaValor,
             'status' => FinanceInput::enum($input['status'] ?? 'active', 'Situação', array_keys(Patrimony::SITUACOES), 'active'),
-            'notes' => FinanceInput::text($input['notes'] ?? null, 'Observação', 2000, false),
+            'notes' => TextCase::doUsuario(FinanceInput::text($input['notes'] ?? null, 'Observação', 2000, false), $this->userId()),
         ];
     }
 

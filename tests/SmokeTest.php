@@ -491,6 +491,32 @@ $orfas = (int) $pdo->query("SELECT COUNT(*) FROM transactions WHERE patrimony_id
 check($orfas === 0, 'excluir o bem desamarra os lancamentos (sem vinculo orfao)', 0, $orfas);
 $patrimonioModel->delete($loteId, $userId);
 
+// ---------- 0016: caixa do texto ----------
+$temColuna = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'text_case'")->fetchColumn();
+check($temColuna === 1, 'coluna users.text_case existe (0016)');
+$padraoCaixa = trim((string) $pdo->query("SELECT COLUMN_DEFAULT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'text_case'")->fetchColumn(), "'");
+check($padraoCaixa === 'upper', 'caixa padrao do banco e MAIUSCULAS (' . $padraoCaixa . ')');
+$caixaOriginal = (string) $pdo->query("SELECT text_case FROM users WHERE id = {$userId}")->fetchColumn();
+$pdo->prepare('UPDATE users SET text_case = ? WHERE id = ?')->execute(['lower', $userId]);
+\App\Support\TextCase::limparCache();
+check(\App\Support\TextCase::preferencia($userId) === 'lower', 'preferencia lower lida do banco');
+$finance->createTransaction($userId, [
+    'type' => 'expense', 'description' => 'TESTE CAIXA BAIXA', 'amount' => '1.00', 'account_id' => $accountIds[0],
+    'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'), 'status' => 'pending', 'frequency' => 'none',
+]);
+$baixa = (string) $pdo->query("SELECT description FROM transactions WHERE user_id = {$userId} AND description IN ('teste caixa baixa','TESTE CAIXA BAIXA') ORDER BY id DESC LIMIT 1")->fetchColumn();
+check($baixa === 'teste caixa baixa', 'com preferencia lower o lancamento e gravado em minusculas (' . $baixa . ')');
+$pdo->prepare('UPDATE users SET text_case = ? WHERE id = ?')->execute(['upper', $userId]);
+\App\Support\TextCase::limparCache();
+$finance->createTransaction($userId, [
+    'type' => 'expense', 'description' => 'teste caixa alta', 'amount' => '1.00', 'account_id' => $accountIds[0],
+    'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'), 'status' => 'pending', 'frequency' => 'none',
+]);
+$alta = (string) $pdo->query("SELECT description FROM transactions WHERE user_id = {$userId} AND description IN ('teste caixa alta','TESTE CAIXA ALTA') ORDER BY id DESC LIMIT 1")->fetchColumn();
+check($alta === 'TESTE CAIXA ALTA', 'com preferencia upper o lancamento e gravado em MAIUSCULAS (' . $alta . ')');
+$pdo->prepare('UPDATE users SET text_case = ? WHERE id = ?')->execute([$caixaOriginal !== '' ? $caixaOriginal : 'upper', $userId]);
+\App\Support\TextCase::limparCache();
+$pdo->prepare("DELETE FROM transactions WHERE user_id = ? AND description IN ('teste caixa baixa','TESTE CAIXA ALTA')")->execute([$userId]);
 echo "SMOKE TEST PASSOU\n";
 
 } finally {

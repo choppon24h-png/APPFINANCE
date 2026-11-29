@@ -8,6 +8,12 @@ $retornoModo = $asset->expected_return_mode ?? 'percent';
 $retornoPeriodo = $asset->expected_return_period ?? 'yearly';
 $alertaModo = $asset->alert_mode ?? 'percent';
 $situacao = $asset->status ?? 'active';
+// Percentual/valor do rendimento e do teto: mostra no formato decimal
+// simples (10,5) em vez do valor cru do banco (10.50).
+$decimal = static function (string $campo) use ($asset): string {
+    $valor = (float) ($asset->$campo ?? 0);
+    return $valor > 0 ? number_format($valor, 2, ',', '') : '';
+};
 $agrupados = [];
 foreach ($tipos as $tipo => $grupo) {
     $agrupados[$grupo][] = $tipo;
@@ -128,8 +134,8 @@ foreach ($tipos as $tipo => $grupo) {
             </select>
         </label>
         <label class="field"><span>Quanto espera ganhar</span>
-            <input type="text" name="expected_return_value" value="<?= $val('expected_return_value') ?>" inputmode="decimal" data-money placeholder="0,00">
-            <small class="field-note">Ex.: 0,8% ao mês de aluguel ou R$ 600,00 por mês.</small>
+            <input type="text" name="expected_return_value" value="<?= $decimal('expected_return_value') ?>" inputmode="decimal" data-decimal placeholder="10">
+            <small class="field-note">Em percentual, digite <b>10</b> para 10% (aceita 10,5). Em valor, digite <b>600</b> para R$ 600,00. Não use a máscara de centavos.</small>
         </label>
     </div>
 
@@ -143,7 +149,7 @@ foreach ($tipos as $tipo => $grupo) {
             <small class="field-note">Serve para saber quando os gastos passaram do planejado.</small>
         </label>
         <label class="field"><span>Limite</span>
-            <input type="text" name="alert_value" value="<?= $val('alert_value') ?>" inputmode="decimal" data-money placeholder="0,00">
+            <input type="text" name="alert_value" value="<?= $decimal('alert_value') ?>" inputmode="decimal" data-decimal placeholder="10">
             <small class="field-note">Ex.: 10 (para 10%) ou 15000 (para R$ 15.000). Deixe 0 para não avisar.</small>
         </label>
     </div>
@@ -169,11 +175,21 @@ foreach ($tipos as $tipo => $grupo) {
     var modo = form.querySelector('[data-payment-mode]');
     var blocoParcelas = form.querySelector('[data-installments-block]');
 
+    // Um campo escondido com valor invalido (ex.: parcelas = 1 com min="2")
+    // faz o navegador cancelar o envio do formulario sem mostrar nada: era o
+    // motivo de "nao aceita editar". Bloco escondido agora fica disabled.
+    function desabilitar(bloco, esconder) {
+        if (!bloco) return;
+        bloco.hidden = esconder;
+        bloco.querySelectorAll('input, select, textarea').forEach(function (campo) {
+            campo.disabled = esconder;
+        });
+    }
     function sincronizar() {
         var opcao = tipo && tipo.options[tipo.selectedIndex];
         var grupo = opcao ? opcao.getAttribute('data-kind') : 'outro';
-        if (blocoImovel) blocoImovel.hidden = grupo !== 'imovel';
-        if (blocoParcelas) blocoParcelas.hidden = !modo || modo.value !== 'installments';
+        desabilitar(blocoImovel, grupo !== 'imovel');
+        desabilitar(blocoParcelas, !modo || modo.value !== 'installments');
     }
     if (tipo) tipo.addEventListener('change', sincronizar);
     if (modo) modo.addEventListener('change', sincronizar);

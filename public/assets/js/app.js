@@ -789,6 +789,92 @@
             });
         });
     };
+    /* ---------- mascara decimal (percentual e valores sem centavos) ----------
+       Diferente de data-money, NAO desloca centavos: "10" continua 10 (10%),
+       "10,5" vira 10,5 e "1.234,56" vira 1234,56. Usada no rendimento
+       esperado e no teto de alerta do patrimonio. */
+    const initDecimalInputs = () => {
+        const normalizar = (valor) => {
+            const texto = String(valor || '').trim().replace(/\./g, ',').replace(/[^\d,]/g, '');
+            if (texto === '') return '';
+            const partes = texto.split(',');
+            let inteiro = partes.shift().replace(/^0+(?=\d)/, '').slice(0, 12);
+            if (texto.startsWith(',')) inteiro = '0';
+            const decimal = partes.join('').slice(0, 2);
+            return texto.includes(',') ? inteiro + ',' + decimal : inteiro;
+        };
+
+        document.querySelectorAll('[data-decimal]').forEach((input) => {
+            if (input.dataset.decimalReady === '1') return;
+            input.dataset.decimalReady = '1';
+            input.setAttribute('inputmode', 'decimal');
+            input.setAttribute('autocomplete', 'off');
+
+            const inicial = normalizar(input.value);
+            if (inicial !== '' && inicial !== input.value) input.value = inicial;
+
+            input.addEventListener('input', () => {
+                const antes = input.value;
+                const cursor = input.selectionStart || 0;
+                const depois = normalizar(antes);
+                if (depois !== antes) {
+                    input.value = depois;
+                    const posicao = Math.max(0, cursor + (depois.length - antes.length));
+                    try { input.setSelectionRange(posicao, posicao); } catch (error) { /* sem selecao */ }
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                input.value = normalizar(input.value).replace(/,$/, '');
+            });
+        });
+    };
+    /* ---------- caixa do texto (0016) ----------
+       MAIUSCULAS e o padrao; o usuario pode escolher minusculas em
+       Meus dados -> Configuracoes e personalize. O servidor normaliza de
+       novo ao gravar, entao isto e so conforto na digitacao. */
+    const initTextCase = () => {
+        // Só no app autenticado: as telas públicas (login, cadastro, termos)
+        // não têm a preferência e não devem alterar o que a pessoa digita.
+        if (!document.body.dataset.textCase) return;
+        const preferencia = document.body.dataset.textCase.toLowerCase() === 'lower' ? 'lower' : 'upper';
+        const seletor = 'input[type="text"], input:not([type]), textarea';
+        const ignorar = (campo) => campo.closest('[data-no-case]')
+            || campo.hasAttribute('data-no-case')
+            || campo.hasAttribute('data-money')
+            || campo.hasAttribute('data-decimal')
+            || ['email', 'password', 'search', 'url', 'tel', 'number', 'date', 'time', 'datetime-local', 'hidden']
+                .includes((campo.getAttribute('type') || 'text').toLowerCase())
+            || /(^|_)(email|senha|password|search|busca|url|site|login)($|_)/i.test(campo.name || '');
+        const transformar = (campo) => {
+            if (ignorar(campo)) return;
+            const antes = campo.value;
+            const depois = preferencia === 'lower' ? antes.toLocaleLowerCase('pt-BR') : antes.toLocaleUpperCase('pt-BR');
+            if (depois === antes) return;
+            const inicio = campo.selectionStart;
+            const fim = campo.selectionEnd;
+            campo.value = depois;
+            if (inicio !== null && campo === document.activeElement) {
+                try { campo.setSelectionRange(inicio, fim); } catch (error) { /* textarea sem selecao */ }
+            }
+        };
+        const preparar = (campo) => {
+            if (campo.dataset.textCaseReady === '1') return;
+            campo.dataset.textCaseReady = '1';
+            campo.addEventListener('input', () => transformar(campo));
+            campo.addEventListener('blur', () => transformar(campo));
+            // Valores vindos do banco (edicao) tambem seguem a preferencia
+            if (campo.value) transformar(campo);
+        };
+
+        document.querySelectorAll(seletor).forEach(preparar);
+
+        // Campos criados depois (linhas de importacao, formularios dinamicos)
+        document.addEventListener('input', (evento) => {
+            const campo = evento.target;
+            if (campo && campo.matches && campo.matches(seletor)) preparar(campo);
+        });
+    };
 
     /* ---------- conta de investimento: moeda, corretora e cotação ---------- */
     const initCurrencyFields = () => {
@@ -1223,6 +1309,8 @@
         initPasswordToggles();
         initDateMasks();
         initMoneyInputs();
+        initDecimalInputs();
+        initTextCase();
         initCurrencyFields();
         initTopbarPanels();
         initFxTicker();

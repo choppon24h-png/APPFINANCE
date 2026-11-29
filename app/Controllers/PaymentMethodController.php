@@ -9,6 +9,7 @@ use App\Models\PaymentMethod;
 use App\Support\FinanceInput;
 use App\Support\Slug;
 use Throwable;
+use App\Support\TextCase;
 
 class PaymentMethodController extends Controller
 {
@@ -110,7 +111,7 @@ class PaymentMethodController extends Controller
         $slug = Slug::unique($slug, $existentes);
 
         return [
-            'name' => mb_strtoupper($nome, 'UTF-8'),
+            'name' => TextCase::doUsuario($nome, $this->userId()),
             'slug' => $slug,
             'kind' => FinanceInput::enum($input['kind'] ?? 'other', 'Tipo', array_keys(PaymentMethod::KINDS), 'other'),
             'icon' => FinanceInput::text($input['icon'] ?? null, 'Ícone', 20, false),

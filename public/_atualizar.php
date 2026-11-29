@@ -174,6 +174,12 @@ const MIGRACOES = [
             'exchange_rates' => ['day_open_rate', 'day_open_date', 'previous_rate', 'change_pct'],
         ],
     ],
+    '0016_user_text_case.sql' => [
+        'label'   => '0016 — caixa do texto (MAIÚSCULAS ou minúsculas por usuário)',
+        'columns' => [
+            'users' => ['text_case'],
+        ],
+    ],
 ];
 
 /**

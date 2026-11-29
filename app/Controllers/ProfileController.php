@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Models\NotificationSetting;
 use App\Services\NotificationService;
+use App\Support\TextCase;
 use App\Support\Totp;
 use Throwable;
 
@@ -164,6 +165,25 @@ class ProfileController extends Controller
             $this->flash('error', 'Não foi possível salvar as preferências de notificação.');
         }
         $this->redirect('/perfil?tab=notificacoes');
+    }
+
+    /**
+     * Preferências de exibição (0016): caixa do texto.
+     */
+    public function savePreferences(): void
+    {
+        try {
+            $preferencia = TextCase::normalizarPreferencia($_POST['text_case'] ?? TextCase::UPPER);
+            Database::getInstance()->prepare('UPDATE users SET text_case = :caixa WHERE id = :id')
+                ->execute(['caixa' => $preferencia, 'id' => $this->userId()]);
+            TextCase::limparCache();
+            Auth::refreshSession();
+            AuditLogger::log('update', 'user_preferences', $this->userId(), ['text_case' => $preferencia]);
+            $this->flash('success', 'Preferência salva: os textos agora são gravados em ' . TextCase::rotulo($preferencia) . '.');
+        } catch (Throwable $e) {
+            $this->flash('error', 'Não foi possível salvar a preferência de caixa do texto.');
+        }
+        $this->redirect('/perfil?tab=dados');
     }
 
     private function flash(string $type, string $message): void

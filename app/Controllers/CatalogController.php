@@ -10,6 +10,7 @@ use App\Models\CostCenter;
 use App\Services\CepService;
 use App\Support\FinanceInput;
 use Throwable;
+use App\Support\TextCase;
 
 class CatalogController extends Controller
 {
@@ -166,7 +167,7 @@ class CatalogController extends Controller
     private function categoryInput(array $input): array
     {
         return [
-            'name' => FinanceInput::text($input['name'] ?? null, 'Nome', 120),
+            'name' => TextCase::doUsuario(FinanceInput::text($input['name'] ?? null, 'Nome', 120), $this->userId()),
             'type' => FinanceInput::enum($input['type'] ?? null, 'Tipo', ['income','expense'], 'expense'),
             'icon' => FinanceInput::text($input['icon'] ?? 'tag', 'Ícone', 40, false) ?: 'tag',
             'color' => FinanceInput::text($input['color'] ?? '#2563eb', 'Cor', 20, false) ?: '#2563eb',
@@ -194,12 +195,12 @@ class CatalogController extends Controller
             $address = FinanceInput::text($input['address'] ?? null, 'Endereço', 255, false);
         }
         return $endereco + [
-            'name' => FinanceInput::text($input['name'] ?? null, 'Nome', 120),
+            'name' => TextCase::doUsuario(FinanceInput::text($input['name'] ?? null, 'Nome', 120), $this->userId()),
             'kind' => $kind,
             'address' => $address,
             'identifiers' => $comEndereco ? FinanceInput::text($input['identifiers'] ?? null, 'Identificadores', 500, false) : null,
             'code' => FinanceInput::text($input['code'] ?? null, 'Código', 40, false),
-            'description' => FinanceInput::text($input['description'] ?? null, 'Descrição', 255, false),
+            'description' => TextCase::doUsuario(FinanceInput::text($input['description'] ?? null, 'Descrição', 255, false), $this->userId()),
             'status' => FinanceInput::enum($input['status'] ?? 'active', 'Status', ['active','inactive'], 'active'),
         ];
     }

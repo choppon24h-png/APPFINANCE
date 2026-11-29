@@ -10,6 +10,7 @@ use App\Models\Investment;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Support\FinanceInput;
+use App\Support\TextCase;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -170,7 +171,7 @@ class FinanceService
         if ($from === $to) throw new InvalidArgumentException('Escolha contas diferentes para a transferência.');
         $amount = FinanceInput::amount($input['amount'] ?? null);
         $date = FinanceInput::date($input['transaction_date'] ?? null, 'Data', true);
-        $description = mb_strtoupper((string) FinanceInput::text($input['description'] ?? 'Transferência entre contas', 'Descrição', 180), 'UTF-8');
+        $description = TextCase::doUsuario((string) FinanceInput::text($input['description'] ?? 'Transferência entre contas', 'Descrição', 180), $userId);
         if (!$this->accounts->findForUser($from, $userId) || !$this->accounts->findForUser($to, $userId)) {
             throw new InvalidArgumentException('Conta de origem ou destino inválida.');
         }
@@ -211,14 +212,11 @@ class FinanceService
         $endDate = FinanceInput::date($input['end_date'] ?? null, 'Data final da recorrência', false);
         if ($frequency === 'none') $endDate = null;
         if ($endDate && $endDate < $date) throw new InvalidArgumentException('A data final deve ser igual ou posterior ao início.');
-        // Todo lancamento e gravado em MAIUSCULAS (pedido do usuario). A
-        // descricao e a observacao sao normalizadas aqui para valer tambem
-        // na importacao de extrato e na duplicacao.
-        $descricao = mb_strtoupper((string) FinanceInput::text($input['description'] ?? null, 'Descrição', 180), 'UTF-8');
-        $observacao = FinanceInput::text($input['notes'] ?? null, 'Observação', 2000, false);
-        if ($observacao !== null) {
-            $observacao = mb_strtoupper($observacao, 'UTF-8');
-        }
+        // Caixa do texto (0016): MAIUSCULAS e o padrao, mas o usuario pode
+        // escolher minusculas em Meus dados -> Configuracoes e personalize.
+        // Normalizado aqui para valer tambem na importacao e na duplicacao.
+        $descricao = TextCase::doUsuario((string) FinanceInput::text($input['description'] ?? null, 'Descrição', 180), $userId);
+        $observacao = TextCase::doUsuario(FinanceInput::text($input['notes'] ?? null, 'Observação', 2000, false), $userId);
         // Vínculo com o patrimônio (0015): o papel diz se o lançamento é custo
         // extra, receita do bem ou parcela da própria compra.
         $patrimonioId = FinanceInput::intId($input['patrimony_id'] ?? null, 'Patrimônio');

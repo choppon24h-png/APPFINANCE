@@ -128,6 +128,13 @@ class Schema
                 'transactions' => ['patrimony_id', 'patrimony_role'],
             ],
         ],
+        [
+            'file'  => '0016_user_text_case.sql',
+            'label' => '0016 (caixa do texto: MAIÚSCULAS ou minúsculas por usuário)',
+            'columns' => [
+                'users' => ['text_case'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */

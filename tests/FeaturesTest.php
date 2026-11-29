@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0015', 'versao de schema esperada pelo codigo', '0015', Schema::version());
+check(Schema::version() === '0016', 'versao de schema esperada pelo codigo', '0016', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -672,6 +672,7 @@ check(str_contains($conteudoSql0015, 'patrimony_assets'), 'SQL avulso da 0015 cr
 check(str_contains($conteudoSql0015, 'tabela_patrimony'), 'SQL avulso da 0015 confere a tabela');
 
 check(version_compare(Schema::version(), '0015', '>='), 'schema avancou para 0015 com o patrimonio');
+check(version_compare(Schema::version(), '0016', '>='), 'schema avancou para 0016 com a caixa do texto');
 $atualizadorPatrimonio = (string) file_get_contents(__DIR__ . '/../public/_atualizar.php');
 check(str_contains($atualizadorPatrimonio, "'0015_patrimony_assets.sql' => ["), 'atualizador conhece a migration 0015');
 
@@ -740,6 +741,25 @@ $emValor = $decorar->invoke($patrimonio, (object) array_merge((array) $base, [
 ]));
 check(abs($emValor->valorizacao_anual - 6000.0) < 0.01, 'retorno em valor mensal vira anual', 6000.0, $emValor->valorizacao_anual);
 check($emValor->retorno_pct_ano > 42.8 && $emValor->retorno_pct_ano < 42.9, 'retorno em valor vira percentual sobre o investido', '~42,86', round($emValor->retorno_pct_ano, 2));
+
+grupo('Caixa do texto (0016) e percentual do patrimonio');
+check(\App\Support\TextCase::normalizarPreferencia('lower') === 'lower', 'preferencia aceita lower', 'lower');
+check(\App\Support\TextCase::normalizarPreferencia('MINÚSCULAS') === 'lower', 'preferencia aceita MINÚSCULAS', 'lower');
+check(\App\Support\TextCase::normalizarPreferencia('qualquer') === 'upper', 'preferencia desconhecida cai em MAIÚSCULAS (padrão)', 'upper');
+check(\App\Support\TextCase::aplicar('conta de luz', 'upper') === 'CONTA DE LUZ', 'aplicar upper usa acentos e maiúsculas', 'CONTA DE LUZ');
+check(\App\Support\TextCase::aplicar('CONTA DE LUZ', 'lower') === 'conta de luz', 'aplicar lower converte para minúsculas', 'conta de luz');
+check(\App\Support\TextCase::aplicar(null, 'lower') === null, 'aplicar preserva nulo');
+check(\App\Support\TextCase::aplicar('', 'upper') === '', 'aplicar preserva vazio');
+check(\App\Support\TextCase::rotulo('lower') === 'minúsculas', 'rotulo da preferencia lower', 'minúsculas');
+$migracoes = array_column(Schema::migrations(), 'file');
+check(in_array('0016_user_text_case.sql', $migracoes, true), 'migration 0016 registrada no Schema', '0016', implode(',', array_slice($migracoes, -3)));
+check(Schema::migrationForTable('users') === null, 'users nao e criada por migration nova (coluna apenas)');
+// Percentual sem mascara de centavos: 10 e 10%, nao 0,10.
+check(quase(\App\Support\FinanceInput::nonNegativeAmount('10'), 10.0), 'percentual 10 lido como 10', 10.0, \App\Support\FinanceInput::nonNegativeAmount('10'));
+check(quase(\App\Support\FinanceInput::nonNegativeAmount('10,5'), 10.5), 'percentual 10,5 lido como 10,5', 10.5, \App\Support\FinanceInput::nonNegativeAmount('10,5'));
+check(quase(\App\Support\FinanceInput::nonNegativeAmount('1.234,56'), 1234.56), 'valor com milhar lido como 1234,56', 1234.56, \App\Support\FinanceInput::nonNegativeAmount('1.234,56'));
+check(quase(\App\Support\FinanceInput::nonNegativeAmount('1234.56'), 1234.56), 'valor com ponto decimal lido como 1234,56', 1234.56, \App\Support\FinanceInput::nonNegativeAmount('1234.56'));
+check(quase(\App\Support\FinanceInput::amount('2500'), 2500.0), 'rendimento em valor 2500 lido como R$ 2.500', 2500.0, \App\Support\FinanceInput::amount('2500'));
 
 /* ------------------------------------------------------------------
  | Resultado

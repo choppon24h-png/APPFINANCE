@@ -219,6 +219,37 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — edição do patrimônio e caixa do texto (0016)
+Correções pedidas em produção: **editar um bem do patrimônio voltou a salvar** (valor do
+bem e troca do rendimento de percentual para valor), o **rendimento/teto** deixou de usar
+a máscara de centavos (10 = 10%, não 0,10) e o usuário escolhe em **Meu painel → Meus
+dados → Configurações e personalize** se os textos ficam em **MAIÚSCULAS (padrão)** ou
+**minúsculas**. **Esta rodada tem migration.**
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0016_caixa_texto.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0016 pelo
+   `Schema::boot()`. A conferência final deve mostrar **`colunas_0016 = 1`** e
+   **`padrao_0016 = upper`**.
+2. **Arquivos novos**:
+   - `database/migrations/0016_user_text_case.sql`
+   - `database/sql/atualizar_0016_caixa_texto.sql`
+   - `database/postgresql/0016_user_text_case.pg.sql`
+   - `app/Support/TextCase.php`
+3. **Arquivos alterados principais**: `app/Views/patrimony/form.php` (blocos ocultos
+   desabilitados e `data-decimal`), `app/Controllers/PatrimonyController.php` (força
+   `installments = 1` à vista, valida percentual e aplica a caixa), `app/Views/profile/index.php`
+   (bloco **Configurações e personalize**), `app/Controllers/ProfileController.php`
+   (`savePreferences`), `routes/web.php` (`POST /perfil/configuracoes`),
+   `app/Views/layout/app_header.php` (`data-text-case` no `<body>`),
+   `public/assets/js/app.js` (`initDecimalInputs` e `initTextCase`),
+   `app/Services/FinanceService.php`, `AccountController`, `CatalogController`,
+   `PaymentMethodController`, `InvestmentTypeController` (normalização da caixa),
+   `app/Core/Schema.php` e `public/_atualizar.php` (0016).
+4. **Depois de subir**: abra `/patrimonio/1/editar`, troque o valor e o rendimento e
+   salve; abra `/perfil?tab=dados` e alterne MAIÚSCULAS/minúsculas para conferir.
+5. **Se a tela de perfil der erro 500**: a 0016 não rodou. Execute o SQL avulso e
+   recarregue.
+
 ## Rodada 29/11/2026 — patrimônio dos bens (0015)
 Menu **Patrimônio** (Investimentos → abaixo de Tipos de investimento) com cadastro de bens,
 compra à vista ou a prazo (parcelas geradas em Lançamentos), rendimento esperado, aviso de

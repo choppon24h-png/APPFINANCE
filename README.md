@@ -344,6 +344,45 @@ php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
 ```
 
+## Correção da edição do patrimônio e caixa do texto (29/11/2026 — rodada 9.1)
+Duas correções pedidas em produção, sem mudar o desenho do módulo:
+
+1. **Editar patrimônio voltou a salvar.** O formulário escondia o bloco de parcelas
+   quando a compra era à vista, mas os campos continuavam ativos: o `installments`
+   ficava com `min="2"` e valor `1`, o navegador recusava o envio (`An invalid form
+   control with name='installments' is not focusable`) e nada acontecia na tela.
+   Agora `sincronizar()` marca `disabled` nos campos do bloco oculto (parcelas e dados
+   do imóvel) e o servidor força `installments = 1` no pagamento à vista.
+2. **Rendimento e teto com máscara decimal.** `expected_return_value` e `alert_value`
+   usavam `data-money` (deslocamento de centavos): digitar `10` virava `0,10` e o
+   cartão chegava a mostrar `1.000.000,00%`. Passaram a usar `data-decimal`
+   (`initDecimalInputs` em `app.js`): `10`, `10,5` e `1.234,56` são lidos como estão,
+   o valor atual aparece formatado na edição e o servidor barra percentual acima de
+   1000% com uma mensagem que explica o formato.
+3. **Caixa do texto por usuário (0016).** `users.text_case` (`upper` padrão / `lower`)
+   é escolhida em **Meu perfil → Meus dados → Configurações e personalize**. O
+   `TextCase` normaliza no servidor (lançamentos, patrimônio, contas, categorias,
+   centros de custo, formas de pagamento e tipos de investimento) e o `initTextCase()`
+   aplica a preferência enquanto se digita (`<body data-text-case="...">`). E-mails,
+   senhas, datas e valores ficam de fora.
+
+### Migration e ordem de deploy (0016)
+- Migration: **`database/migrations/0016_user_text_case.sql`** — coluna
+  `users.text_case ENUM('upper','lower') NOT NULL DEFAULT 'upper'`.
+- SQL avulso: **`database/sql/atualizar_0016_caixa_texto.sql`** (idempotente, termina
+  com `colunas_0016` = 1 e `padrao_0016` = upper).
+- Versão PostgreSQL regenerada: `database/postgresql/0016_user_text_case.pg.sql`.
+- O `Schema::boot()` aplica a 0016 sozinho no primeiro acesso; `/_atualizar.php?sql=1`
+  também executa.
+
+### Testes da rodada 9.1
+```bash
+php tests/FeaturesTest.php      # 481 verificações (inclui TextCase e parsing decimal)
+php tests/SmokeTest.php         # grava em minúsculas e em MAIÚSCULAS conforme a preferência
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+
 ## Barra de cotações no topo (29/11/2026 — rodada 8)
 O cabeçalho ganhou uma barra com **dólar, euro e USDT** em reais, com seta de alta/baixa e
 variação do dia, renovada a cada 5 minutos sem recarregar a página.

@@ -69,6 +69,8 @@ Router::group([
     Router::post('/perfil/2fa/confirmar', 'ProfileController@confirmTwoFactor');
     Router::post('/perfil/2fa/desativar', 'ProfileController@disableTwoFactor');
     Router::post('/perfil/notificacoes', 'ProfileController@saveNotifications');
+    // Preferências do painel (caixa do texto: MAIÚSCULAS ou minúsculas)
+    Router::post('/perfil/configuracoes', 'ProfileController@savePreferences');
     // Caixa de entrada de notificações
     Router::get('/notificacoes', 'NotificationController@index');
     Router::post('/notificacoes/lidas', 'NotificationController@readAll');

@@ -108,7 +108,7 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
     <link href="/assets/css/currency.css" rel="stylesheet">
     <link href="/assets/css/panel.css" rel="stylesheet">
 </head>
-<body>
+<body data-text-case="<?= htmlspecialchars(\App\Support\TextCase::preferencia()) ?>">
 <div class="app-shell">
     <div class="mobile-backdrop" data-nav-close></div>
     <aside class="sidebar" id="app-sidebar">

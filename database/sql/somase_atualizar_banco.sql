@@ -1356,6 +1356,18 @@ SELECT (SELECT COUNT(*) FROM information_schema.TABLES
           AND COLUMN_NAME IN ('patrimony_id','patrimony_role')) AS `colunas_patrimony`;
 
 -- ============================================================
+-- 0016_user_text_case.sql — incluída integralmente (idempotente)
+-- ============================================================
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'text_case');
+SET @sql := IF(@has = 0,
+    "ALTER TABLE `users` ADD COLUMN `text_case` ENUM('upper','lower') NOT NULL DEFAULT 'upper' AFTER `two_factor_confirmed_at`",
+    'DO 0');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- ============================================================
 -- VERIFICACAO FINAL — esperado: 1 em cada coluna abaixo
 -- ============================================================
 SELECT

@@ -3,6 +3,7 @@ $membroDesde = !empty($usuario->created_at) ? date('d/m/Y', strtotime((string) $
 $ultimoAcesso = !empty($usuario->last_login_at) ? date('d/m/Y H:i', strtotime((string) $usuario->last_login_at)) : 'primeiro acesso';
 $doisFatores = (int) ($usuario->two_factor_enabled ?? 0) === 1;
 $f = static fn(string $campo, string $default = '') => htmlspecialchars((string) ($prefs->$campo ?? $default));
+$caixaAtual = \App\Support\TextCase::preferencia();
 ?>
 <section class="hero-row compact-hero">
     <div>
@@ -34,6 +35,28 @@ $f = static fn(string $campo, string $default = '') => htmlspecialchars((string)
         <div><span>Verificação em duas etapas</span><strong class="<?= $doisFatores ? 'positive' : 'muted-text' ?>"><?= $doisFatores ? 'Ativada' : 'Desativada' ?></strong></div>
     </div>
     <p class="field-hint">Para corrigir nome ou e-mail, fale com o administrador da conta — assim o histórico financeiro continua íntegro.</p>
+</section>
+
+<section class="panel" id="personalize">
+    <div class="panel-heading"><div><span class="eyebrow">Configurações e personalize</span><h3>Como os textos aparecem</h3></div></div>
+    <p class="page-subtitle">Escolha a caixa usada nos campos de texto do sistema. Em MAIÚSCULAS os lançamentos ficam mais visíveis na lista — é o padrão da SOMASE.</p>
+    <form method="post" action="/perfil/configuracoes" class="form-card compact-form">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <div class="form-grid">
+            <label class="invoice-radio">
+                <input type="radio" name="text_case" value="upper" <?= $caixaAtual === 'upper' ? 'checked' : '' ?>>
+                <span><strong>MAIÚSCULAS (padrão)</strong><small>Ex.: CONTA DE LUZ · LOTE NO JARDIM DAS ACÁCIAS</small></span>
+            </label>
+            <label class="invoice-radio">
+                <input type="radio" name="text_case" value="lower" <?= $caixaAtual === 'lower' ? 'checked' : '' ?>>
+                <span><strong>minúsculas</strong><small>Ex.: conta de luz · lote no jardim das acácias</small></span>
+            </label>
+        </div>
+        <p class="field-hint">A preferência vale para lançamentos (descrição e observação), patrimônio, contas, categorias, centros de custo e formas de pagamento. E-mails, senhas e valores não mudam.</p>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Salvar preferência</button>
+        </div>
+    </form>
 </section>
 
 <?php elseif ($aba === 'senha'): ?>
