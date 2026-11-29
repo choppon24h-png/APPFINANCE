@@ -49,6 +49,33 @@ Uma conta é onde o dinheiro fica. Tipos disponíveis: **corrente**, **poupança
   limite de crédito não é dinheiro em conta.
 - **Desativar** uma conta esconde ela dos seletores sem apagar o histórico.
 
+### Hierarquia nos seletores (conta principal e modalidades)
+
+Em todo lugar que pede uma conta — filtro de **Lançamentos**, formulário de lançamento,
+transferências, importação, relatórios e investimentos — a lista sai na ordem da
+hierarquia, e não mais em ordem alfabética solta:
+
+```
+C6 CHOPP
+  ↳ C6 CARTAO · Cartão de crédito
+  ↳ C6 INVESTIMENTO · Investimento
+ITAU CHOPP
+  ↳ ITAU POUPANCA · Poupança
+```
+
+- A **conta principal** aparece primeiro, em ordem alfabética; as modalidades vêm
+  logo abaixo dela, com o marcador **↳** e o **tipo** da conta no fim do nome.
+- Se duas modalidades da mesma conta tiverem o **mesmo nome e o mesmo tipo**, o rótulo
+  recebe o número da conta — `↳ C6 INVESTIMENTO · Investimento (conta #163)` — para
+  você identificar qual é qual. Isso só acontece em cadastros antigos: o formulário
+  agora **bloqueia** a criação de modalidade repetida e sugere editar a existente.
+- Uma modalidade sempre herda o banco da conta principal, então não é preciso
+  digitar a instituição de novo.
+
+Para corrigir uma modalidade que ficou solta (cadastrada antes desta organização),
+abra **Contas → Editar** na modalidade e escolha a conta principal no campo
+**Faz parte de outra conta?**.
+
 ### Moeda, corretora e investimento no exterior
 
 Contas do tipo **investimento** aceitam configuração internacional:
@@ -304,6 +331,12 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 
 ## 13. Histórico de versões
 
+- **0013 · correção de 29/11** — Hierarquia das contas nos seletores: o filtro de
+  Lançamentos (e formulários, transferências, importação, relatórios e investimentos)
+  passou a listar a conta principal seguida das modalidades com **↳** e o tipo da
+  conta; modalidades com nome repetido recebem o número da conta no rótulo e o
+  cadastro de modalidade duplicada é bloqueado. Sem migration: o schema continua
+  em **0013**.
 - **0013** — Painel do usuário no topo (ao lado de Novo), sino de notificações com
   contador e painel, caixa de entrada em `/notificacoes`, troca de senha dentro do
   painel, verificação em duas etapas (TOTP) com QR code e chave copiável, e

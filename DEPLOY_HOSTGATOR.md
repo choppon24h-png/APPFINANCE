@@ -219,6 +219,30 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — hierarquia das contas nos filtros (sem migration)
+Correção de leitura: o filtro **Todas as contas** de `/lancamentos` passa a mostrar a
+conta principal seguida das modalidades. **Nenhuma alteração de banco** — o schema
+continua em **0013**, então não é preciso rodar SQL nem `_atualizar.php`.
+1. **Arquivos alterados** (substituir):
+   - `app/Models/Account.php` (`forUser()` hierárquico + `findSibling()`)
+   - `app/Controllers/AccountController.php` (guarda `garantirModalidadeUnica()`)
+   - `app/Views/transactions/index.php`, `app/Views/transactions/form.php`,
+     `app/Views/transactions/import.php`
+   - `docs/MANUAL.md`, `README.md`, `DEPLOY_HOSTGATOR.md`
+   - `tests/FeaturesTest.php` (359 verificações), `tests/SmokeTest.php`
+2. **Conferência depois do deploy**:
+   - `/lancamentos` → seletor **Todas as contas**: cada conta principal aparece com as
+     modalidades logo abaixo, prefixadas por **↳** e com o tipo (`· Investimento`,
+     `· Cartão de crédito`).
+   - `/lancamentos/novo`, `/transferencias/nova`, `/lancamentos/importar`, `/relatorios`
+     e `/investimentos/nova` devem mostrar a mesma ordem.
+   - `/contas/nova` → tentar cadastrar uma modalidade com o mesmo nome e tipo de uma
+     existente: aparece o aviso *"Já existe uma modalidade … Edite a existente"*.
+3. **Modalidade que ainda aparece solta**: foi cadastrada antes desta organização (com
+   `parent_id` vazio). Abra **Contas → Editar** na modalidade, escolha a conta principal
+   em **Faz parte de outra conta?** e salve. A lista se reorganiza na hora.
+4. **Nada a fazer no banco**: não há migration, seed nem SQL avulso nesta rodada; o
+   `tools/build_sql.py` continua gerando o pacote único da versão 0013.
 ## Rodada 29/11/2026 — notificações, painel do usuário e 2FA (0013)
 
 1. **Banco primeiro** (pode rodar duas vezes): envie e execute

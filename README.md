@@ -288,6 +288,33 @@ php tests/DocumentsTest.php      # 62 verificações, sem banco
 bash tools/validar_tudo.sh       # PHP, JS, paridade SQL e smoke test
 ```
 
+## Hierarquia das contas nos seletores (29/11/2026 — rodada 7)
+O filtro **Todas as contas** de `/lancamentos` mostrava as modalidades (investimento e
+cartão) soltas no fim da lista, longe da conta principal, e nomes repetidos apareciam
+iguais. A causa era o `ORDER BY parent_id IS NOT NULL, status, name` de
+`Account::forUser()`: qualquer conta com `parent_id` ia para o fim, então as modalidades
+de todos os bancos ficavam empilhadas no rodapé do seletor.
+1. **`Account::forUser()` monta a árvore em memória**: busca as contas do usuário em
+   ordem alfabética, liga cada modalidade ao seu `parent_id` e percorre em profundidade
+   (principal → filhas → netas, com proteção contra ciclos). Cada conta recebe `depth`,
+   `display_name` (`↳ NOME · Tipo`) e `parent_name`.
+2. **Nomes repetidos** entre irmãos recebem o sufixo `(conta #id)`, para diferenciar
+   cadastros duplicados antigos sem renomear nada.
+3. **`Account::findSibling()`** + **`AccountController::garantirModalidadeUnica()`**
+   bloqueiam a criação/edição de modalidade com mesmo nome e tipo na mesma conta
+   principal, com mensagem orientando editar a existente.
+4. **Views**: filtro de lançamentos, formulário, transferência, importação, relatórios e
+   investimentos usam `display_name`; os sufixos de tipo que ficaram redundantes no
+   formulário e na importação foram removidos (o cartão mostra só o final).
+5. **Sem migration**: o schema continua em **0013**; a correção é só de leitura e
+   validação, então basta subir os arquivos.
+### Testes da rodada 7
+```bash
+php tests/FeaturesTest.php      # 359 verificações (inclui a hierarquia e a guarda)
+php tests/SmokeTest.php         # ordem pai→filhas, display_name, duplicata e grupos
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
 ## Notificações, painel do usuário e 2FA (29/11/2026 — rodada 6)
 
 O topo do sistema ganhou duas peças e a barra lateral perdeu uma. O bloco do usuário
@@ -328,7 +355,7 @@ o **sino de notificações**, com contador de não lidas e painel com os último
 ### Testes da rodada
 
 ```bash
-php tests/FeaturesTest.php      # 339 verificações (rotas, 2FA, regras, views, 0013)
+php tests/FeaturesTest.php      # 339 na rodada 6 · 359 hoje
 php tests/SmokeTest.php         # preferências, dedupe de notificação e TOTP (com banco)
 php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único

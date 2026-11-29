@@ -253,6 +253,75 @@ $pdo->prepare("DELETE FROM notifications WHERE user_id = ? AND (dedupe_key = ? O
     ->execute([$userId, $chave, "venc-aviso:{$vencendoId}:%"]);
 $pdo->prepare("DELETE FROM notifications WHERE user_id = ? AND kind = 'pendencia'")->execute([$userId]);
 
+/* ---------- rodada 7: hierarquia das contas nos filtros ---------- */
+$paiAlfaId = $account->create($userId, [
+    'name' => $label . ' Pai Alfa', 'bank_name' => 'Teste Local', 'account_type' => 'checking',
+    'agency' => null, 'account_number' => null, 'initial_balance' => 0.00,
+    'initial_date' => date('Y-m-d'), 'status' => 'active', 'notes' => null,
+]);
+$accountIds[] = $paiAlfaId;
+$cartaoFilhoId = $account->create($userId, [
+    'name' => $label . ' Modalidade Cartao', 'bank_name' => 'Teste Local', 'account_type' => 'credit_card',
+    'agency' => null, 'account_number' => null, 'initial_balance' => 0.00,
+    'initial_date' => date('Y-m-d'), 'status' => 'active', 'notes' => null,
+    'parent_id' => $paiAlfaId, 'credit_limit' => 1000.00,
+]);
+$accountIds[] = $cartaoFilhoId;
+$invFilhoId = $account->create($userId, [
+    'name' => $label . ' Modalidade Inv', 'bank_name' => 'Teste Local', 'account_type' => 'investment',
+    'agency' => null, 'account_number' => null, 'initial_balance' => 0.00,
+    'initial_date' => date('Y-m-d'), 'status' => 'active', 'notes' => null,
+    'parent_id' => $paiAlfaId,
+]);
+$accountIds[] = $invFilhoId;
+// Duplicata proposital: o formulario bloqueia, mas dados antigos podem ter
+// duas modalidades iguais e o rotulo precisa diferencia-las.
+$invFilhoDuplicadoId = $account->create($userId, [
+    'name' => $label . ' Modalidade Inv', 'bank_name' => 'Teste Local', 'account_type' => 'investment',
+    'agency' => null, 'account_number' => null, 'initial_balance' => 0.00,
+    'initial_date' => date('Y-m-d'), 'status' => 'active', 'notes' => null,
+    'parent_id' => $paiAlfaId,
+]);
+$accountIds[] = $invFilhoDuplicadoId;
+
+$lista = $account->forUser($userId);
+$ordem = array_map(static fn(object $c): int => (int) $c->id, $lista);
+$posPai = array_search($paiAlfaId, $ordem, true);
+check($posPai !== false, 'conta principal aparece na lista de contas');
+check(($ordem[$posPai + 1] ?? 0) === $cartaoFilhoId, 'primeira modalidade vem logo abaixo da conta principal');
+check(($ordem[$posPai + 2] ?? 0) === $invFilhoId, 'segunda modalidade segue a ordem alfabetica dentro da principal');
+check(($ordem[$posPai + 3] ?? 0) === $invFilhoDuplicadoId, 'modalidade repetida fica agrupada com a irma, nao no fim da lista');
+
+$porId = [];
+foreach ($lista as $item) {
+    $porId[(int) $item->id] = $item;
+}
+check((int) $porId[$paiAlfaId]->depth === 0, 'conta principal tem profundidade zero');
+check((int) $porId[$invFilhoId]->depth === 1, 'modalidade tem profundidade um');
+check(str_starts_with((string) $porId[$invFilhoId]->display_name, '↳ '), 'modalidade aparece com o marcador de ramificacao');
+check(str_contains((string) $porId[$invFilhoId]->display_name, 'Investimento'), 'rotulo da modalidade mostra o tipo da conta');
+check(str_contains((string) $porId[$cartaoFilhoId]->display_name, 'Cartão de crédito'), 'rotulo do cartao mostra o tipo cartao de credito');
+check(str_contains((string) $porId[$invFilhoId]->display_name, '(conta #' . $invFilhoId . ')'), 'modalidade duplicada recebe o numero da conta no rotulo');
+check(!str_contains((string) $porId[$paiAlfaId]->display_name, '↳'), 'conta principal nao recebe marcador de ramificacao');
+check(($porId[$invFilhoId]->parent_name ?? null) === $label . ' Pai Alfa', 'modalidade conhece o nome da conta principal');
+
+$irma = $account->findSibling($userId, $paiAlfaId, $label . ' Modalidade Inv', 'investment');
+check($irma !== null, 'findSibling encontra modalidade com mesmo nome e tipo');
+check($account->findSibling($userId, $paiAlfaId, $label . ' Modalidade Inv', 'savings') === null, 'findSibling ignora tipo diferente');
+$outraIrma = $account->findSibling($userId, $paiAlfaId, $label . ' Modalidade Inv', 'investment', $invFilhoId);
+check($outraIrma !== null && (int) $outraIrma->id === $invFilhoDuplicadoId, 'findSibling ignora a propria conta ao editar');
+check($account->findSibling($userId, 0, $label . ' Pai Alfa', 'checking') === null, 'findSibling nao compara contas principais');
+
+$grupos = $account->groupedForUser($userId);
+$grupoPai = null;
+foreach ($grupos as $grupo) {
+    if ((int) $grupo['account']->id === $paiAlfaId) {
+        $grupoPai = $grupo;
+    }
+}
+check($grupoPai !== null, 'conta principal aparece como grupo em Contas');
+check(count($grupoPai['children']) === 3, 'grupo da conta principal lista as tres modalidades');
+
 echo "SMOKE TEST PASSOU\n";
 
 } finally {

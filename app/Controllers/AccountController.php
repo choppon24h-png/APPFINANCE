@@ -72,6 +72,7 @@ class AccountController extends Controller
         ]);
         try {
             $data = $this->input($_POST, true);
+            $this->garantirModalidadeUnica($data);
             $id = (new Account())->create($this->userId(), $data);
             AuditLogger::log('create', 'account', $id, ['account_type' => $data['account_type']]);
             $total = count((new Account())->forUser($this->userId()));
@@ -119,6 +120,7 @@ class AccountController extends Controller
             $model = new Account();
             $atual = $model->findForUser($id, $this->userId());
             $data = $this->input($_POST, false, $id);
+            $this->garantirModalidadeUnica($data, $id);
             // Editar a conta não pode apagar a cotação nem o saldo na moeda
             // original: só recalcula quando a moeda (ou o ativo) mudou.
             if ($atual) {
@@ -195,6 +197,32 @@ class AccountController extends Controller
                 : 'A conta pode estar vinculada a lançamentos ou não existe.');
         }
         $this->redirect('/contas');
+    }
+
+    /**
+     * Uma modalidade não pode ser cadastrada duas vezes com o mesmo nome e tipo
+     * na mesma conta principal: era daí que vinham os "C6 INVESTIMENTO"
+     * repetidos no filtro de Lançamentos.
+     */
+    private function garantirModalidadeUnica(array $data, ?int $ignoreId = null): void
+    {
+        $paiId = (int) ($data['parent_id'] ?? 0);
+        if ($paiId <= 0) {
+            return;
+        }
+        $igual = (new Account())->findSibling(
+            $this->userId(),
+            $paiId,
+            (string) $data['name'],
+            (string) $data['account_type'],
+            $ignoreId
+        );
+        if ($igual) {
+            throw new \InvalidArgumentException(
+                'Já existe uma modalidade "' . $data['name'] . '" (' . Account::typeLabel($data['account_type'])
+                . ') vinculada a esta conta. Edite a existente em vez de criar outra.'
+            );
+        }
     }
 
     private function input(array $input, bool $withInitial, ?int $currentId = null): array

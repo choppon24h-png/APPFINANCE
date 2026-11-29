@@ -549,6 +549,39 @@ check(str_contains($doisFa, 'name="code"'), 'tela do 2FA pede o codigo de 6 digi
 check(str_contains($doisFa, 'maxlength="6"'), 'campo do codigo limita a 6 digitos');
 
 /* ------------------------------------------------------------------
+ | Rodada 7: hierarquia das contas nos seletores
+ | ---------------------------------------------------------------- */
+$accountModel = (string) file_get_contents(__DIR__ . '/../app/Models/Account.php');
+check(!str_contains($accountModel, 'ORDER BY parent_id IS NOT NULL'), 'forUser nao joga mais as modalidades para o fim da lista');
+check(str_contains($accountModel, 'ORDER BY name ASC'), 'forUser busca as contas em ordem alfabetica');
+check(str_contains($accountModel, '$conta->depth = $nivel'), 'forUser grava a profundidade de cada conta');
+check(str_contains($accountModel, "str_repeat('↳ ', \$nivel)"), 'forUser monta o rotulo com marcador de ramificacao');
+check(str_contains($accountModel, 'self::typeLabel($conta->account_type ?? null)'), 'forUser inclui o tipo da conta no rotulo');
+check(str_contains($accountModel, "' (conta #' . \$id . ')'"), 'forUser diferencia modalidades com nomes repetidos');
+check(str_contains($accountModel, 'public function findSibling'), 'modelo tem findSibling para achar modalidade igual');
+check(str_contains($accountModel, '$conta->parent_name  = $pai > 0'), 'forUser preenche o nome da conta principal');
+
+$accountController = (string) file_get_contents(__DIR__ . '/../app/Controllers/AccountController.php');
+check(str_contains($accountController, 'private function garantirModalidadeUnica'), 'controller tem a guarda de modalidade duplicada');
+check(substr_count($accountController, '$this->garantirModalidadeUnica(') >= 2, 'guarda roda no cadastro e na edicao de conta');
+check(str_contains($accountController, 'Já existe uma modalidade'), 'mensagem explica que a modalidade ja existe');
+check(str_contains($accountController, 'Edite a existente'), 'mensagem orienta a editar a modalidade existente');
+check(str_contains($accountController, '$this->parentId($input[\'parent_id\'] ?? null, $currentId)'), 'vinculo de modalidade continua validado no formulario');
+
+$filtroLanc = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/index.php');
+check(str_contains($filtroLanc, '$account->display_name'), 'filtro de lancamentos usa o rotulo hierarquico');
+$formLanc = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/form.php');
+check(str_contains($formLanc, '$account->display_name'), 'formulario de lancamento usa o rotulo hierarquico');
+check(!str_contains($formLanc, "' · Cartão de crédito'"), 'formulario nao repete o tipo do cartao no rotulo');
+$importView = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/import.php');
+check(!str_contains($importView, '— Cartão de crédito'), 'importacao nao repete o tipo do cartao no rotulo');
+$transferView = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/transfer.php');
+check(str_contains($transferView, '$account->display_name'), 'transferencia usa o rotulo hierarquico');
+$reportsView = (string) file_get_contents(__DIR__ . '/../app/Views/reports/index.php');
+check(str_contains($reportsView, '$account->display_name'), 'relatorios usam o rotulo hierarquico');
+check(Schema::version() === '0013', 'versao do schema continua 0013 (rodada sem migration)');
+
+/* ------------------------------------------------------------------
  | Resultado
  | ---------------------------------------------------------------- */
 echo "\n" . str_repeat('-', 60) . "\n";

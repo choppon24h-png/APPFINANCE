@@ -116,19 +116,132 @@ class Account extends Model
         return max(0.0, (float) $base - self::cardUsed($account));
     }
 
+    /**
+     * Procura uma modalidade irmã com o mesmo nome e tipo.
+     *
+     * Serve para impedir que o mesmo vínculo seja cadastrado duas vezes — era
+     * assim que apareciam vários "C6 INVESTIMENTO" repetidos no filtro.
+     */
+    public function findSibling(int $userId, int $parentId, string $name, string $type, ?int $ignoreId = null): ?object
+    {
+        $sql = 'SELECT * FROM accounts
+                WHERE user_id = :user_id AND parent_id = :parent_id
+                  AND account_type = :tipo AND LOWER(TRIM(name)) = LOWER(TRIM(:nome))';
+        $params = [
+            'user_id'   => $userId,
+            'parent_id' => $parentId,
+            'tipo'      => $type,
+            'nome'      => $name,
+        ];
+        if ($ignoreId !== null) {
+            $sql .= ' AND id <> :id';
+            $params['id'] = $ignoreId;
+        }
+        $stmt = $this->pdo->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * Contas do usuário já na ordem de exibição: cada conta principal seguida
+     * das suas modalidades (investimento, cartão, poupança...), indentadas.
+     *
+     * A ordem antiga jogava todas as modalidades para o fim da lista, o que
+     * fazia o filtro de Lançamentos mostrar vários "↳ C6 INVESTIMENTO"
+     * soltos, longe da conta principal. Agora a árvore é montada em memória:
+     * principal (ordem alfabética) → filhas (ordem alfabética) → netas.
+     */
     public function forUser(int $userId, bool $activeOnly = false): array
     {
         $sql = 'SELECT * FROM accounts WHERE user_id = :user_id';
         if ($activeOnly) $sql .= " AND status = 'active'";
-        $sql .= " ORDER BY parent_id IS NOT NULL, status = 'active' DESC, name ASC";
+        $sql .= ' ORDER BY name ASC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
         $contas = $stmt->fetchAll();
 
         $nomes = [];
+        $porId = [];
         foreach ($contas as $conta) {
             $nomes[(int) $conta->id] = (string) $conta->name;
+            $porId[(int) $conta->id] = $conta;
         }
+
+        // Monta a árvore: pai válido vira filha; pai ausente (ou ciclo) vira raiz.
+        $filhas = [];
+        $raizes = [];
+        foreach ($contas as $conta) {
+            $pai = (int) ($conta->parent_id ?? 0);
+            $ehFilha = $pai > 0 && $pai !== (int) $conta->id && isset($porId[$pai]);
+            if ($ehFilha) {
+                $filhas[$pai][] = $conta;
+            } else {
+                $raizes[] = $conta;
+            }
+        }
+        $porNome = static fn(object $a, object $b): int => strcasecmp((string) $a->name, (string) $b->name);
+        usort($raizes, $porNome);
+        foreach ($filhas as $paiId => $lista) {
+            usort($lista, $porNome);
+            $filhas[$paiId] = $lista;
+        }
+
+        // Nomes repetidos entre irmãos recebem o número da conta para o usuário
+        // conseguir diferenciar (e perceber cadastros duplicados).
+        $repetidos = [];
+        $contar = static function (array $lista) use (&$repetidos): void {
+            $vistos = [];
+            foreach ($lista as $item) {
+                $chave = mb_strtolower(trim((string) $item->name));
+                $vistos[$chave] = ($vistos[$chave] ?? 0) + 1;
+            }
+            foreach ($vistos as $chave => $total) {
+                if ($total > 1) {
+                    $repetidos[$chave] = true;
+                }
+            }
+        };
+        $contar($raizes);
+        foreach ($filhas as $lista) {
+            $contar($lista);
+        }
+
+        // Percorre em profundidade: principal, filhas e netas na sequência certa.
+        $ordenadas = [];
+        $visitadas = [];
+        $visitar = function (object $conta, int $nivel) use (&$visitar, &$ordenadas, &$visitadas, $filhas, $repetidos): void {
+            $id = (int) $conta->id;
+            if (isset($visitadas[$id])) {
+                return;
+            }
+            $visitadas[$id] = true;
+            $conta->depth = $nivel;
+            $rotulo = self::typeLabel($conta->account_type ?? null);
+            $nome = (string) $conta->name;
+            if ($nivel > 0) {
+                $nome = str_repeat('↳ ', $nivel) . $nome . ' · ' . $rotulo;
+            }
+            $chave = mb_strtolower(trim((string) $conta->name));
+            if (isset($repetidos[$chave])) {
+                $nome .= ' (conta #' . $id . ')';
+            }
+            $conta->display_name = $nome;
+            $ordenadas[] = $conta;
+            foreach ($filhas[$id] ?? [] as $filha) {
+                $visitar($filha, $nivel + 1);
+            }
+        };
+        foreach ($raizes as $raiz) {
+            $visitar($raiz, 0);
+        }
+        // Segurança: qualquer conta que tenha ficado de fora (ciclo de pais).
+        foreach ($contas as $conta) {
+            if (!isset($visitadas[(int) $conta->id])) {
+                $visitar($conta, 0);
+            }
+        }
+        $contas = $ordenadas;
+
         // Fatura em aberto por cartão: compras ainda não liquidadas (migration
         // 0010). Uma consulta só para todos os cartões; quando o banco ainda
         // não tem as tabelas de pagamento, cai no saldo do cartão.
@@ -141,7 +254,6 @@ class Account extends Model
         }
         foreach ($contas as $conta) {
             $pai = (int) ($conta->parent_id ?? 0);
-            $conta->display_name = $pai > 0 && isset($nomes[$pai]) ? '↳ ' . $conta->name : (string) $conta->name;
             $conta->parent_name  = $pai > 0 ? ($nomes[$pai] ?? null) : null;
             $conta->is_card     = ($conta->account_type ?? '') === 'credit_card';
             $conta->type_label  = self::typeLabel($conta->account_type ?? null);

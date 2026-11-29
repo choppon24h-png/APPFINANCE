@@ -32,7 +32,7 @@ $rulesCount = (int) ($rulesCount ?? 0);
             <select name="account_id" required>
                 <option value="">Selecione a conta</option>
                 <?php foreach ($accounts as $account): ?>
-                    <option value="<?= (int) $account->id ?>"><?= htmlspecialchars($account->display_name ?? $account->name) ?><?= ($account->account_type ?? '') === 'credit_card' ? ' — Cartão de crédito' . (!empty($account->card_last4) ? ' final ' . htmlspecialchars((string) $account->card_last4) : '') : '' ?></option>
+                    <option value="<?= (int) $account->id ?>"><?= htmlspecialchars($account->display_name ?? $account->name) ?><?= ($account->account_type ?? '') === 'credit_card' && !empty($account->card_last4) ? ' · final ' . htmlspecialchars((string) $account->card_last4) : '' ?></option>
                 <?php endforeach; ?>
             </select>
             <small class="field-note">Os lançamentos entram nesta conta e afetam o saldo. No cartão, entram na fatura.</small>
