@@ -119,7 +119,8 @@ No canto direito do cabeçalho ficam três cápsulas com a cotação do dia:
   **• cinza** = estável.
 - Cada cápsula traz a seta, o nome da moeda, o valor em reais e o percentual do dia.
   Passar o mouse mostra o nome completo, a variação e a hora da coleta.
-- Acima de 1500px aparece também o horário "atualizado HH:MM" no fim da barra.
+- Acima de 1500px aparece também o horário "atualizado HH:MM" no fim da barra — sempre
+  no seu fuso horário (o sistema converte o horário do banco para o fuso da aplicação).
 - A barra **se atualiza sozinha a cada 5 minutos**, sem recarregar a página (e também
   quando você volta para a aba). Quando o valor muda, a cápsula pisca uma vez.
 - A variação é sempre medida contra a **primeira cotação do dia** daquela moeda, então

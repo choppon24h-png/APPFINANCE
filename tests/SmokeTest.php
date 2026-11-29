@@ -387,6 +387,22 @@ $calc = (float) $coerente->day_open_rate > 0
     : 0.0;
 check(abs($calc - (float) $coerente->change_pct) < 0.05, 'percentual do dólar fecha com a abertura do dia');
 
+/* ---------- rodada 8: fuso horário e validade da cotação ---------- */
+$ultima = (new \App\Services\QuoteService())->lastUpdated();
+check(
+    is_string($ultima) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/', $ultima) === 1,
+    'horário da barra sai em ISO-8601 com fuso (não em UTC cru do banco)'
+);
+
+// O TTL precisa enxergar a idade real: o MySQL grava NOW() em UTC e o PHP roda em
+// America/Sao_Paulo. Aqui o dólar é envelhecido 10 minutos e a idade deve voltar ~600s.
+$idade = new ReflectionMethod(\App\Services\QuoteService::class, 'idadeColeta');
+$idade->setAccessible(true);
+$pdo->exec("UPDATE exchange_rates SET fetched_at = DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE base = 'USD'");
+$segundos = (int) $idade->invoke(new \App\Services\QuoteService(), 'USD');
+check(abs($segundos - 600) < 30, 'idade da cotação é medida no fuso do banco (~600s para 10 minutos)');
+$pdo->exec("UPDATE exchange_rates SET fetched_at = NOW() WHERE base = 'USD'");
+
 echo "SMOKE TEST PASSOU\n";
 
 } finally {

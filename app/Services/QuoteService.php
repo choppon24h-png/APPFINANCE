@@ -58,9 +58,9 @@ class QuoteService
      */
     public function ensureFresh(bool $force = false, ?int $ttl = null): void
     {
-        $ultima = $this->ultimaColeta();
+        $idade = $this->idadeColeta();
         $validade = $ttl ?? self::TTL;
-        if (!$force && $ultima !== null && (time() - $ultima) < $validade) {
+        if (!$force && $idade !== null && $idade < $validade) {
             return;
         }
         try {
@@ -228,7 +228,7 @@ class QuoteService
         if ($datas === []) {
             return null;
         }
-        return max($datas);
+        return $this->horarioLocal(max($datas));
     }
 
     /**
@@ -261,7 +261,7 @@ class QuoteService
                 'rate'      => $taxa,
                 'change_pct' => $pct,
                 'direction' => $taxa <= 0 ? 'flat' : ($pct > 0.005 ? 'up' : ($pct < -0.005 ? 'down' : 'flat')),
-                'at'        => $linha['fetched_at'] ?? null,
+                'at'        => $this->horarioLocal($linha['fetched_at'] ?? null),
             ];
         }
         return $saida;
@@ -380,17 +380,65 @@ class QuoteService
         if ($linha === null || $linha['rate'] <= 0) {
             return true;
         }
-        $quando = $linha['fetched_at'] ? strtotime((string) $linha['fetched_at']) : 0;
-        return $quando === 0 || (time() - $quando) > 3600;
+        $idade = $this->idadeColeta(strtoupper($base));
+        return $idade === null || $idade > 3600;
+    }
+
+    /**
+     * Segundos desde a última coleta, medidos dentro do banco.
+     *
+     * A conta é feita com TIMESTAMPDIFF(NOW(), fetched_at) porque o MySQL guarda
+     * os horários no fuso do servidor e o PHP roda em America/Sao_Paulo: comparar
+     * time() do PHP com a string do banco dava diferença negativa de 3 horas e a
+     * cotação parecia "sempre nova" (o TTL nunca vencia).
+     */
+    private function idadeColeta(?string $base = null): ?int
+    {
+        try {
+            if ($base === null) {
+                $sql = 'SELECT TIMESTAMPDIFF(SECOND, MAX(fetched_at), NOW()) FROM exchange_rates';
+                $valor = $this->pdo->query($sql)->fetchColumn();
+            } else {
+                $stmt = $this->pdo->prepare('SELECT TIMESTAMPDIFF(SECOND, MAX(fetched_at), NOW())
+                    FROM exchange_rates WHERE base = :base');
+                $stmt->execute(['base' => $base]);
+                $valor = $stmt->fetchColumn();
+            }
+            return $valor === null || $valor === false ? null : max(0, (int) $valor);
+        } catch (Throwable $e) {
+            return null;
+        }
     }
 
     private function ultimaColeta(): ?int
     {
-        try {
-            $valor = $this->pdo->query('SELECT MAX(fetched_at) FROM exchange_rates')->fetchColumn();
-            return $valor ? (int) strtotime((string) $valor) : null;
-        } catch (Throwable $e) {
+        $idade = $this->idadeColeta();
+        return $idade === null ? null : time() - $idade;
+    }
+
+    /**
+     * Converte um horário gravado pelo MySQL para o fuso da aplicação, em ISO-8601.
+     *
+     * O banco grava NOW() no fuso do servidor (normalmente UTC) e o PHP roda em
+     * America/Sao_Paulo. Sem converter, a barra mostrava "atualizado 19:09" às
+     * 16:09 da tarde.
+     */
+    private function horarioLocal(?string $doBanco): ?string
+    {
+        if ($doBanco === null || $doBanco === '') {
             return null;
         }
+        try {
+            $deslocamento = (int) $this->pdo->query(
+                'SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())'
+            )->fetchColumn();
+        } catch (Throwable $e) {
+            $deslocamento = 0;
+        }
+        $instante = strtotime($doBanco . ' UTC');
+        if ($instante === false) {
+            return null;
+        }
+        return date('Y-m-d\TH:i:sP', $instante - $deslocamento);
     }
 }

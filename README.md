@@ -309,6 +309,13 @@ variação do dia, renovada a cada 5 minutos sem recarregar a página.
    mais compacta e, abaixo de 480px, mostra só seta + nome + valor.
 6. **Sem internet** a barra mantém o último valor gravado; a gravação tem fallback para o
    formato antigo (banco sem a 0014) e registra tudo em `storage/logs` via `Diagnostics`.
+7. **Fuso horário**: o MySQL grava `NOW()` no fuso do servidor (UTC na maioria das
+   hospedagens) e o PHP roda em `America/Sao_Paulo`. Por isso a validade da cotação é
+   medida **dentro do banco** (`TIMESTAMPDIFF(SECOND, MAX(fetched_at), NOW())`) — antes a
+   comparação com `time()` dava diferença negativa de 3 horas e o cache nunca vencia — e o
+   `/api/ticker` devolve `updated_at` em **ISO-8601 com fuso**
+   (`2026-11-29T16:16:58-03:00`), então o "atualizado HH:MM" aparece no relógio do
+   visitante.
 ### Migration e ordem de deploy (0014)
 - Migration: **`database/migrations/0014_exchange_rate_trend.sql`** — 4 colunas em
   `exchange_rates`, com `UPDATE` de primeira carga (abertura = cotação atual).
