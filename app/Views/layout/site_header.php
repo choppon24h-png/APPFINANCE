@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title><?= htmlspecialchars($title ?? 'SOMASE') ?> · SOMASE</title>
     <link href="/assets/css/app.css" rel="stylesheet">
+    <link href="/assets/css/currency.css" rel="stylesheet">
 </head>
 <body class="site-body">
 <header class="site-header">

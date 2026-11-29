@@ -5,6 +5,39 @@ $grupos = $groups ?? [];
 $totalContas = count($accounts ?? []);
 $totalModalidades = max(0, $totalContas - count($grupos));
 $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
+
+// Cotação atual: usada para mostrar o valor de hoje das contas em outra moeda.
+$cotacao = new \App\Services\QuoteService();
+$cotacao->ensureFresh();
+$atualizadoEm = $cotacao->lastUpdated();
+$moedaDe = static fn(object $conta): string => \App\Models\Account::currencyOf($conta);
+$valorHoje = static function (object $conta) use ($cotacao): ?float {
+    $moeda = \App\Models\Account::currencyOf($conta);
+    if ($moeda === \App\Models\Currency::BRL) {
+        return null;
+    }
+    // O saldo em reais já carrega as movimentações; aplicar a variação da
+    // cotação desde o cadastro evita "ressuscitar" dinheiro que saiu da conta.
+    $taxa = $cotacao->rate($moeda, $conta->asset_symbol ?? null);
+    $taxaOriginal = (float) ($conta->quote_rate ?? 0);
+    if ($taxa <= 0) {
+        return null;
+    }
+    if ($taxaOriginal > 0) {
+        return round((float) $conta->current_balance * $taxa / $taxaOriginal, 2);
+    }
+    $original = $conta->balance_original ?? null;
+    return $original !== null ? round((float) $original * $taxa, 2) : null;
+};
+$valorOriginal = static function (object $conta) use ($cotacao): ?string {
+    $moeda = \App\Models\Account::currencyOf($conta);
+    if ($moeda === \App\Models\Currency::BRL || $conta->balance_original === null) {
+        return null;
+    }
+    $simbolo = \App\Models\Currency::symbol($moeda);
+    $codigo = $moeda === \App\Models\Currency::CRYPTO ? (string) ($conta->asset_symbol ?? 'BTC') : $moeda;
+    return $simbolo . ' ' . number_format((float) $conta->balance_original, 2, ',', '.') . ' ' . ($moeda === \App\Models\Currency::CRYPTO ? $codigo : '');
+};
 ?>
 <section class="hero-row compact-hero">
     <div>
@@ -16,8 +49,18 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
             <?php endif; ?>
         </p>
     </div>
-    <a class="button button-primary" href="/contas/nova"><span>+</span> Nova conta</a>
+    <div class="hero-actions">
+        <form method="post" action="/cotacoes/atualizar" class="quote-refresh">
+            <input type="hidden" name="_csrf_token" value="<?= $csrf ?>">
+            <input type="hidden" name="redirect" value="/contas">
+            <button type="submit" class="button button-ghost button-small">Atualizar cotação</button>
+        </form>
+        <a class="button button-primary" href="/contas/nova"><span>+</span> Nova conta</a>
+    </div>
 </section>
+<?php if ($atualizadoEm): ?>
+    <p class="quote-stamp">Dólar, euro e cripto atualizados em <?= date('d/m/Y H:i', strtotime($atualizadoEm)) ?>. A cotação é buscada de novo a cada 15 minutos.</p>
+<?php endif; ?>
 
 <section class="account-grid">
 <?php foreach ($grupos as $grupo): $account = $grupo['account']; $filhas = $grupo['children']; ?>
@@ -32,6 +75,16 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
 
         <h3><?= htmlspecialchars($account->name) ?></h3>
         <p><?php if (!empty($account->bank_code)): ?><span class="bank-tag"><?= htmlspecialchars((string) $account->bank_code) ?></span> <?php endif; ?><?= htmlspecialchars($account->bank_name ?: ($typeLabels[$account->account_type] ?? 'Conta')) ?></p>
+        <?php if ($moedaDe($account) !== \App\Models\Currency::BRL || !empty($account->broker) || \App\Models\Account::isForeign($account)): ?>
+            <p class="currency-chips">
+                <?php if ($moedaDe($account) !== \App\Models\Currency::BRL): ?>
+                    <span class="currency-chip"><?= htmlspecialchars(\App\Models\Account::currencyBadge($account)) ?></span>
+                <?php endif; ?>
+                <?php if (!empty($account->broker)): ?><span class="currency-chip is-muted"><?= htmlspecialchars((string) $account->broker) ?></span><?php endif; ?>
+                <?php if (\App\Models\Account::isForeign($account)): ?><span class="currency-chip is-foreign">Exterior</span><?php endif; ?>
+                <?php if (\App\Models\Account::tracksQuote($account)): ?><span class="currency-chip is-live">Cotação ao vivo</span><?php endif; ?>
+            </p>
+        <?php endif; ?>
 
         <?php if ($filhas): ?>
             <div class="account-consolidated">
@@ -60,8 +113,13 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
                 <?php if (!empty($account->invoice_due_day)): ?><span class="card-chip">fatura vence dia <?= (int) $account->invoice_due_day ?></span><?php endif; ?>
             </p>
         <?php else: ?>
-            <strong><?= $money($account->current_balance) ?></strong>
-            <small><?= htmlspecialchars($typeLabels[$account->account_type] ?? 'Conta') ?> · inicial <?= $money($account->initial_balance) ?></small>
+            <?php if ($valorHoje($account) !== null): ?>
+                <strong><?= $money($valorHoje($account)) ?></strong>
+                <small><?= htmlspecialchars((string) $valorOriginal($account)) ?> na moeda da conta · <?= htmlspecialchars($typeLabels[$account->account_type] ?? 'Conta') ?></small>
+            <?php else: ?>
+                <strong><?= $money($account->current_balance) ?></strong>
+                <small><?= htmlspecialchars($typeLabels[$account->account_type] ?? 'Conta') ?> · inicial <?= $money($account->initial_balance) ?></small>
+            <?php endif; ?>
         <?php endif; ?>
 
         <?php if ($filhas): ?>
@@ -81,9 +139,7 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
                                 <?php endif; ?>
                             </small>
                         </div>
-                        <strong><?= $filhaCartao
-                            ? 'Fatura ' . $money(\App\Models\Account::cardUsed($filha))
-                            : $money($filha->current_balance) ?></strong>
+                        <strong><?php if ($filhaCartao): ?>Fatura <?= $money(\App\Models\Account::cardUsed($filha)) ?><?php elseif ($valorHoje($filha) !== null): ?><?= $money($valorHoje($filha)) ?><small class="modality-original"><?= htmlspecialchars((string) $valorOriginal($filha)) ?></small><?php else: ?><?= $money($filha->current_balance) ?><?php endif; ?></strong>
                         <a class="modality-edit" href="/contas/<?= (int) $filha->id ?>/editar">Editar</a>
                     </li>
                 <?php endforeach; ?>

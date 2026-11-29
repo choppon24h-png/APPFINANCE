@@ -49,6 +49,37 @@ Uma conta é onde o dinheiro fica. Tipos disponíveis: **corrente**, **poupança
   limite de crédito não é dinheiro em conta.
 - **Desativar** uma conta esconde ela dos seletores sem apagar o histórico.
 
+### Moeda, corretora e investimento no exterior
+
+Contas do tipo **investimento** aceitam configuração internacional:
+
+| Campo | Para que serve |
+| --- | --- |
+| **Moeda** | Real, dólar, euro ou cripto. O saldo é guardado na moeda escolhida e convertido para real pela cotação do momento. |
+| **Corretora** | Lista com Nomad, Avenue, XP, Rico, Clear, Binance e outras; aceita nome livre. Corretora internacional marca o investimento como **exterior** automaticamente. |
+| **Código do ativo** | BTC, ETH, PETR4, VOO… com sugestões do catálogo. Em cripto é obrigatório, porque a cotação é por ativo. |
+| **Investimento no exterior** | Marca que o dinheiro está fora do Brasil (aparece como selo azul na lista). |
+| **Acompanhar cotação em tempo real** | Renova a cotação a cada 15 minutos e recalcula o valor de hoje das aplicações naquela moeda. |
+
+O catálogo de ativos é alimentado por APIs públicas, sem chave: a **brapi.dev**
+traz ações, FIIs e ETFs da B3, a **CoinGecko** traz as criptos e uma semente local
+cobre renda fixa (CDB, LCI, Tesouro, fundos). O botão **Atualizar catálogo**, no
+formulário da conta, sincroniza tudo e a busca do campo de ativo consulta o banco
+primeiro e a internet só quando o termo não está catalogado.
+
+### Cotação de dólar, euro e cripto
+
+A cotação vem da **AwesomeAPI** (dólar e euro em tempo real), com dois planos B:
+**open.er-api.com** para moedas e **CoinGecko** para cripto. Se um provedor falhar, o
+sistema tenta o próximo e mantém a última cotação gravada, sem travar a tela.
+
+- A coleta acontece ao abrir **Contas** ou **Investimentos** e também pelo botão
+  **Atualizar cotação**; cada coleta vale 15 minutos.
+- O valor em real de uma conta ou aplicação em outra moeda aparece sempre como
+  **valor de hoje**, com a cotação usada logo abaixo.
+- Em `/investimentos` a coluna **Aplicado** mostra o valor original na moeda
+  (US$ 1.000,00, por exemplo) e **Valor de hoje** mostra a conversão atualizada.
+
 ## 3. Lançamentos
 
 `/lancamentos` lista tudo o que entra e sai. Por padrão abre nos **débitos do mês**;
@@ -163,6 +194,12 @@ contratada e período.
 - **Resgate**: informe o valor e a data; o dinheiro volta para a conta de origem.
 - **Lançar estimado**: com a taxa contratada, o sistema calcula a receita estimada do
   período para você confirmar.
+- **Aplicação em outra moeda**: se a conta é em dólar, euro ou cripto, digite o valor
+  na moeda da conta. O sistema converte para real pela cotação do momento, guarda o
+  valor original, a cotação usada, o código do ativo e a quantidade — e mostra o
+  **valor de hoje** sempre atualizado.
+- **Código do ativo e quantidade** são opcionais em renda fixa e obrigatórios para
+  acompanhar cripto com precisão.
 
 ## 8. Relatórios
 
@@ -200,6 +237,11 @@ também pode redefinir em `/admin/usuarios`.
 
 ## 12. Histórico de versões
 
+- **0012** — Conta de investimento com moeda (real, dólar, euro ou cripto), corretora,
+  marcação de investimento no exterior e acompanhamento de cotação em tempo real;
+  cotação de dólar, euro e cripto por API (AwesomeAPI, open.er-api e CoinGecko) com
+  cache de 15 minutos; catálogo de ativos da B3 e cripto para cadastro; máscara de
+  centavos em todos os campos de valor.
 - **0011** — Manual do sistema dentro do app, aviso de primeiros passos no painel e
   data de nascimento digitável (máscara dd/mm/aaaa).
 - **0010** — Fatura do cartão: compra pendente na importação, pagamento total, parcial

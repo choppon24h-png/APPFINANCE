@@ -96,6 +96,15 @@ class Schema
                 'users' => ['onboarding_dismissed_at'],
             ],
         ],
+        [
+            'file'  => '0012_investment_currency_brokers.sql',
+            'label' => '0012 (moeda, corretora, investimento no exterior e cotação)',
+            'tables' => ['exchange_rates', 'investment_catalog'],
+            'columns' => [
+                'accounts' => ['currency', 'broker', 'is_foreign', 'live_quote', 'asset_symbol', 'quote_rate', 'quote_updated_at', 'balance_original'],
+                'investments' => ['currency', 'original_amount', 'quote_rate', 'asset_symbol', 'quantity', 'quote_updated_at'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */

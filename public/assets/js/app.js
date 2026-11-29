@@ -732,12 +732,245 @@
         });
     };
 
+
+    /* ---------- valores em dinheiro: máscara de centavos ---------- */
+    /*
+     * Todo campo com data-money funciona como caixa eletrônico: o usuário
+     * digita só números e o valor entra pela direita, em centavos.
+     *   1 -> 0,01 · 1500 -> 15,00 · 150000 -> 1.500,00
+     * O ponto separa milhar e a vírgula separa os centavos. Ao focar, o campo
+     * seleciona tudo (digitar já substitui o valor anterior).
+     */
+    const initMoneyInputs = () => {
+        const formatar = (digitos) => {
+            const numero = Number(digitos || '0') / 100;
+            return numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+        const digitosDe = (valor) => {
+            const texto = String(valor || '').replace(/[^\d,.]/g, '');
+            if (texto === '') return '';
+            // "1.234,56" (pt-BR) ou "1234.56" (formato do banco)
+            if (texto.includes(',')) {
+                return texto.replace(/\./g, '').replace(',', '').replace(/\D/g, '');
+            }
+            const partes = texto.split('.');
+            if (partes.length === 2 && partes[1].length <= 2) {
+                return (partes[0] + partes[1]).replace(/\D/g, '');
+            }
+            return texto.replace(/\D/g, '');
+        };
+
+        document.querySelectorAll('[data-money]').forEach((input) => {
+            if (input.dataset.moneyReady === '1') return;
+            input.dataset.moneyReady = '1';
+
+            const inicio = input.dataset.moneyStart || '';
+            const digitos = digitosDe(input.value);
+            input.value = digitos === '' ? (inicio === '0,00' ? '' : inicio) : formatar(digitos);
+            input.setAttribute('inputmode', 'decimal');
+            input.setAttribute('autocomplete', 'off');
+
+            input.addEventListener('focus', () => {
+                // seleciona tudo: a primeira tecla substitui o valor antigo
+                requestAnimationFrame(() => {
+                    if (typeof input.select === 'function') input.select();
+                });
+            });
+
+            input.addEventListener('input', () => {
+                const apenas = input.value.replace(/\D/g, '').slice(0, 13);
+                input.value = apenas === '' ? '' : formatar(apenas);
+            });
+
+            input.addEventListener('blur', () => {
+                if (input.value.trim() === '' && inicio !== '') {
+                    input.value = inicio;
+                }
+            });
+        });
+    };
+
+    /* ---------- conta de investimento: moeda, corretora e cotação ---------- */
+    const initCurrencyFields = () => {
+        const select = document.querySelector('[data-currency-select]');
+        if (!select) return;
+
+        const simbolos = { BRL: 'R$', USD: 'US$', EUR: '€', CRYPTO: '₿' };
+        const nomes = { BRL: 'Real (R$)', USD: 'Dólar americano (US$)', EUR: 'Euro (€)', CRYPTO: 'Cripto' };
+        const campoAtivo = document.querySelector('[data-asset-field]');
+        const blocoCotacao = document.querySelector('[data-live-quote-field]');
+        const campoCotacao = blocoCotacao ? blocoCotacao.querySelector('input[type="checkbox"]') : null;
+        const prefixo = document.querySelector('[data-currency-prefix]');
+        const rotuloSaldo = document.querySelector('[data-balance-currency]');
+        const dicaSaldo = document.querySelector('[data-balance-hint]');
+        const linhaCotacao = document.querySelector('[data-quote-line]');
+        const obrigatorio = document.querySelector('[data-asset-optional]');
+        const ativo = document.querySelector('[data-asset-symbol]');
+        const corretora = document.querySelector('[data-broker-input]');
+        const exterior = document.querySelector('[data-foreign-check]');
+
+        const corretorasFora = ['nomad', 'avenue', 'charles schwab', 'interactive brokers', 'fidelity',
+            'vanguard', 'td ameritrade', 'e*trade', 'wise', 'revolut', 'etoro', 'degiro', 'trading 212', 'xtb'];
+
+        const atualizar = () => {
+            const moeda = select.value;
+            const estrangeira = moeda !== 'BRL';
+            if (campoAtivo) campoAtivo.hidden = !estrangeira && select.value !== 'BRL';
+            if (blocoCotacao) blocoCotacao.hidden = !estrangeira;
+            if (prefixo) prefixo.textContent = simbolos[moeda] || 'R$';
+            if (rotuloSaldo) {
+                rotuloSaldo.textContent = estrangeira
+                    ? '(' + (moeda === 'CRYPTO' ? (ativo && ativo.value ? ativo.value.toUpperCase() : 'cripto') : moeda) + ')'
+                    : '';
+            }
+            if (dicaSaldo) {
+                dicaSaldo.textContent = estrangeira
+                    ? 'Digite o valor na moeda da conta; o sistema converte para real ao salvar.'
+                    : 'Digite só os números: 150000 vira 1.500,00.';
+            }
+            if (obrigatorio) obrigatorio.textContent = moeda === 'CRYPTO' ? 'obrigatório' : 'opcional';
+            if (ativo) ativo.placeholder = moeda === 'CRYPTO' ? 'BTC, ETH, SOL…' : 'PETR4, IVVB11…';
+            if (campoCotacao && estrangeira && !campoCotacao.dataset.touched) {
+                // Marcar a moeda estrangeira já liga o acompanhamento; o usuário
+                // pode desmarcar e a escolha dele passa a valer.
+                campoCotacao.checked = true;
+            }
+            if (linhaCotacao) {
+                linhaCotacao.textContent = estrangeira
+                    ? 'Buscando a cotação de ' + (nomes[moeda] || moeda) + '…'
+                    : 'Em real não há conversão: o valor digitado é o valor contábil.';
+            }
+            if (estrangeira) mostrarCotacao(moeda, ativo ? ativo.value : '');
+        };
+
+        const mostrarCotacao = (moeda, simbolo) => {
+            if (!linhaCotacao) return;
+            fetch('/api/cotacoes', { headers: { Accept: 'application/json' } })
+                .then((r) => r.json())
+                .then((dados) => {
+                    let taxa = null;
+                    if (moeda === 'CRYPTO') {
+                        const cripto = (simbolo || 'BTC').toUpperCase();
+                        taxa = dados.crypto && dados.crypto[cripto] ? dados.crypto[cripto].rate : null;
+                    } else {
+                        taxa = dados.currencies && dados.currencies[moeda] ? dados.currencies[moeda].rate : null;
+                    }
+                    if (!taxa) {
+                        linhaCotacao.textContent = 'Sem cotação agora: o valor será convertido na próxima atualização.';
+                        return;
+                    }
+                    const valor = Number(taxa).toLocaleString('pt-BR', {
+                        minimumFractionDigits: Number(taxa) < 1 ? 6 : 4,
+                        maximumFractionDigits: Number(taxa) < 1 ? 6 : 4,
+                    });
+                    linhaCotacao.textContent = 'Cotação agora: R$ ' + valor
+                        + (dados.updated_at ? ' · atualizada em ' + dados.updated_at : '');
+                })
+                .catch(() => {
+                    linhaCotacao.textContent = 'Cotação indisponível agora; o sistema usa a última cotação salva.';
+                });
+        };
+
+        if (campoCotacao) {
+            campoCotacao.addEventListener('change', () => { campoCotacao.dataset.touched = '1'; });
+        }
+        select.addEventListener('change', atualizar);
+        if (ativo) {
+            ativo.addEventListener('change', atualizar);
+            ativo.addEventListener('blur', atualizar);
+        }
+        if (corretora && exterior) {
+            corretora.addEventListener('change', () => {
+                const nome = corretora.value.trim().toLowerCase();
+                if (corretorasFora.includes(nome)) {
+                    exterior.checked = true;
+                    if (select.value === 'BRL') {
+                        select.value = 'USD';
+                        atualizar();
+                    }
+                }
+            });
+        }
+
+        /* autocomplete do código do ativo */
+        if (ativo) {
+            const lista = document.querySelector('[data-asset-suggestions]');
+            let timer = 0;
+            const fechar = () => { if (lista) { lista.hidden = true; lista.innerHTML = ''; } };
+            ativo.addEventListener('input', () => {
+                if (!lista) return;
+                clearTimeout(timer);
+                const termo = ativo.value.trim();
+                if (termo.length < 1) { fechar(); return; }
+                timer = setTimeout(() => {
+                    fetch('/api/investimentos?q=' + encodeURIComponent(termo), { headers: { Accept: 'application/json' } })
+                        .then((r) => r.json())
+                        .then((dados) => {
+                            const itens = (dados.items || []).slice(0, 8);
+                            if (!itens.length) { fechar(); return; }
+                            lista.innerHTML = itens.map((item) =>
+                                '<li><button type="button" data-symbol="' + item.symbol + '">'
+                                + '<strong>' + item.symbol + '</strong><span>' + item.name + '</span>'
+                                + '<em>' + (item.market === 'crypto' ? 'Cripto' : item.market === 'b3' ? 'B3' : 'Renda fixa') + '</em>'
+                                + '</button></li>'
+                            ).join('');
+                            lista.hidden = false;
+                        })
+                        .catch(fechar);
+                }, 220);
+            });
+            if (lista) {
+                lista.addEventListener('click', (event) => {
+                    const botao = event.target.closest('[data-symbol]');
+                    if (!botao) return;
+                    ativo.value = botao.dataset.symbol;
+                    fechar();
+                    atualizar();
+                });
+            }
+            document.addEventListener('click', (event) => {
+                if (lista && !lista.contains(event.target) && event.target !== ativo) fechar();
+            });
+        }
+
+        /* botão para puxar o catálogo das APIs (B3 + cripto) */
+        const sincronizar = document.querySelector('[data-catalog-sync]');
+        if (sincronizar) {
+            sincronizar.addEventListener('click', () => {
+                sincronizar.disabled = true;
+                sincronizar.textContent = 'Atualizando catálogo…';
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = '/investimentos/catalogo/sincronizar';
+                const csrf = document.querySelector('input[name="_csrf_token"]');
+                if (csrf) {
+                    const campo = document.createElement('input');
+                    campo.type = 'hidden';
+                    campo.name = '_csrf_token';
+                    campo.value = csrf.value;
+                    form.appendChild(campo);
+                }
+                const destino = document.createElement('input');
+                destino.type = 'hidden';
+                destino.name = 'redirect';
+                destino.value = window.location.pathname + window.location.search;
+                form.appendChild(destino);
+                document.body.appendChild(form);
+                form.submit();
+            });
+        }
+
+        atualizar();
+    };
+
     /* ---------- bootstrap ---------- */
     ready(() => {
         initShell();
         initForms();
         initPasswordToggles();
         initDateMasks();
+        initMoneyInputs();
+        initCurrencyFields();
         initLogin();
         initRegister();
         initModalityMenu();

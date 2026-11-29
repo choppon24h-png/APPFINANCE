@@ -43,10 +43,12 @@ class Investment extends Model
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO investments (user_id, account_id, institution, investment_type, investment_type_id,
-             name, amount_invested, application_date, interest_rate, rate_type, benchmark, benchmark_rate,
+             name, amount_invested, currency, original_amount, quote_rate, asset_symbol, quantity,
+             application_date, interest_rate, rate_type, benchmark, benchmark_rate,
              rate_period, liquidity, maturity_date, status, notes)
              VALUES (:user_id, :account_id, :institution, :investment_type, :investment_type_id,
-             :name, :amount_invested, :application_date, :interest_rate, :rate_type,
+             :name, :amount_invested, :currency, :original_amount, :quote_rate, :asset_symbol, :quantity,
+             :application_date, :interest_rate, :rate_type,
              :benchmark, :benchmark_rate, :rate_period, :liquidity, :maturity_date, :status, :notes)'
         );
         // Mantem a ordem explicita para nao depender da ordem do array.
@@ -54,7 +56,13 @@ class Investment extends Model
             'user_id' => $data['user_id'], 'account_id' => $data['account_id'],
             'institution' => $data['institution'], 'investment_type' => $data['investment_type'],
             'investment_type_id' => $data['investment_type_id'] ?? null, 'name' => $data['name'],
-            'amount_invested' => $data['amount_invested'], 'application_date' => $data['application_date'],
+            'amount_invested' => $data['amount_invested'],
+            'currency' => $data['currency'] ?? 'BRL',
+            'original_amount' => $data['original_amount'] ?? null,
+            'quote_rate' => $data['quote_rate'] ?? null,
+            'asset_symbol' => $data['asset_symbol'] ?? null,
+            'quantity' => $data['quantity'] ?? null,
+            'application_date' => $data['application_date'],
             'interest_rate' => $data['interest_rate'] ?? null, 'rate_type' => $data['rate_type'] ?? null,
             'benchmark' => $data['benchmark'] ?? null, 'benchmark_rate' => $data['benchmark_rate'] ?? null,
             'rate_period' => $data['rate_period'] ?? 'annual', 'liquidity' => $data['liquidity'] ?? null,
@@ -70,6 +78,7 @@ class Investment extends Model
             'UPDATE investments SET account_id = :account_id, institution = :institution,
              investment_type = :investment_type, investment_type_id = :investment_type_id,
              name = :name, interest_rate = :interest_rate,
+             currency = :currency, asset_symbol = :asset_symbol, quantity = :quantity,
              rate_type = :rate_type, benchmark = :benchmark, benchmark_rate = :benchmark_rate,
              rate_period = :rate_period, liquidity = :liquidity,
              maturity_date = :maturity_date, status = :status, notes = :notes
@@ -80,12 +89,32 @@ class Investment extends Model
             'id' => $id, 'user_id' => $userId, 'account_id' => $data['account_id'],
             'institution' => $data['institution'], 'investment_type' => $data['investment_type'],
             'investment_type_id' => $data['investment_type_id'] ?? null, 'name' => $data['name'],
+            'currency' => $data['currency'] ?? 'BRL',
+            'asset_symbol' => $data['asset_symbol'] ?? null,
+            'quantity' => $data['quantity'] ?? null,
             'interest_rate' => $data['interest_rate'] ?? null, 'rate_type' => $data['rate_type'] ?? null,
             'benchmark' => $data['benchmark'] ?? null, 'benchmark_rate' => $data['benchmark_rate'] ?? null,
             'rate_period' => $data['rate_period'] ?? 'annual', 'liquidity' => $data['liquidity'] ?? null,
             'maturity_date' => $data['maturity_date'] ?? null, 'status' => $data['status'] ?? 'active',
             'notes' => $data['notes'] ?? null,
         ]);
+    }
+
+    /**
+     * Valor de hoje em reais, considerando a moeda do investimento.
+     *
+     * Aplicação em dólar: guarda o valor original e a cotação da aplicação;
+     * o valor de hoje usa a cotação atual. Em real, o valor é o próprio saldo.
+     */
+    public static function valueToday(object $investment, ?float $rate = null): float
+    {
+        $moeda = \App\Models\Currency::normalize($investment->currency ?? 'BRL');
+        $original = $investment->original_amount ?? null;
+        if ($moeda === \App\Models\Currency::BRL || $original === null) {
+            return (float) $investment->amount_invested;
+        }
+        $taxa = $rate ?? (new \App\Services\QuoteService())->rate($moeda, $investment->asset_symbol ?? null);
+        return $taxa > 0 ? round((float) $original * $taxa, 2) : (float) $investment->amount_invested;
     }
 
     public function addMovement(array $data): int

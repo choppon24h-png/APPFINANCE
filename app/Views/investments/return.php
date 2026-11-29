@@ -38,10 +38,10 @@ $meses = [1=>'Janeiro','2'=>'Fevereiro','3'=>'Março','4'=>'Abril','5'=>'Maio','
         </label>
         <label class="field"><span>Ano de referência</span><input type="number" name="reference_year" min="2000" max="2200" value="<?= date('Y') ?>" required></label>
         <label class="field"><span>Valor inicial no período</span>
-            <div class="input-prefix"><b>R$</b><input type="number" name="initial_value" step="0.01" min="0.01" value="<?= number_format($valorInicial, 2, '.', '') ?>" required></div>
+            <div class="input-prefix"><b>R$</b><input inputmode="decimal" type="text" name="initial_value" value="<?= number_format((float) $valorInicial, 2, ',', '.') ?>" required data-money></div>
         </label>
         <label class="field"><span>Rendimento do período</span>
-            <div class="input-prefix"><b>R$</b><input type="number" name="return_amount" step="0.01" min="0.01" placeholder="0,00" value="<?= $sugerido ? number_format($estimativa['monthly_amount'], 2, '.', '') : '' ?>" required autofocus data-return-amount></div>
+            <div class="input-prefix"><b>R$</b><input inputmode="decimal" type="text" name="return_amount" placeholder="0,00" value="<?= $sugerido ? number_format((float) $estimativa['monthly_amount'], 2, ',', '.') : '' ?>" required autofocus data-return-amount data-money></div>
             <small class="field-note"><?= $sugerido ? 'Valor preenchido com a estimativa — confira antes de salvar.' : 'Use o valor real informado pela instituição.' ?></small>
         </label>
     </div>

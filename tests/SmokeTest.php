@@ -143,7 +143,55 @@ try {
 
     check(abs($fatura->openTotal($userId, $cartaoId)) < 0.01, 'pagamento total zera a fatura do cartão');
     check((new Transaction())->findForUser($compras[0], $userId)->status === 'paid', 'compra fica paga quando a fatura é quitada');
-    echo "SMOKE TEST PASSOU\n";
+
+/* ------------------------------------------------------------------
+ | Moeda, corretora e cotação (0012)
+ | ---------------------------------------------------------------- */
+$pdo->prepare("INSERT INTO exchange_rates (base, quote, rate, source, fetched_at)
+               VALUES ('USD', 'BRL', 5.00000000, 'teste', NOW())
+               ON DUPLICATE KEY UPDATE rate = 5.00000000, source = 'teste', fetched_at = NOW()")->execute();
+$contaUsdId = $account->create($userId, [
+    'name' => 'Teste Nomad Dólar', 'bank_name' => 'Nomad', 'account_type' => 'investment',
+    'agency' => null, 'account_number' => null, 'initial_balance' => 5000.00,
+    'initial_date' => date('Y-m-d'), 'status' => 'active', 'notes' => null,
+    'currency' => 'USD', 'broker' => 'Nomad', 'is_foreign' => 1, 'live_quote' => 1,
+    'asset_symbol' => null, 'balance_original' => 1000.00, 'quote_rate' => 5.0,
+]);
+$accountIds[] = $contaUsdId;
+$contaUsd = $account->findForUser($contaUsdId, $userId);
+check(($contaUsd->currency ?? '') === 'USD', 'conta guarda a moeda dólar');
+check((int) ($contaUsd->is_foreign ?? 0) === 1, 'conta guarda a marca de investimento no exterior');
+check((int) ($contaUsd->live_quote ?? 0) === 1, 'conta guarda o check de cotação em tempo real');
+check(\App\Models\Account::isForeign($contaUsd) === true, 'helper identifica conta no exterior');
+check(\App\Models\Broker::isForeign('Nomad') === true, 'Nomad é corretora internacional');
+check(\App\Models\Broker::isForeign('XP') === false, 'XP é corretora nacional');
+
+$cotacao = new \App\Services\QuoteService();
+check(abs($cotacao->rate('USD') - 5.0) < 0.0001, 'cotação do dólar vem do cache gravado');
+check(abs($cotacao->convert(100.0, 'USD', 'BRL') - 500.0) < 0.01, 'conversão dólar para real usa a cotação');
+
+$servicoInvest = new \App\Services\InvestmentService();
+$investimentoId = $servicoInvest->create($userId, [
+    'account_id' => $contaUsdId, 'name' => 'ETF S&P 500', 'institution' => 'Nomad',
+    'amount_invested' => '1000.00', 'application_date' => date('Y-m-d'),
+    'asset_symbol' => 'VOO', 'quantity' => '2', 'investment_type' => 'Ações e ETFs',
+]);
+$investimento = (new \App\Models\Investment())->findForUser($investimentoId, $userId);
+check(abs((float) $investimento->amount_invested - 5000.00) < 0.01, 'aplicação em dólar é convertida para real');
+check(abs((float) $investimento->original_amount - 1000.00) < 0.01, 'aplicação guarda o valor original em dólar');
+check(abs((float) $investimento->quote_rate - 5.0) < 0.0001, 'aplicação guarda a cotação usada');
+check(($investimento->currency ?? '') === 'USD', 'aplicação herda a moeda da conta');
+check(($investimento->asset_symbol ?? '') === 'VOO', 'aplicação guarda o código do ativo');
+$movimento = $pdo->query("SELECT COUNT(*) FROM account_movements WHERE account_id = {$contaUsdId}")->fetchColumn();
+check((int) $movimento >= 1, 'aplicação gera movimento na conta');
+
+$catalogo = new \App\Services\MarketCatalogService();
+$achados = $catalogo->search('tesouro', 5);
+check(count($achados) > 0, 'catálogo encontra Tesouro na busca local');
+$populares = $catalogo->popular(10);
+check(count($populares) > 0, 'catálogo lista ativos para o autocomplete');
+
+echo "SMOKE TEST PASSOU\n";
 } finally {
     $placeholders = implode(',', array_fill(0, count($accountIds), '?'));
     if ($accountIds) {

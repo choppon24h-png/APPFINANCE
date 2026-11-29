@@ -12,6 +12,12 @@ $bancoValor     = (string) ($account->bank_name ?? $parentAccount->bank_name ?? 
 $codigoValor    = (string) ($account->bank_code ?? $parentAccount->bank_code ?? '');
 $cardBrands     = $cardBrands ?? [];
 $tipoAtual      = (string) ($account->account_type ?? $typeSelected ?? 'checking');
+$brokers        = $brokers ?? [];
+$currencies     = $currencies ?? ['BRL' => 'Real (R$)', 'USD' => 'Dólar americano (US$)', 'EUR' => 'Euro (€)', 'CRYPTO' => 'Cripto'];
+$cryptoSymbols  = $cryptoSymbols ?? [];
+$moedaAtual     = strtoupper((string) ($account->currency ?? 'BRL'));
+$simboloAtivo   = (string) ($account->asset_symbol ?? '');
+$moedaSimbolo   = ['BRL' => 'R$', 'USD' => 'US$', 'EUR' => '€', 'CRYPTO' => '₿'][$moedaAtual] ?? 'R$';
 ?>
 <section class="form-intro">
     <a class="back-link" href="/contas">‹ Voltar para contas</a>
@@ -96,14 +102,14 @@ $tipoAtual      = (string) ($account->account_type ?? $typeSelected ?? 'checking
                     <span>Limite do cartão <em>opcional</em></span>
                     <div class="input-prefix">
                         <b>R$</b>
-                        <input type="number" name="credit_limit" value="<?= $value('credit_limit') ?>" step="0.01" min="0" placeholder="Ex.: 5000.00" data-card-limit>
+                        <input type="text" name="credit_limit" value="<?= $value('credit_limit') ?>" inputmode="decimal" placeholder="Ex.: 5.000,00" data-money data-card-limit>
                     </div>
                 </label>
                 <label class="field">
                     <span>Limite disponível <em>opcional</em></span>
                     <div class="input-prefix">
                         <b>R$</b>
-                        <input type="number" name="credit_available" value="<?= $value('credit_available') ?>" step="0.01" min="0" placeholder="Igual ao limite">
+                        <input type="text" name="credit_available" value="<?= $value('credit_available') ?>" inputmode="decimal" placeholder="Igual ao limite" data-money>
                     </div>
                     <small class="field-note">Em branco começa igual ao limite. O sistema desconta a fatura atual para mostrar o disponível.</small>
                 </label>
@@ -160,15 +166,68 @@ $tipoAtual      = (string) ($account->account_type ?? $typeSelected ?? 'checking
                     </select>
                 </label>
             </div>
+            <div class="form-grid currency-grid">
+                <label class="field">
+                    <span>Moeda do investimento</span>
+                    <select name="currency" data-currency-select>
+                        <?php foreach ($currencies as $codigo => $rotulo): ?>
+                            <option value="<?= htmlspecialchars((string) $codigo) ?>" <?= $moedaAtual === $codigo ? 'selected' : '' ?>><?= htmlspecialchars((string) $rotulo) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="field-hint">Em dólar, euro ou cripto o valor é convertido para real pela cotação do dia.</small>
+                </label>
+                <label class="field">
+                    <span>Corretora <em>opcional</em></span>
+                    <input type="text" name="broker" value="<?= $value('broker') ?>" list="broker-options" maxlength="80"
+                           placeholder="Ex.: Nomad, XP, Binance" autocomplete="off" data-broker-input>
+                    <datalist id="broker-options">
+                        <?php foreach ($brokers as $corretora): ?>
+                            <option value="<?= htmlspecialchars((string) $corretora) ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                    <small class="field-hint">Nacionais, internacionais e exchanges de cripto.</small>
+                </label>
+                <label class="field" data-asset-field <?= in_array($moedaAtual, ['CRYPTO', 'USD', 'EUR'], true) ? '' : 'hidden' ?>>
+                    <span>Código do ativo <em data-asset-optional><?= $moedaAtual === 'CRYPTO' ? 'obrigatório' : 'opcional' ?></em></span>
+                    <input type="text" name="asset_symbol" value="<?= htmlspecialchars($simboloAtivo) ?>" maxlength="30"
+                           placeholder="<?= $moedaAtual === 'CRYPTO' ? 'BTC, ETH, SOL…' : 'PETR4, IVVB11…' ?>"
+                           autocomplete="off" spellcheck="false" data-asset-symbol>
+                    <ul class="asset-suggestions" data-asset-suggestions hidden></ul>
+                    <small class="field-hint">Digite para buscar no catálogo da B3 e de cripto. <button type="button" class="link-button" data-catalog-sync>Atualizar catálogo</button></small>
+                </label>
+                <div class="field checkbox-field">
+                    <label class="checkbox-line">
+                        <input type="checkbox" name="is_foreign" value="1" <?= (int) ($account->is_foreign ?? 0) === 1 ? 'checked' : '' ?> data-foreign-check>
+                        <span>Investimento no exterior</span>
+                    </label>
+                    <small class="field-hint">Marque quando o dinheiro está fora do Brasil (Nomad, Avenue, Interactive Brokers…).</small>
+                </div>
+                <div class="field checkbox-field" data-live-quote-field <?= $moedaAtual === 'BRL' ? 'hidden' : '' ?>>
+                    <label class="checkbox-line">
+                        <input type="checkbox" name="live_quote" value="1" <?= (int) ($account->live_quote ?? 0) === 1 ? 'checked' : '' ?>>
+                        <span>Acompanhar cotação em tempo real</span>
+                    </label>
+                    <small class="field-hint">Os valores desta conta e dos investimentos dela são recalculados quando a moeda muda.</small>
+                </div>
+            </div>
+            <p class="quote-line" data-quote-line>
+                <?php if ($moedaAtual !== 'BRL'): ?>
+                    Cotação usada: <?= $account && !empty($account->quote_rate) ? 'R$ ' . number_format((float) $account->quote_rate, 4, ',', '.') : 'será buscada ao salvar' ?>
+                    <?= !empty($account->quote_updated_at) ? '· ' . date('d/m/Y H:i', strtotime((string) $account->quote_updated_at)) : '' ?>
+                <?php else: ?>
+                    Em real não há conversão: o valor digitado é o valor contábil.
+                <?php endif; ?>
+            </p>
         </div>
 
         <?php if (!$editing): ?>
             <label class="field">
-                <span>Saldo inicial</span>
+                <span>Saldo inicial <em data-balance-currency><?= $moedaAtual !== 'BRL' ? '(' . htmlspecialchars($moedaAtual === 'CRYPTO' ? ($simboloAtivo ?: 'cripto') : $moedaAtual) . ')' : '' ?></em></span>
                 <div class="input-prefix">
-                    <b>R$</b>
-                    <input type="number" name="initial_balance" value="<?= $value('initial_balance', '0.00') ?>" step="0.01" min="0" required>
+                    <b data-currency-prefix><?= htmlspecialchars($moedaSimbolo) ?></b>
+                    <input type="text" name="initial_balance" value="<?= $value('initial_balance', '0,00') ?>" inputmode="decimal" required data-money data-money-start="0,00">
                 </div>
+                <small class="field-hint" data-balance-hint><?= $moedaAtual !== 'BRL' ? 'Digite o valor na moeda da conta; o sistema converte para real ao salvar.' : 'Digite só os números: 150000 vira 1.500,00.' ?></small>
             </label>
 
             <label class="field">

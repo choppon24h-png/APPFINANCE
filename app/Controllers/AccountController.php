@@ -7,7 +7,10 @@ use App\Core\Controller;
 use App\Core\Diagnostics;
 use App\Core\Logger;
 use App\Models\Account;
+use App\Models\Broker;
+use App\Models\Currency;
 use App\Models\InvestmentType;
+use App\Services\QuoteService;
 use App\Support\FinanceInput;
 use Throwable;
 
@@ -20,10 +23,13 @@ class AccountController extends Controller
         $model  = new Account();
         $contas = $model->forUser($this->userId());
         Logger::debug('conta.listagem', ['user_id' => $this->userId(), 'total' => count($contas)]);
+        $cotacoes = new QuoteService();
+        try { $cotacoes->ensureFresh(); } catch (\Throwable $e) { Logger::debug('cotacao.falha', ['erro' => $e->getMessage()]); }
         $this->view('accounts/index', [
             'title'    => 'Contas',
             'accounts' => $contas,
             'groups'   => $model->groupedForUser($this->userId()),
+            'atualizadoEm' => $cotacoes->lastUpdated(),
         ]);
     }
 
@@ -53,6 +59,9 @@ class AccountController extends Controller
             'typeSelected'    => $tipo,
             'suggestedName'   => $sugestao,
             'cardBrands'      => Account::CARD_BRANDS,
+            'brokers'         => Broker::all(),
+            'currencies'      => Currency::LABELS,
+            'cryptoSymbols'   => Currency::CRYPTO_SYMBOLS,
         ]);
     }
 
@@ -96,6 +105,9 @@ class AccountController extends Controller
             'parentAccount'   => !empty($account->parent_id) ? $model->findForUser((int) $account->parent_id, $this->userId()) : null,
             'childrenCount'   => $model->countChildren((int) $account->id, $this->userId()),
             'cardBrands'      => Account::CARD_BRANDS,
+            'brokers'         => Broker::all(),
+            'currencies'      => Currency::LABELS,
+            'cryptoSymbols'   => Currency::CRYPTO_SYMBOLS,
         ]);
     }
 
@@ -104,7 +116,28 @@ class AccountController extends Controller
         $codigo = Diagnostics::inicio('conta.atualizacao', ['user_id' => $this->userId(), 'payload' => Diagnostics::payload($_POST)]);
         try {
             $id = FinanceInput::intId($id, 'Conta', true);
-            (new Account())->update($id, $this->userId(), $this->input($_POST, false, $id));
+            $model = new Account();
+            $atual = $model->findForUser($id, $this->userId());
+            $data = $this->input($_POST, false, $id);
+            // Editar a conta não pode apagar a cotação nem o saldo na moeda
+            // original: só recalcula quando a moeda (ou o ativo) mudou.
+            if ($atual) {
+                $mesmaMoeda = Currency::normalize($atual->currency ?? 'BRL') === $data['currency']
+                    && (string) ($atual->asset_symbol ?? '') === (string) ($data['asset_symbol'] ?? '');
+                if ($mesmaMoeda) {
+                    $data['quote_rate'] = $atual->quote_rate ?? null;
+                    $data['quote_updated_at'] = $atual->quote_updated_at ?? null;
+                    $data['balance_original'] = $atual->balance_original ?? null;
+                } elseif (Currency::needsQuote((string) $data['currency'])) {
+                    $cotacao = (new QuoteService())->rate((string) $data['currency'], $data['asset_symbol'] ?? null);
+                    $data['quote_rate'] = $cotacao > 0 ? $cotacao : null;
+                    $data['quote_updated_at'] = $cotacao > 0 ? date('Y-m-d H:i:s') : null;
+                    $data['balance_original'] = $cotacao > 0
+                        ? round((float) ($atual->current_balance ?? 0) / $cotacao, 2)
+                        : null;
+                }
+            }
+            $model->update($id, $this->userId(), $data);
             AuditLogger::log('update', 'account', $id);
             Diagnostics::sucesso('conta.atualizacao', $codigo, ['user_id' => $this->userId(), 'account_id' => $id]);
             $this->flash('success', 'Conta atualizada.');
@@ -210,11 +243,69 @@ class AccountController extends Controller
             $data['investment_rate'] = $this->nullableDecimal($input['investment_rate'] ?? null);
             $data['investment_rate_period'] = FinanceInput::enum($input['investment_rate_period'] ?? 'annual', 'Periodicidade', ['annual','monthly'], 'annual');
         }
+        // Moeda, corretora e investimento no exterior (0012).
+        $data = array_merge($data, $this->currencyFields($input, $data['account_type']));
+
         if ($withInitial) {
-            $data['initial_balance'] = FinanceInput::nonNegativeAmount($input['initial_balance'] ?? 0, 'Saldo inicial');
+            $valor = FinanceInput::nonNegativeAmount($input['initial_balance'] ?? 0, 'Saldo inicial');
+            $moeda = (string) $data['currency'];
+            if (Currency::needsQuote($moeda) && $valor > 0) {
+                // O saldo digitado está na moeda da conta; o razão do sistema é
+                // em reais, então guardamos os dois valores.
+                $cotacao = (new QuoteService())->rate($moeda, $data['asset_symbol'] ?? null);
+                if ($cotacao <= 0) {
+                    throw new \InvalidArgumentException(
+                        'Sem cotação para ' . Currency::label($moeda) . ' agora. Tente novamente em instantes.'
+                    );
+                }
+                $data['balance_original'] = $valor;
+                $data['quote_rate'] = $cotacao;
+                $data['quote_updated_at'] = date('Y-m-d H:i:s');
+                $valor = round($valor * $cotacao, 2);
+            }
+            $data['initial_balance'] = $valor;
             $data['initial_date'] = FinanceInput::date($input['initial_date'] ?? date('Y-m-d'), 'Data do saldo inicial', true);
         }
         return $data;
+    }
+
+    /**
+     * Moeda, corretora e marcações de investimento (0012).
+     *
+     * A moeda só vale para conta de investimento: nas outras contas o valor é
+     * sempre real, então a coluna fica BRL.
+     *
+     * @return array<string,mixed>
+     */
+    private function currencyFields(array $input, string $tipo): array
+    {
+        $moeda = Currency::normalize($input['currency'] ?? 'BRL');
+        if ($tipo !== 'investment') {
+            $moeda = Currency::BRL;
+        }
+        $corretora = FinanceInput::text($input['broker'] ?? null, 'Corretora', 80, false);
+        $ativo = strtoupper(preg_replace('/[^A-Za-z0-9.\-]/', '', (string) ($input['asset_symbol'] ?? '')) ?? '');
+        $ativo = $ativo !== '' ? mb_substr($ativo, 0, 30) : null;
+
+        if ($moeda === Currency::CRYPTO) {
+            if ($ativo === null || Currency::cryptoSymbol($ativo) === null) {
+                throw new \InvalidArgumentException('Escolha a cripto (BTC, ETH, SOL…) para acompanhar a cotação.');
+            }
+            $ativo = (string) Currency::cryptoSymbol($ativo);
+        }
+        if ($moeda === Currency::BRL) {
+            $ativo = null;
+        }
+
+        $exterior = !empty($input['is_foreign']) || ($corretora !== null && Broker::isForeign($corretora));
+
+        return [
+            'currency'         => $moeda,
+            'broker'           => $corretora,
+            'is_foreign'       => $exterior ? 1 : 0,
+            'live_quote'       => (Currency::needsQuote($moeda) && !empty($input['live_quote'])) ? 1 : 0,
+            'asset_symbol'     => $ativo,
+        ];
     }
 
     /**

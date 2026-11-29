@@ -4,6 +4,7 @@ namespace App\Services;
 use App\Core\Database;
 use App\Models\Account;
 use App\Models\AccountMovement;
+use App\Models\Currency;
 use App\Models\Investment;
 use App\Models\InvestmentType;
 use App\Support\FinanceInput;
@@ -27,9 +28,26 @@ class InvestmentService
     public function create(int $userId, array $input): int
     {
         $accountId = FinanceInput::intId($input['account_id'] ?? null, 'Conta', true);
-        if (!$this->accounts->findForUser($accountId, $userId)) throw new InvalidArgumentException('Conta inválida.');
+        $conta = $this->accounts->findForUser($accountId, $userId);
+        if (!$conta) throw new InvalidArgumentException('Conta inválida.');
         $applicationDate = FinanceInput::date($input['application_date'] ?? date('Y-m-d'), 'Data da aplicação', true);
         $amount = FinanceInput::amount($input['amount_invested'] ?? null, 'Valor aplicado');
+
+        // Moeda da conta: em dólar/euro/cripto o valor digitado é convertido
+        // para real (razão do sistema) e o valor original fica guardado.
+        $moeda = Currency::normalize($conta->currency ?? 'BRL');
+        $ativo = strtoupper(trim((string) ($input['asset_symbol'] ?? $conta->asset_symbol ?? '')));
+        $ativo = $ativo !== '' ? mb_substr($ativo, 0, 30) : null;
+        $cotacao = null;
+        $original = null;
+        if (Currency::needsQuote($moeda)) {
+            $cotacao = (new QuoteService())->rate($moeda, $ativo);
+            if ($cotacao <= 0) {
+                throw new InvalidArgumentException('Sem cotação para ' . Currency::label($moeda) . ' agora. Tente novamente em instantes.');
+            }
+            $original = $amount;
+            $amount = round($amount * $cotacao, 2);
+        }
         $tipo = $this->investmentType($userId, $input);
         $data = [
             'user_id' => $userId, 'account_id' => $accountId,
@@ -37,6 +55,8 @@ class InvestmentService
             'investment_type' => $tipo['name'],
             'investment_type_id' => $tipo['id'],
             'name' => FinanceInput::text($input['name'] ?? null, 'Nome do investimento', 150), 'amount_invested' => $amount,
+            'currency' => $moeda, 'original_amount' => $original, 'quote_rate' => $cotacao,
+            'asset_symbol' => $ativo, 'quantity' => $this->nullableDecimal($input['quantity'] ?? null),
             'application_date' => $applicationDate, 'interest_rate' => $this->nullableDecimal($input['interest_rate'] ?? null),
             'rate_type' => FinanceInput::text($input['rate_type'] ?? null, 'Tipo de rentabilidade', 40, false),
             'benchmark' => FinanceInput::text($input['benchmark'] ?? null, 'Benchmark', 80, false),
@@ -65,14 +85,21 @@ class InvestmentService
         $investment = $this->investments->findForUser($investmentId, $userId);
         if (!$investment) throw new InvalidArgumentException('Investimento não encontrado.');
         $accountId = FinanceInput::intId($input['account_id'] ?? $investment->account_id, 'Conta', true);
-        if (!$this->accounts->findForUser($accountId, $userId)) throw new InvalidArgumentException('Conta inválida.');
+        $conta = $this->accounts->findForUser($accountId, $userId);
+        if (!$conta) throw new InvalidArgumentException('Conta inválida.');
         $tipo = $this->investmentType($userId, $input, $investment);
+        $moeda = Currency::normalize($conta->currency ?? 'BRL');
+        $ativo = strtoupper(trim((string) ($input['asset_symbol'] ?? $investment->asset_symbol ?? '')));
+        $ativo = $ativo !== '' ? mb_substr($ativo, 0, 30) : null;
         $data = [
             'account_id' => $accountId,
             'institution' => FinanceInput::text($input['institution'] ?? $investment->institution, 'Instituição', 120),
             'investment_type' => $tipo['name'],
             'investment_type_id' => $tipo['id'],
             'name' => FinanceInput::text($input['name'] ?? $investment->name, 'Nome do investimento', 150),
+            'currency' => $moeda,
+            'asset_symbol' => $ativo,
+            'quantity' => $this->nullableDecimal($input['quantity'] ?? ($investment->quantity ?? null)),
             'interest_rate' => $this->nullableDecimal($input['interest_rate'] ?? null),
             'rate_type' => FinanceInput::text($input['rate_type'] ?? null, 'Tipo de rentabilidade', 40, false),
             'benchmark' => FinanceInput::text($input['benchmark'] ?? null, 'Benchmark', 80, false),

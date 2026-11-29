@@ -1,0 +1,218 @@
+/* Rodada 5 — moeda do investimento, corretoras, cotação ao vivo e máscara de valores */
+
+.quote-refresh { display: inline-flex; }
+
+.quote-stamp {
+    margin: -4px 0 18px;
+    font-size: .82rem;
+    color: var(--muted, #8ea3c4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quote-stamp::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--positive, #43c13a);
+    box-shadow: 0 0 0 3px rgba(67, 193, 58, .18);
+}
+
+.currency-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.currency-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    background: rgba(67, 193, 58, .14);
+    color: #a8ec9f;
+    border: 1px solid rgba(67, 193, 58, .35);
+    white-space: nowrap;
+}
+
+.currency-chip.is-muted {
+    background: rgba(142, 163, 196, .12);
+    color: var(--muted-2, #a9bcd8);
+    border-color: rgba(142, 163, 196, .28);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.currency-chip.is-foreign {
+    background: rgba(59, 139, 255, .16);
+    color: #a9cdff;
+    border-color: rgba(59, 139, 255, .38);
+}
+
+.currency-chip.is-live {
+    background: rgba(255, 196, 61, .15);
+    color: #ffd980;
+    border-color: rgba(255, 196, 61, .38);
+}
+
+.currency-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    padding: 16px;
+    border: 1px dashed var(--line, #1f3560);
+    border-radius: 14px;
+    background: rgba(18, 37, 74, .45);
+    margin-bottom: 6px;
+}
+
+.currency-grid > .field-wide { grid-column: 1 / -1; }
+
+.quote-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: .82rem;
+    color: var(--muted-2, #a9bcd8);
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(67, 193, 58, .1);
+    border: 1px solid rgba(67, 193, 58, .22);
+}
+
+.quote-line strong { color: #a8ec9f; }
+.quote-line[hidden] { display: none; }
+
+.checkbox-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.checkbox-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line, #1f3560);
+    background: rgba(13, 27, 51, .75);
+    font-size: .88rem;
+    line-height: 1.4;
+    color: var(--text, #e8eef9);
+    cursor: pointer;
+}
+
+.checkbox-line input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    flex: 0 0 auto;
+    accent-color: var(--brand-green, #43c13a);
+}
+
+.checkbox-field .field-hint,
+.checkbox-line small {
+    display: block;
+    color: var(--muted, #8ea3c4);
+    font-size: .78rem;
+}
+
+.checkbox-field[hidden] { display: none; }
+
+/* lista de sugestões de ativos (o JS injeta <li><button>) */
+.asset-suggestions {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% - 6px);
+    left: 0;
+    right: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--surface-2, #12254a);
+    border: 1px solid var(--line, #1f3560);
+    border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+}
+
+.asset-suggestions li { margin: 0; }
+
+.asset-suggestions li button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text, #e8eef9);
+    font: inherit;
+    font-size: .84rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.asset-suggestions li button:hover,
+.asset-suggestions li button:focus-visible { background: rgba(59, 139, 255, .18); }
+
+.asset-suggestions li button strong { font-weight: 700; color: #fff; }
+.asset-suggestions li button span {
+    color: var(--muted, #8ea3c4);
+    font-size: .78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.asset-suggestions li button em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted-2, #a9bcd8);
+}
+
+/* o campo do ativo precisa de contexto para a lista absoluta */
+.field:has(> .asset-suggestions) { position: relative; }
+
+.link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--brand-blue-2, #3b8bff);
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.link-button[disabled] { opacity: .6; cursor: progress; }
+
+.modality-original {
+    display: block;
+    font-size: .72rem;
+    color: var(--muted, #8ea3c4);
+    margin-top: 2px;
+}
+
+.investment-table-wrap table td { vertical-align: top; }
+
+@media (max-width: 720px) {
+    .currency-grid { padding: 12px; }
+    .quote-stamp { font-size: .76rem; }
+}

@@ -37,8 +37,8 @@ $tipoAtual = (int) ($investment->investment_type_id ?? 0);
             <small class="field-note"><a href="/investimentos/tipos">Gerenciar tipos</a> (CDB, LCI, Tesouro, CDI…).</small>
         </label>
         <label class="field"><span>Valor aplicado</span>
-            <div class="input-prefix"><b>R$</b><input type="number" name="amount_invested" value="<?= $valor('amount_invested') ?>" step="0.01" min="0.01" placeholder="0,00" required <?= $editing ? 'readonly' : '' ?> data-principal></div>
-            <?php if ($editing): ?><small class="field-note">Para mudar o valor aplicado, registre um novo aporte.</small><?php endif; ?>
+            <div class="input-prefix"><b>R$</b><input type="text" name="amount_invested" value="<?= $valor('amount_invested') ?>" inputmode="decimal" placeholder="0,00" required <?= $editing ? 'readonly' : '' ?> data-money data-principal></div>
+            <?php if ($editing): ?><small class="field-note">Para mudar o valor aplicado, registre um novo aporte.</small><?php else: ?><small class="field-note">Se a conta for em dólar, euro ou cripto, digite o valor na moeda da conta: o sistema converte para real pela cotação do momento e guarda o valor original.</small><?php endif; ?>
         </label>
         <label class="field"><span>Data da aplicação</span><input type="date" name="application_date" value="<?= $valor('application_date', date('Y-m-d')) ?>" required <?= $editing ? 'readonly' : '' ?>></label>
 
@@ -51,6 +51,17 @@ $tipoAtual = (int) ($investment->investment_type_id ?? 0);
                 <option value="annual" <?= ($investment->rate_period ?? 'annual') === 'annual' ? 'selected' : '' ?>>Ao ano</option>
                 <option value="monthly" <?= ($investment->rate_period ?? '') === 'monthly' ? 'selected' : '' ?>>Ao mês</option>
             </select>
+        </label>
+        <label class="field"><span>Código do ativo <em>opcional</em></span>
+            <input type="text" name="asset_symbol" value="<?= $valor('asset_symbol') ?>" placeholder="Ex.: PETR4, BTC, VOO" maxlength="30" list="investment-asset-list">
+            <datalist id="investment-asset-list">
+                <?php foreach (($ativos ?? []) as $ativo): ?><option value="<?= htmlspecialchars($ativo->symbol) ?>"><?= htmlspecialchars($ativo->name) ?></option><?php endforeach; ?>
+            </datalist>
+            <small class="field-note">Usado para buscar a cotação do ativo (ações, ETFs e cripto).</small>
+        </label>
+        <label class="field"><span>Quantidade <em>opcional</em></span>
+            <input type="number" name="quantity" value="<?= $valor('quantity') ?>" step="0.00000001" min="0" placeholder="Ex.: 10">
+            <small class="field-note">Cotas, ações ou moedas adquiridas.</small>
         </label>
         <label class="field"><span>Taxa de referência <em>opcional</em></span>
             <div class="input-suffix"><input type="number" name="benchmark_rate" value="<?= $valor('benchmark_rate') ?>" step="0.01" min="0" placeholder="CDI 10,65" data-reference-rate><b>% a.a.</b></div>

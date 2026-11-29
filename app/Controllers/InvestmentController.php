@@ -20,6 +20,8 @@ class InvestmentController extends Controller
     public function index(): void
     {
         $model = new Investment();
+        $cotacoes = new \App\Services\QuoteService();
+        try { $cotacoes->ensureFresh(); } catch (Throwable) { /* segue com a última cotação gravada */ }
         $order = ($_GET['order'] ?? 'absolute') === 'percentage' ? 'percentage' : 'absolute';
         $investments = $model->forUser($this->userId());
         $estimativas = [];
@@ -34,6 +36,7 @@ class InvestmentController extends Controller
             'totals' => $model->totals($this->userId()), 'ranking' => $model->ranked($this->userId(), $order),
             'order' => $order, 'estimativas' => $estimativas, 'totalEstimado' => $totalEstimado,
             'tipos' => (new InvestmentType())->forUser($this->userId(), true),
+            'atualizadoEm' => $cotacoes->lastUpdated(),
         ]);
     }
 
@@ -140,6 +143,7 @@ class InvestmentController extends Controller
             'investmentTypes' => (new InvestmentType())->forUser($this->userId(), true),
             'referenceRates' => InvestmentType::REFERENCE_RATES,
             'benchmarkLabels' => InvestmentType::BENCHMARKS,
+            'ativos' => (new \App\Services\MarketCatalogService())->popular(80),
         ];
     }
 

@@ -48,6 +48,37 @@ class Account extends Model
         return self::TYPE_LABELS[(string) $type] ?? 'Conta';
     }
 
+    /** Moeda da conta (BRL quando a coluna ainda não existe). */
+    public static function currencyOf(object $account): string
+    {
+        return Currency::normalize($account->currency ?? 'BRL');
+    }
+
+    /** A conta é de investimento no exterior? */
+    public static function isForeign(object $account): bool
+    {
+        return (int) ($account->is_foreign ?? 0) === 1;
+    }
+
+    /** A conta acompanha cotação em tempo real? */
+    public static function tracksQuote(object $account): bool
+    {
+        return (int) ($account->live_quote ?? 0) === 1;
+    }
+
+    /** Rótulo curto da moeda + corretora, para os cartões da tela de contas. */
+    public static function currencyBadge(object $account): string
+    {
+        $moeda = self::currencyOf($account);
+        if ($moeda === Currency::BRL) {
+            return '';
+        }
+        $simbolo = (string) ($account->asset_symbol ?? '');
+        return Currency::isCrypto($moeda) && $simbolo !== ''
+            ? $simbolo
+            : Currency::label($moeda);
+    }
+
     /** Cartoes de credito do usuario (para seletores e telas de fatura). */
     public function cardsForUser(int $userId, bool $activeOnly = false): array
     {
@@ -210,11 +241,15 @@ class Account extends Model
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO accounts
-                (user_id, parent_id, name, bank_name, bank_code, account_type, agency, account_number,
+                (user_id, parent_id, name, bank_name, bank_code, account_type, currency, broker,
+                 is_foreign, live_quote, asset_symbol, quote_rate, quote_updated_at, balance_original,
+                 agency, account_number,
                  credit_limit, credit_available, card_last4, card_brand, invoice_due_day,
                  investment_type_id, investment_rate, investment_rate_period,
                  initial_balance, current_balance, initial_date, status, notes)
-             VALUES (:user_id, :parent_id, :name, :bank_name, :bank_code, :account_type, :agency, :account_number,
+             VALUES (:user_id, :parent_id, :name, :bank_name, :bank_code, :account_type, :currency, :broker,
+                     :is_foreign, :live_quote, :asset_symbol, :quote_rate, :quote_updated_at, :balance_original,
+                     :agency, :account_number,
                      :credit_limit, :credit_available, :card_last4, :card_brand, :invoice_due_day,
                      :investment_type_id, :investment_rate, :investment_rate_period,
                      :initial_balance, :current_balance, :initial_date, :status, :notes)'
@@ -226,6 +261,14 @@ class Account extends Model
             'bank_name' => $data['bank_name'],
             'bank_code' => $data['bank_code'] ?? null,
             'account_type' => $data['account_type'],
+            'currency' => $data['currency'] ?? 'BRL',
+            'broker' => $data['broker'] ?? null,
+            'is_foreign' => (int) ($data['is_foreign'] ?? 0),
+            'live_quote' => (int) ($data['live_quote'] ?? 0),
+            'asset_symbol' => $data['asset_symbol'] ?? null,
+            'quote_rate' => $data['quote_rate'] ?? null,
+            'quote_updated_at' => $data['quote_updated_at'] ?? null,
+            'balance_original' => $data['balance_original'] ?? null,
             'agency' => $data['agency'],
             'account_number' => $data['account_number'],
             'credit_limit' => $data['credit_limit'] ?? null,
@@ -254,6 +297,9 @@ class Account extends Model
                 card_last4 = :card_last4, card_brand = :card_brand, invoice_due_day = :invoice_due_day,
                 investment_type_id = :investment_type_id, investment_rate = :investment_rate,
                 investment_rate_period = :investment_rate_period,
+                currency = :currency, broker = :broker, is_foreign = :is_foreign, live_quote = :live_quote,
+                asset_symbol = :asset_symbol, quote_rate = :quote_rate, quote_updated_at = :quote_updated_at,
+                balance_original = :balance_original,
                 status = :status, notes = :notes
              WHERE id = :id AND user_id = :user_id'
         );
@@ -265,6 +311,14 @@ class Account extends Model
             'bank_name' => $data['bank_name'],
             'bank_code' => $data['bank_code'] ?? null,
             'account_type' => $data['account_type'],
+            'currency' => $data['currency'] ?? 'BRL',
+            'broker' => $data['broker'] ?? null,
+            'is_foreign' => (int) ($data['is_foreign'] ?? 0),
+            'live_quote' => (int) ($data['live_quote'] ?? 0),
+            'asset_symbol' => $data['asset_symbol'] ?? null,
+            'quote_rate' => $data['quote_rate'] ?? null,
+            'quote_updated_at' => $data['quote_updated_at'] ?? null,
+            'balance_original' => $data['balance_original'] ?? null,
             'agency' => $data['agency'],
             'account_number' => $data['account_number'],
             'credit_limit' => $data['credit_limit'] ?? null,

@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0011', 'versao de schema esperada pelo codigo', '0011', Schema::version());
+check(Schema::version() === '0012', 'versao de schema esperada pelo codigo', '0012', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -210,6 +210,7 @@ check(str_contains($atualizador, 'Atualização automática'), 'atualizador most
 check(str_contains($atualizador, "'0009_credit_cards.sql' => ["), 'atualizador conhece a migration 0009');
 check(str_contains($atualizador, "'0010_card_invoice_payments.sql' => ["), 'atualizador conhece a migration 0010');
 check(str_contains($atualizador, "'0011_onboarding_manual.sql' => ["), 'atualizador conhece a migration 0011');
+check(str_contains($atualizador, "'0012_investment_currency_brokers.sql' => ["), 'atualizador conhece a migration 0012');
 
 grupo('SQL avulso da 0009 (para phpMyAdmin)');
 $sqlAvulso = __DIR__ . '/../database/sql/atualizar_0009_cartao.sql';
@@ -353,6 +354,78 @@ $controlador = (string) file_get_contents(__DIR__ . '/../app/Controllers/Registe
 check(str_contains($controlador, 'normalizeBirthDate'), 'controller normaliza a data digitada');
 check(substr_count($controlador, 'normalizeBirthDate(') >= 3, 'normalizacao usada no cadastro e no completar', 3, substr_count($controlador, 'normalizeBirthDate('));
 check(str_contains($controlador, 'checkdate'), 'controller valida a data com checkdate');
+
+grupo('Moeda do investimento, corretoras e cotação ao vivo');
+$migracao0012 = __DIR__ . '/../database/migrations/0012_investment_currency_brokers.sql';
+check(is_file($migracao0012), 'migration 0012 existe');
+$conteudo0012 = is_file($migracao0012) ? (string) file_get_contents($migracao0012) : '';
+foreach (['currency', 'broker', 'is_foreign', 'live_quote', 'asset_symbol', 'quote_rate', 'balance_original'] as $coluna) {
+    check(str_contains($conteudo0012, "`$coluna`"), "migration 0012 cria accounts.$coluna");
+}
+check(str_contains($conteudo0012, 'CREATE TABLE IF NOT EXISTS `exchange_rates`'), 'migration 0012 cria exchange_rates');
+check(str_contains($conteudo0012, 'CREATE TABLE IF NOT EXISTS `investment_catalog`'), 'migration 0012 cria investment_catalog');
+check(str_contains($conteudo0012, 'information_schema.COLUMNS'), 'migration 0012 confere antes de alterar');
+check(str_contains($conteudo0012, 'PREPARE stmt FROM @sql'), 'migration 0012 e idempotente');
+$sql0012 = __DIR__ . '/../database/sql/atualizar_0012_moedas_corretoras.sql';
+check(is_file($sql0012), 'SQL avulso da 0012 existe');
+$conteudoSql0012 = is_file($sql0012) ? (string) file_get_contents($sql0012) : '';
+check(str_contains($conteudoSql0012, 'balance_original'), 'SQL avulso da 0012 cria as colunas de moeda');
+check(str_contains($conteudoSql0012, 'colunas_0012'), 'SQL avulso da 0012 termina com a conferencia');
+
+$currency = (string) file_get_contents(__DIR__ . '/../app/Models/Currency.php');
+foreach (['BRL', 'USD', 'EUR', 'CRYPTO'] as $moeda) {
+    check(str_contains($currency, "'$moeda'"), "Currency conhece a moeda $moeda");
+}
+check(str_contains($currency, 'needsQuote'), 'Currency diz quando precisa de cotacao');
+$broker = (string) file_get_contents(__DIR__ . '/../app/Models/Broker.php');
+check(str_contains($broker, 'Nomad'), 'Broker lista a Nomad');
+check(str_contains($broker, 'XP'), 'Broker lista a XP');
+check(str_contains($broker, 'isForeign'), 'Broker identifica corretora internacional');
+$quote = (string) file_get_contents(__DIR__ . '/../app/Services/QuoteService.php');
+check(str_contains($quote, 'economia.awesomeapi.com.br'), 'QuoteService usa a AwesomeAPI');
+check(str_contains($quote, 'open.er-api.com'), 'QuoteService tem fallback de dolar e euro');
+check(str_contains($quote, 'api.coingecko.com'), 'QuoteService tem fallback de cripto');
+check(str_contains($quote, 'public const TTL = 900'), 'cotacao e renovada a cada 15 minutos');
+check(str_contains($quote, 'public function ensureFresh'), 'QuoteService tem ensureFresh');
+check(str_contains($quote, 'public function convert'), 'QuoteService converte valores');
+$catalogo = (string) file_get_contents(__DIR__ . '/../app/Services/MarketCatalogService.php');
+check(str_contains($catalogo, 'brapi.dev/api/quote/list'), 'catalogo sincroniza a B3 pela brapi');
+check(str_contains($catalogo, 'coins/markets'), 'catalogo sincroniza cripto pela CoinGecko');
+check(str_contains($catalogo, 'public function search'), 'catalogo tem busca de ativos');
+check(str_contains($catalogo, 'public function popular'), 'catalogo lista ativos para o autocomplete');
+$http = (string) file_get_contents(__DIR__ . '/../app/Support/HttpClient.php');
+check(str_contains($http, 'curl_init'), 'HttpClient usa cURL');
+check(str_contains($http, 'file_get_contents'), 'HttpClient tem plano B sem cURL');
+
+check(str_contains($rotas, "'/cotacoes', 'QuoteController@rates'"), 'rota GET /api/cotacoes registrada');
+check(str_contains($rotas, "'/investimentos', 'QuoteController@search'"), 'rota GET /api/investimentos registrada');
+check(str_contains($rotas, '/cotacoes/atualizar'), 'rota POST /cotacoes/atualizar registrada');
+check(str_contains($rotas, '/investimentos/catalogo/sincronizar'), 'rota de sincronizar catalogo registrada');
+$contaForm = (string) file_get_contents(__DIR__ . '/../app/Views/accounts/form.php');
+check(str_contains($contaForm, 'name="currency"'), 'formulario de conta tem selecao de moeda');
+check(str_contains($contaForm, 'name="broker"'), 'formulario de conta tem corretora');
+check(str_contains($contaForm, 'name="is_foreign"'), 'formulario de conta marca investimento no exterior');
+check(str_contains($contaForm, 'name="live_quote"'), 'formulario de conta marca cotacao em tempo real');
+check(str_contains($contaForm, 'name="asset_symbol"'), 'formulario de conta pede o codigo do ativo');
+check(str_contains($contaForm, 'data-money'), 'saldo inicial usa mascara de centavos');
+$contaController = (string) file_get_contents(__DIR__ . '/../app/Controllers/AccountController.php');
+check(str_contains($contaController, 'currencyFields'), 'controller valida os campos de moeda');
+check(str_contains($contaController, 'balance_original'), 'controller guarda o saldo na moeda de origem');
+check(str_contains($contaController, 'ensureFresh'), 'listagem de contas atualiza a cotacao');
+$invService = (string) file_get_contents(__DIR__ . '/../app/Services/InvestmentService.php');
+check(str_contains($invService, 'Currency::needsQuote'), 'aplicacao converte valor quando a conta e em outra moeda');
+check(str_contains($invService, 'original_amount'), 'aplicacao guarda o valor original');
+$invView = (string) file_get_contents(__DIR__ . '/../app/Views/investments/index.php');
+check(str_contains($invView, 'Valor de hoje'), 'lista de investimentos mostra o valor de hoje');
+check(str_contains($invView, 'Atualizar cotação'), 'lista de investimentos tem botao de atualizar cotacao');
+$jsNovo = (string) file_get_contents(__DIR__ . '/../public/assets/js/app.js');
+check(str_contains($jsNovo, 'initMoneyInputs'), 'JS tem a mascara de centavos');
+check(str_contains($jsNovo, 'data-money'), 'JS liga a mascara pelo atributo data-money');
+check(str_contains($jsNovo, 'initCurrencyFields'), 'JS tem o comportamento dos campos de moeda');
+check(str_contains($jsNovo, '/api/cotacoes'), 'JS consulta a cotacao');
+$cssNovo = (string) file_get_contents(__DIR__ . '/../public/assets/css/currency.css');
+check(str_contains($cssNovo, '.currency-chip'), 'CSS tem os chips de moeda');
+check(str_contains($cssNovo, '.asset-suggestions'), 'CSS tem a lista de sugestoes de ativos');
 
 /* ------------------------------------------------------------------
  | Resultado

@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `account_movements` (
   KEY `idx_account_movements_transfer` (`transfer_id`),
   CONSTRAINT `fk_account_movements_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_account_movements_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=234 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=285 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -74,7 +74,15 @@ CREATE TABLE IF NOT EXISTS `accounts` (
   `name` varchar(120) NOT NULL,
   `bank_name` varchar(120) DEFAULT NULL,
   `bank_code` char(3) DEFAULT NULL,
+  `broker` varchar(80) DEFAULT NULL,
+  `is_foreign` tinyint(1) NOT NULL DEFAULT 0,
+  `live_quote` tinyint(1) NOT NULL DEFAULT 0,
+  `asset_symbol` varchar(30) DEFAULT NULL,
+  `quote_rate` decimal(15,6) DEFAULT NULL,
+  `quote_updated_at` datetime DEFAULT NULL,
+  `balance_original` decimal(15,2) DEFAULT NULL,
   `account_type` enum('checking','savings','investment','cash','other','credit_card') NOT NULL DEFAULT 'checking',
+  `currency` varchar(8) NOT NULL DEFAULT 'BRL',
   `investment_type_id` int(10) unsigned DEFAULT NULL,
   `investment_rate` decimal(12,6) DEFAULT NULL,
   `investment_rate_period` varchar(10) NOT NULL DEFAULT 'annual',
@@ -99,7 +107,7 @@ CREATE TABLE IF NOT EXISTS `accounts` (
   KEY `idx_accounts_parent` (`parent_id`),
   CONSTRAINT `fk_accounts_parent` FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_accounts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=113 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=132 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -118,7 +126,7 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   KEY `idx_tenant` (`tenant_id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_action` (`action`)
-) ENGINE=InnoDB AUTO_INCREMENT=196 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=197 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -132,7 +140,7 @@ CREATE TABLE IF NOT EXISTS `auth_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempts_lookup` (`action`,`ip`,`email`,`created_at`),
   KEY `idx_attempts_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=156 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=157 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -167,7 +175,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payment_items` (
   KEY `idx_card_payment_items_tx` (`transaction_id`),
   CONSTRAINT `fk_card_payment_items_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_items_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -183,7 +191,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payment_sources` (
   KEY `fk_card_payment_sources_account` (`account_id`),
   CONSTRAINT `fk_card_payment_sources_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_sources_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -201,7 +209,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payments` (
   KEY `idx_card_payments_card` (`card_account_id`,`paid_on`),
   CONSTRAINT `fk_card_payments_account` FOREIGN KEY (`card_account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -283,6 +291,21 @@ CREATE TABLE IF NOT EXISTS `cost_centers` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `exchange_rates` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `base` varchar(10) NOT NULL,
+  `quote` varchar(10) NOT NULL DEFAULT 'BRL',
+  `rate` decimal(18,8) NOT NULL,
+  `source` varchar(40) DEFAULT NULL,
+  `fetched_at` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_exchange_rate` (`base`,`quote`)
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE IF NOT EXISTS `import_rules` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int(10) unsigned NOT NULL,
@@ -307,6 +330,23 @@ CREATE TABLE IF NOT EXISTS `import_rules` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `investment_catalog` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `symbol` varchar(40) NOT NULL,
+  `name` varchar(160) NOT NULL,
+  `market` varchar(30) NOT NULL DEFAULT 'b3',
+  `kind` varchar(30) DEFAULT NULL,
+  `currency` varchar(8) NOT NULL DEFAULT 'BRL',
+  `source` varchar(30) DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_catalog_symbol` (`symbol`,`market`),
+  KEY `idx_catalog_market` (`market`),
+  KEY `idx_catalog_name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=823 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE IF NOT EXISTS `investment_movements` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `investment_id` int(10) unsigned NOT NULL,
@@ -319,7 +359,7 @@ CREATE TABLE IF NOT EXISTS `investment_movements` (
   PRIMARY KEY (`id`),
   KEY `idx_investment_movements` (`investment_id`,`movement_date`),
   CONSTRAINT `fk_investment_movements_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -338,7 +378,7 @@ CREATE TABLE IF NOT EXISTS `investment_returns` (
   UNIQUE KEY `uq_investment_return_period` (`investment_id`,`reference_month`,`reference_year`),
   KEY `idx_investment_returns_period` (`reference_year`,`reference_month`),
   CONSTRAINT `fk_investment_returns_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -370,6 +410,12 @@ CREATE TABLE IF NOT EXISTS `investments` (
   `investment_type_id` int(10) unsigned DEFAULT NULL,
   `name` varchar(150) NOT NULL,
   `amount_invested` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `currency` varchar(8) NOT NULL DEFAULT 'BRL',
+  `original_amount` decimal(15,2) DEFAULT NULL,
+  `quote_rate` decimal(15,6) DEFAULT NULL,
+  `asset_symbol` varchar(30) DEFAULT NULL,
+  `quantity` decimal(18,8) DEFAULT NULL,
+  `quote_updated_at` datetime DEFAULT NULL,
   `application_date` date NOT NULL,
   `interest_rate` decimal(12,6) DEFAULT NULL,
   `rate_type` varchar(40) DEFAULT NULL,
@@ -388,7 +434,7 @@ CREATE TABLE IF NOT EXISTS `investments` (
   KEY `idx_investments_type` (`user_id`,`investment_type_id`),
   CONSTRAINT `fk_investments_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`),
   CONSTRAINT `fk_investments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -450,7 +496,7 @@ CREATE TABLE IF NOT EXISTS `recurring_transactions` (
   CONSTRAINT `fk_recurring_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -531,7 +577,7 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   CONSTRAINT `fk_transactions_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_recurrence` FOREIGN KEY (`recurrence_id`) REFERENCES `recurring_transactions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=494 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=587 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -595,7 +641,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   KEY `idx_users_provider` (`auth_provider`),
   KEY `idx_users_created` (`created_at`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -2092,6 +2138,149 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
           AND COLUMN_NAME = 'onboarding_dismissed_at') AS `coluna_0011`;
+
+-- ============================================================
+-- 0012_investment_currency_brokers.sql — incluída integralmente (idempotente)
+-- ============================================================
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'currency');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `currency` VARCHAR(8) NOT NULL DEFAULT ''BRL'' AFTER `account_type`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'broker');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `broker` VARCHAR(80) NULL DEFAULT NULL AFTER `bank_code`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'is_foreign');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `is_foreign` TINYINT(1) NOT NULL DEFAULT 0 AFTER `broker`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'live_quote');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `live_quote` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_foreign`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'asset_symbol');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `asset_symbol` VARCHAR(30) NULL DEFAULT NULL AFTER `live_quote`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'quote_rate');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `quote_rate` DECIMAL(15,6) NULL DEFAULT NULL AFTER `asset_symbol`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'quote_updated_at');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `quote_updated_at` DATETIME NULL DEFAULT NULL AFTER `quote_rate`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts' AND COLUMN_NAME = 'balance_original');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `accounts` ADD COLUMN `balance_original` DECIMAL(15,2) NULL DEFAULT NULL AFTER `quote_updated_at`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'currency');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `currency` VARCHAR(8) NOT NULL DEFAULT ''BRL'' AFTER `amount_invested`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'original_amount');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `original_amount` DECIMAL(15,2) NULL DEFAULT NULL AFTER `currency`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'quote_rate');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `quote_rate` DECIMAL(15,6) NULL DEFAULT NULL AFTER `original_amount`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'asset_symbol');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `asset_symbol` VARCHAR(30) NULL DEFAULT NULL AFTER `quote_rate`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'quantity');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `quantity` DECIMAL(18,8) NULL DEFAULT NULL AFTER `asset_symbol`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments' AND COLUMN_NAME = 'quote_updated_at');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `investments` ADD COLUMN `quote_updated_at` DATETIME NULL DEFAULT NULL AFTER `quantity`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+CREATE TABLE IF NOT EXISTS `exchange_rates` (
+    `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `base`       VARCHAR(10) NOT NULL,
+    `quote`      VARCHAR(10) NOT NULL DEFAULT 'BRL',
+    `rate`       DECIMAL(18,8) NOT NULL,
+    `source`     VARCHAR(40) NULL,
+    `fetched_at` DATETIME NOT NULL,
+    `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_exchange_rate` (`base`, `quote`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+CREATE TABLE IF NOT EXISTS `investment_catalog` (
+    `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `symbol`     VARCHAR(40) NOT NULL,
+    `name`       VARCHAR(160) NOT NULL,
+    `market`     VARCHAR(30) NOT NULL DEFAULT 'b3',
+    `kind`       VARCHAR(30) NULL,
+    `currency`   VARCHAR(8) NOT NULL DEFAULT 'BRL',
+    `source`     VARCHAR(30) NULL,
+    `updated_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_catalog_symbol` (`symbol`, `market`),
+    KEY `idx_catalog_market` (`market`),
+    KEY `idx_catalog_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+INSERT INTO `investment_catalog` (`symbol`, `name`, `market`, `kind`, `currency`, `source`) VALUES
+    ('TESOURO-SELIC', 'Tesouro Selic', 'tesouro', 'titulo', 'BRL', 'seed'),
+    ('TESOURO-IPCA', 'Tesouro IPCA+', 'tesouro', 'titulo', 'BRL', 'seed'),
+    ('TESOURO-PRE', 'Tesouro Prefixado', 'tesouro', 'titulo', 'BRL', 'seed'),
+    ('CDB', 'CDB (Certificado de Depósito Bancário)', 'renda_fixa', 'cdb', 'BRL', 'seed'),
+    ('LCI', 'LCI (Letra de Crédito Imobiliário)', 'renda_fixa', 'lci', 'BRL', 'seed'),
+    ('LCA', 'LCA (Letra de Crédito do Agronegócio)', 'renda_fixa', 'lca', 'BRL', 'seed'),
+    ('CRI', 'CRI (Certificado de Recebíveis Imobiliários)', 'renda_fixa', 'cri', 'BRL', 'seed'),
+    ('CRA', 'CRA (Certificado de Recebíveis do Agronegócio)', 'renda_fixa', 'cra', 'BRL', 'seed'),
+    ('DEBENTURE', 'Debênture', 'renda_fixa', 'debenture', 'BRL', 'seed'),
+    ('FUNDO', 'Fundo de investimento', 'fundo', 'fundo', 'BRL', 'seed'),
+    ('PREVIDENCIA', 'Previdência privada', 'fundo', 'previdencia', 'BRL', 'seed'),
+    ('POUPANCA', 'Poupança', 'renda_fixa', 'poupanca', 'BRL', 'seed'),
+    ('USD', 'Dólar americano', 'moeda', 'moeda', 'USD', 'seed'),
+    ('EUR', 'Euro', 'moeda', 'moeda', 'EUR', 'seed'),
+    ('BTC', 'Bitcoin', 'crypto', 'cripto', 'CRYPTO', 'seed'),
+    ('ETH', 'Ethereum', 'crypto', 'cripto', 'CRYPTO', 'seed'),
+    ('SOL', 'Solana', 'crypto', 'cripto', 'CRYPTO', 'seed'),
+    ('USDT', 'Tether (dólar digital)', 'crypto', 'stablecoin', 'CRYPTO', 'seed')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+SELECT (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'accounts'
+          AND COLUMN_NAME IN ('currency','broker','is_foreign','live_quote','asset_symbol','quote_rate','quote_updated_at','balance_original')) AS `colunas_accounts`,
+       (SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'investments'
+          AND COLUMN_NAME IN ('currency','original_amount','quote_rate','asset_symbol','quantity','quote_updated_at')) AS `colunas_investments`,
+       (SELECT COUNT(*) FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('exchange_rates','investment_catalog')) AS `tabelas_0012`,
+       (SELECT COUNT(*) FROM `investment_catalog`) AS `catalogo`;
 
 -- ============================================================
 -- 3. CATEGORIAS PADRAO (globais, sem duplicar)

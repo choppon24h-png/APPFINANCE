@@ -219,6 +219,36 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — moeda, corretoras e cotação (0012)
+
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0012_moedas_corretoras.sql` no phpMyAdmin, ou simplesmente
+   abra `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0012 pelo
+   `Schema::boot()`. A conferência final deve mostrar `colunas_0012 = 14` e
+   `tabelas_0012 = 2`.
+2. **Arquivos novos** (além dos alterados):
+   - `app/Support/HttpClient.php`
+   - `app/Models/Currency.php`, `app/Models/Broker.php`
+   - `app/Services/QuoteService.php`, `app/Services/MarketCatalogService.php`
+   - `app/Controllers/QuoteController.php`
+   - `public/assets/css/currency.css`
+3. **Arquivos alterados principais**: `routes/web.php`, `app/Core/Schema.php`,
+   `public/_atualizar.php`, `app/Models/Account.php`, `app/Models/Investment.php`,
+   `app/Services/InvestmentService.php`, `app/Controllers/AccountController.php`,
+   `app/Controllers/InvestmentController.php`, `app/Views/accounts/form.php`,
+   `app/Views/accounts/index.php`, `app/Views/investments/form.php`,
+   `app/Views/investments/index.php`, `app/Views/investments/return.php`,
+   `app/Views/layout/app_header.php`, `app/Views/layout/auth_header.php`,
+   `app/Views/layout/site_header.php`, `public/assets/js/app.js`.
+4. **Extensões necessárias**: `curl` (recomendado) e `openssl` para as APIs de cotação.
+   Sem `curl` o `HttpClient` cai para `file_get_contents` e, se a hospedagem bloquear
+   saída HTTP, a tela continua funcionando com a última cotação gravada.
+5. **Conferência rápida depois do deploy**: abrir `/contas` e ver a barra "Atualizar
+   cotação" com a data da coleta; criar uma conta de investimento em dólar com corretora
+   Nomad e conferir o selo "Exterior"; abrir `/investimentos` e ver a coluna "Valor de
+   hoje". O endpoint `GET /api/cotacoes` deve responder JSON com dólar, euro e cripto.
+6. **Não use** `somase_instalacao_completa.sql` para atualizar banco com dados.
+
 ## Rodada 27/11/2026 — documentos, imóveis e lote
 
 1. **Banco primeiro**: importe `database/migrations/0006_documents_properties.sql` no phpMyAdmin (banco `inlaud99_appfinance`). Pode rodar duas vezes: a segunda não faz nada.

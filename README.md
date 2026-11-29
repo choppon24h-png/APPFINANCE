@@ -288,6 +288,54 @@ php tests/DocumentsTest.php      # 62 verificações, sem banco
 bash tools/validar_tudo.sh       # PHP, JS, paridade SQL e smoke test
 ```
 
+## Moeda do investimento, corretoras e cotação (29/11/2026 — rodada 5)
+
+A conta de investimento passou a entender que nem todo dinheiro está em real. Quatro
+frentes foram entregues juntas, porque uma depende da outra:
+
+1. **Moeda por conta** (`BRL`, `USD`, `EUR` ou `CRYPTO`). O saldo é digitado na moeda
+   da conta, convertido para real pela cotação do momento e guardado nos dois valores
+   (`balance_original` e `current_balance`). Cripto exige o código do ativo (BTC, ETH,
+   SOL…), porque a cotação é por ativo.
+2. **Cotação em tempo real** com check "Acompanhar cotação em tempo real". A coleta usa
+   a AwesomeAPI (dólar, euro e criptos), com plano B em `open.er-api.com` (moedas) e
+   CoinGecko (cripto). Cada coleta vale 15 minutos (`QuoteService::TTL`) e é renovada ao
+   abrir Contas ou Investimentos, pelo botão **Atualizar cotação** ou pela API
+   `GET /api/cotacoes`.
+3. **Corretoras e exterior**: lista de corretoras nacionais (XP, Rico, Clear…),
+   internacionais (Nomad, Avenue, Interactive Brokers…) e exchanges (Binance, Coinbase…).
+   Corretora internacional marca o check **Investimento no exterior** automaticamente e
+   a lista de contas mostra os selos de moeda, corretora, exterior e cotação ao vivo.
+4. **Catálogo de ativos** alimentado por APIs públicas sem chave: B3 pela `brapi.dev`
+   (ações, FIIs, ETFs), cripto pela CoinGecko e renda fixa por semente local. O
+   formulário tem autocomplete (`GET /api/investimentos?q=`) e o botão **Atualizar
+   catálogo** (`POST /investimentos/catalogo/sincronizar`).
+
+Ainda nesta rodada, **todos os campos de valor** passaram a usar máscara de centavos:
+ao digitar, o número entra pela direita e a vírgula aparece sozinha (`150000` vira
+`1.500,00`). Vale para saldo inicial, limite do cartão, lançamentos, transferências,
+aplicação, resgate e rendimento.
+
+### Migration e ordem de deploy (0012)
+
+- Migration: **`database/migrations/0012_investment_currency_brokers.sql`** — 8 colunas
+  em `accounts`, 6 em `investments`, tabelas `exchange_rates` e `investment_catalog`
+  (com 18 ativos semente).
+- SQL avulso: **`database/sql/atualizar_0012_moedas_corretoras.sql`** (idempotente,
+  termina com `colunas_0012` = 14).
+- Versão PostgreSQL regenerada: `database/postgresql/0012_investment_currency_brokers.pg.sql`.
+- O `Schema::boot()` aplica a 0012 sozinho no primeiro acesso; o `/_atualizar.php?sql=1`
+  também executa. Rodar o SQL antes dos arquivos não quebra nada.
+
+### Testes da rodada
+
+```bash
+php tests/FeaturesTest.php      # 237 verificações (moeda, cotação, catálogo, máscara, 0012)
+php tests/SmokeTest.php         # conta em dólar + aplicação convertida (usa cotação gravada)
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+
 ## Primeiros passos, manual e data digitável (28/11/2026 — rodada 4)
 
 Três pedidos que andam juntos: acolher quem está começando, explicar o sistema dentro

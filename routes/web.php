@@ -57,6 +57,9 @@ Router::group([
     Router::post('/boas-vindas/dispensar', 'DashboardController@dismissOnboarding');
     Router::post('/boas-vindas/reabrir', 'DashboardController@reopenOnboarding');
     Router::get('/manual', 'ManualController@index');
+    // Cotação e catálogo de ativos (contas de investimento)
+    Router::post('/cotacoes/atualizar', 'QuoteController@refresh');
+    Router::post('/investimentos/catalogo/sincronizar', 'QuoteController@sync');
 
     Router::get('/lancamentos', 'TransactionController@index');
     Router::get('/lancamentos/novo', 'TransactionController@create');
@@ -128,6 +131,10 @@ Router::group([
         Router::get('/bancos', 'BankController@search');
         // Consulta de CEP com fallback (ViaCEP -> BrasilAPI -> OpenCEP)
         Router::get('/cep', 'CepController@lookup');
+        // Cotação do dólar, euro e criptos (AwesomeAPI -> open.er-api -> CoinGecko)
+        Router::get('/cotacoes', 'QuoteController@rates');
+        // Busca de ativos para o cadastro de investimento (B3, cripto e renda fixa)
+        Router::get('/investimentos', 'QuoteController@search');
     });
 
     // Rota antiga de usuarios: agora aponta para o painel administrativo
