@@ -403,6 +403,94 @@ $segundos = (int) $idade->invoke(new \App\Services\QuoteService(), 'USD');
 check(abs($segundos - 600) < 30, 'idade da cotação é medida no fuso do banco (~600s para 10 minutos)');
 $pdo->exec("UPDATE exchange_rates SET fetched_at = NOW() WHERE base = 'USD'");
 
+/* ---------- rodada 9: patrimonio, custos vinculados e parcelas ---------- */
+$patrimonioModel = new \App\Models\Patrimony();
+$dadosBem = [
+    'name' => $label . ' Lote', 'kind' => 'imovel', 'asset_type' => 'Terreno / Lote',
+    'purchase_value' => 10000.00, 'purchase_date' => date('Y-m-d'), 'payment_mode' => 'cash',
+    'installments' => 1, 'first_due_date' => null, 'account_id' => null, 'category_id' => null,
+    'address' => 'Rua do Teste, 100', 'registration_number' => 'MAT-123', 'deed' => 'LIVRO 1',
+    'expected_return_mode' => 'percent', 'expected_return_period' => 'monthly', 'expected_return_value' => 1.00,
+    'alert_mode' => 'percent', 'alert_value' => 10.00, 'status' => 'active', 'notes' => 'SMOKE',
+];
+$loteId = $patrimonioModel->create($userId, $dadosBem);
+$lote = $patrimonioModel->findForUser($loteId, $userId);
+check(abs((float) $lote->investido - 10000.00) < 0.01, 'patrimonio nasce com o valor do bem');
+check(abs((float) $lote->retorno_pct_ano - 12.00) < 0.01, 'rendimento mensal de 1% vira 12% ao ano');
+check((bool) $lote->alerta === false, 'teto ainda nao atingido no cadastro');
+
+$finance->createTransaction($userId, [
+    'type' => 'expense', 'description' => $label . ' Muro do lote', 'amount' => '4000.00',
+    'account_id' => $accountIds[0], 'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'),
+    'status' => 'paid', 'frequency' => 'none', 'patrimony_id' => $loteId,
+]);
+$lote = $patrimonioModel->findForUser($loteId, $userId);
+check(abs((float) $lote->investido - 14000.00) < 0.01, 'custo vinculado soma: 10 mil do lote + 4 mil do muro = 14 mil');
+$papel = $pdo->query("SELECT patrimony_role FROM transactions WHERE patrimony_id = {$loteId} AND user_id = {$userId}")->fetchColumn();
+check($papel === 'custo', 'despesa vinculada entra como custo do bem');
+check($lote->alerta === true, 'teto de 10% sobre 10 mil e ultrapassado por 14 mil');
+check(abs((float) $lote->teto - 11000.00) < 0.01, 'teto percentual calculado sobre o valor de compra');
+
+$finance->createTransaction($userId, [
+    'type' => 'income', 'description' => $label . ' Aluguel do lote', 'amount' => '500.00',
+    'account_id' => $accountIds[0], 'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'),
+    'status' => 'received', 'frequency' => 'none', 'patrimony_id' => $loteId,
+]);
+$lote = $patrimonioModel->findForUser($loteId, $userId);
+check(abs((float) $lote->investido - 13500.00) < 0.01, 'receita do bem abate do investido');
+$papelReceita = $pdo->query("SELECT patrimony_role FROM transactions WHERE patrimony_id = {$loteId} AND user_id = {$userId} AND type = 'income'")->fetchColumn();
+check($papelReceita === 'receita', 'entrada vinculada entra como receita do bem');
+$comAlerta = array_map(static fn($b) => (int) $b->id, $patrimonioModel->comAlerta($userId));
+check(in_array($loteId, $comAlerta, true), 'bem com teto atingido aparece na lista de alertas');
+check((int) $patrimonioModel->totals($userId)->quantidade >= 1, 'totais somam os bens do usuario');
+
+// Compra a prazo: o controller gera as parcelas pendentes em Lancamentos.
+$prazoId = $patrimonioModel->create($userId, array_merge($dadosBem, [
+    'name' => $label . ' Carro', 'kind' => 'veiculo', 'asset_type' => 'Carro',
+    'purchase_value' => 1200.00, 'payment_mode' => 'installments', 'installments' => 4,
+    'first_due_date' => date('Y-m-d', strtotime('+1 month')), 'account_id' => $accountIds[0],
+    'address' => null, 'registration_number' => null, 'deed' => null,
+]));
+$prazo = $patrimonioModel->findForUser($prazoId, $userId);
+$controlador = (new ReflectionClass(\App\Controllers\PatrimonyController::class))->newInstanceWithoutConstructor();
+$gerar = new ReflectionMethod(\App\Controllers\PatrimonyController::class, 'gerarParcelas');
+$gerar->setAccessible(true);
+$criadas = (int) $gerar->invoke($controlador, $userId, $prazo);
+check($criadas === 4, 'compra a prazo gera uma parcela por mes', 4, $criadas);
+$parcelas = $pdo->query("SELECT COUNT(*) AS total, SUM(amount) AS soma,
+        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pendentes,
+        SUM(CASE WHEN patrimony_role = 'aquisicao' THEN 1 ELSE 0 END) AS papel
+    FROM transactions WHERE patrimony_id = {$prazoId} AND user_id = {$userId}")->fetch(PDO::FETCH_OBJ);
+check((int) $parcelas->total === 4, 'as 4 parcelas ficaram em Lancamentos', 4, (int) $parcelas->total);
+check((int) $parcelas->pendentes === 4, 'parcelas nascem pendentes para dar baixa depois');
+check((int) $parcelas->papel === 4, 'parcelas entram com papel de aquisicao');
+check(abs((float) $parcelas->soma - 1200.00) < 0.01, 'soma das parcelas fecha o valor do bem', 1200.0, (float) $parcelas->soma);
+$prazo = $patrimonioModel->findForUser($prazoId, $userId);
+check(abs((float) $prazo->investido - 1200.00) < 0.01, 'parcela da compra nao soma de novo no investido', 1200.0, (float) $prazo->investido);
+check((int) $prazo->parcelas_total === 4, 'bem mostra o total de parcelas', 4, (int) $prazo->parcelas_total);
+
+// Vencimento no dia 31: fevereiro recebe o último dia do mes, sem escorregar
+// para marco (o parcelamento precisa fechar os 3 meses).
+$viradaId = $patrimonioModel->create($userId, array_merge($dadosBem, [
+    'name' => $label . ' Terreno 31', 'purchase_value' => 300.00, 'payment_mode' => 'installments',
+    'installments' => 3, 'first_due_date' => '2027-01-31', 'account_id' => $accountIds[0],
+    'address' => null, 'registration_number' => null, 'deed' => null,
+]));
+$virada = $patrimonioModel->findForUser($viradaId, $userId);
+$gerar->invoke($controlador, $userId, $virada);
+$datas = $pdo->query("SELECT due_date FROM transactions WHERE patrimony_id = {$viradaId} ORDER BY due_date")->fetchAll(PDO::FETCH_COLUMN);
+check($datas === ['2027-01-31', '2027-02-28', '2027-03-31'], 'parcela do dia 31 cai no ultimo dia do mes', '31/01, 28/02, 31/03', implode(', ', $datas));
+$patrimonioModel->delete($viradaId, $userId);
+
+$vinculos = $patrimonioModel->vinculos($loteId, $userId);
+check(count($vinculos) === 2, 'detalhe do bem lista os lancamentos vinculados', 2, count($vinculos));
+
+$patrimonioModel->delete($prazoId, $userId);
+check($patrimonioModel->findForUser($prazoId, $userId) === null, 'excluir o bem remove o cadastro');
+$orfas = (int) $pdo->query("SELECT COUNT(*) FROM transactions WHERE patrimony_id = {$prazoId}")->fetchColumn();
+check($orfas === 0, 'excluir o bem desamarra os lancamentos (sem vinculo orfao)', 0, $orfas);
+$patrimonioModel->delete($loteId, $userId);
+
 echo "SMOKE TEST PASSOU\n";
 
 } finally {

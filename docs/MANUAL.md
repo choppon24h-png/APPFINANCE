@@ -253,18 +253,60 @@ contratada e período.
 - **Código do ativo e quantidade** são opcionais em renda fixa e obrigatórios para
   acompanhar cripto com precisão.
 
-## 8. Relatórios
+## 8. Patrimônio
+
+`/patrimonio` fica no menu **Investimentos**, abaixo de *Tipos de investimento*, e
+acompanha os bens que não são aplicação financeira: casa, apartamento, terreno, lote,
+carro, moto, máquina, joias e o que você cadastrar.
+
+**Cadastrar um bem.** Informe o nome (ex.: *LOTE NO JARDIM DAS ACÁCIAS*), o tipo e o
+**valor do bem**. A forma de pagamento é **à vista** (o valor já está registrado) ou
+**a prazo**: aí você informa o número de parcelas, o primeiro vencimento e a conta que
+vai pagar — o sistema cria as parcelas em **Lançamentos**, todas **pendentes**, com a
+descrição `NOME - PARCELA 1/12`. Elas aparecem na lista para você dar baixa mês a mês.
+Para imóvel, há campos opcionais de **endereço**, **matrícula/registro** e **escritura**.
+
+**Rendimento esperado.** Diga quanto espera ganhar com o bem, escolhendo **semanal**,
+**mensal** ou **anual**, em **percentual** ou em **valor**. O sistema converte para ano
+(semanal × 52, mensal × 12) e projeta a valorização em juros simples.
+
+**Vincular lançamentos.** Em **Lançamentos**, o campo **Patrimônio (opcional)** amarra a
+despesa ou a receita ao bem. O papel vem do tipo do lançamento:
+
+| Lançamento | Papel no patrimônio | Efeito no total investido |
+| --- | --- | --- |
+| Despesa (muro, escritura, reforma) | Custo extra | **soma** |
+| Receita (aluguel, venda parcial) | Receita do bem | **abate** |
+| Parcela da compra a prazo | Parcela da compra | **não soma** (o valor de compra já está no bem) |
+
+Assim, um lote comprado por R$ 10.000 com R$ 4.000 de muro aparece como
+**R$ 14.000 investidos** — o número que serve de base para uma futura venda.
+
+**Teto de investimento.** No cadastro você define quando quer ser avisado: um percentual
+sobre o valor do bem (ex.: avisar quando o investido passar **10%**) ou um valor fixo.
+Ao atingir, o cartão do bem fica destacado, aparece um aviso no topo da tela e o sino
+de notificações recebe *Teto do patrimônio atingido* (uma vez por dia por bem).
+
+**Relatório.** `/patrimonio/relatorio` mostra, bem por bem: valor de compra, custos,
+receitas, total investido, retorno esperado (% ao ano), valorização anual, projeção de
+12 meses, **média sugerida de venda** e situação — com totais e um resumo por grupo
+(imóveis, veículos, outros). O botão **Imprimir** gera a versão em papel ou PDF.
+
+**No painel.** O dashboard ganhou o bloco **Patrimônio — resultado dos bens** com total
+investido, gastos, receitas e projeção de 12 meses, para acompanhamento rápido.
+
+## 9. Relatórios
 
 `/relatorios` monta o resumo por período com filtros de conta, categoria e centro de
 custo, e permite exportar em **CSV** para abrir no Excel.
 
-## 9. Transferências
+## 10. Transferências
 
 `/transferencias/nova` move dinheiro entre contas do próprio usuário (ex.: conta
 corrente → poupança). Gera dois lançamentos internos ligados pelo mesmo identificador
 e **não** conta como receita nem despesa.
 
-## 10. Painel do usuário, notificações e 2FA
+## 11. Painel do usuário, notificações e 2FA
 
 No canto direito do topo ficam duas peças novas: o **sino de notificações** e o
 **chip do usuário** (a inicial em círculo com o seu nome). O bloco de usuário que
@@ -325,13 +367,13 @@ informe sua senha atual — assim ninguém desliga a proteção sabendo só a se
 sessão aberta. O menu do usuário mostra o selo **ativo** ao lado de "Verificação em
 duas etapas" quando ela está ligada.
 
-## 11. Suporte, manual e privacidade
+## 12. Suporte, manual e privacidade
 
 - **Manual**: esta página, sempre atualizada junto com o sistema.
 - **Suporte técnico**: abre o canal de atendimento (`/_suporte.php`).
 - Seus dados ficam isolados por usuário; ninguém vê lançamentos de outra conta.
 
-## 12. Perguntas frequentes
+## 13. Perguntas frequentes
 
 **Por que meu lançamento não mudou o saldo?** Porque está **Pendente**. Dê baixa
 (botão ✓) ou pague pela fatura, no caso de cartão.
@@ -354,8 +396,16 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 **Perdi o celular do 2FA.** Peça ao administrador para desativar o segundo fator em
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
-## 13. Histórico de versões
-
+## 14. Histórico de versões
+- **0015** — Menu **Patrimônio** (Investimentos, abaixo de Tipos de investimento):
+  cadastro de bens (imóvel, veículo, outro) com valor de compra, dados do imóvel
+  (endereço, matrícula, escritura), compra à vista ou a prazo com geração automática das
+  parcelas em Lançamentos, rendimento esperado (semanal, mensal ou anual; percentual ou
+  valor), aviso de teto de investimento, vínculo de cada lançamento ao bem
+  (`transactions.patrimony_id` + `patrimony_role`), total investido calculado em tempo
+  real (bem + custos − receitas), projeção de 12 meses, média sugerida de venda,
+  relatório de patrimônio e bloco de resultado no painel. Notificação diária quando o
+  teto de um bem é atingido.
 - **0014** — Barra de cotações no topo: dólar, euro e USDT em reais, com seta de alta,
   baixa ou estável, percentual de variação do dia e atualização automática a cada 5
   minutos (endpoint `/api/ticker`). A variação é calculada contra a abertura do dia,
@@ -391,7 +441,7 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 - **0005** — Catálogo de bancos brasileiros (COMPE).
 - **0004** — Cadastro, login social e painel administrativo.
 
-## 14. Como manter este manual
+## 15. Como manter este manual
 
 Quem altera o sistema (pessoa ou agente) segue esta ordem:
 

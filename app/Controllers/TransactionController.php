@@ -30,7 +30,7 @@ class TransactionController extends Controller
         foreach (['search','type','status','date_from','date_to','center_kind'] as $key) {
             if (!empty($_GET[$key])) $filters[$key] = trim((string) $_GET[$key]);
         }
-        foreach (['account_id','category_id','cost_center_id'] as $key) {
+        foreach (['account_id','category_id','cost_center_id','patrimony_id'] as $key) {
             if (!empty($_GET[$key]) && ctype_digit((string) $_GET[$key])) $filters[$key] = (int) $_GET[$key];
         }
         if ($semFiltro) {
@@ -54,6 +54,7 @@ class TransactionController extends Controller
             'mesReferencia' => date('m/Y'),
             'padraoDebitos' => $semFiltro,
             'paymentMethods' => (new PaymentMethod())->options($this->userId()),
+            'patrimonyAssets' => (new \App\Models\Patrimony())->options($this->userId()),
         ]);
     }
 
@@ -189,6 +190,7 @@ class TransactionController extends Controller
             'categories' => (new Category())->forUser($this->userId(), null, true),
             'costCenters' => (new CostCenter())->forUser($this->userId(), true),
             'paymentMethods' => (new PaymentMethod())->options($this->userId(), $transaction->payment_method ?? null),
+            'patrimonyAssets' => (new \App\Models\Patrimony())->options($this->userId()),
         ];
     }
 

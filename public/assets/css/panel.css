@@ -516,3 +516,203 @@
     .fx-item { gap: 4px; }
     .fx-ticker { gap: 5px; }
 }
+
+/* ============================================================
+   PATRIMÔNIO (rodada 9)
+   Bens com valor de compra, custos e receitas vinculados.
+   ============================================================ */
+.form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 6px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.form-card > .form-section-title:first-of-type { margin-top: 2px; }
+.form-section-title em {
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .02em;
+    opacity: .7;
+    text-transform: lowercase;
+}
+.form-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line, rgba(255, 255, 255, .08));
+}
+
+.patrimony-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin: 0 0 16px;
+}
+.patrimony-group-card {
+    padding: 12px 14px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .08));
+    border-radius: 12px;
+    background: var(--surface-2, rgba(255, 255, 255, .03));
+}
+.patrimony-group-card strong { display: block; margin: 3px 0 2px; font-size: 17px; }
+.patrimony-group-card small { color: var(--muted); font-size: 10.5px; }
+
+.patrimony-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 14px;
+}
+.patrimony-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .08));
+    border-radius: 14px;
+    background: var(--surface-1, rgba(255, 255, 255, .02));
+}
+.patrimony-card.is-alert { border-color: var(--warning-line, rgba(255, 196, 90, .5)); box-shadow: inset 3px 0 0 var(--warning, #ffc45a); }
+.patrimony-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.patrimony-card h3 { margin: 3px 0 0; font-size: 15px; line-height: 1.25; }
+.patrimony-card h3 a { color: inherit; text-decoration: none; }
+.patrimony-card h3 a:hover { text-decoration: underline; }
+.patrimony-kind { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+
+.patrimony-status {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .12));
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.patrimony-status.is-active { color: #a8f0b2; background: var(--positive-soft); border-color: var(--positive-line); }
+.patrimony-status.is-sold { color: #b9d4ff; background: rgba(90, 150, 255, .14); border-color: rgba(90, 150, 255, .35); }
+.patrimony-status.is-inactive { color: var(--muted); background: rgba(255, 255, 255, .04); }
+
+.patrimony-values { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.patrimony-values div { padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.patrimony-values span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.patrimony-values strong { display: block; margin-top: 2px; font-size: 15px; }
+
+.patrimony-breakdown { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 11px; }
+.patrimony-breakdown b { font-weight: 700; }
+
+.patrimony-return, .patrimony-projection {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .03);
+}
+.patrimony-return > span, .patrimony-projection > span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.patrimony-return strong, .patrimony-projection strong { font-size: 13px; }
+.patrimony-return small, .patrimony-projection small { color: var(--muted); font-size: 10.5px; }
+
+.patrimony-ceiling { display: flex; flex-direction: column; gap: 5px; }
+.patrimony-ceiling-head { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: 10.5px; }
+.patrimony-ceiling-head b { color: var(--text, #fff); font-size: 11px; }
+.patrimony-bar { height: 7px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.patrimony-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2ecc91, #57d6a7); }
+.patrimony-ceiling.is-hit .patrimony-bar span { background: linear-gradient(90deg, #ffc45a, #ff9f45); }
+.patrimony-ceiling small { color: var(--warning, #ffc45a); font-size: 10.5px; font-weight: 600; }
+
+.patrimony-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line, rgba(255, 255, 255, .06)); }
+.patrimony-actions form { margin: 0; }
+
+.patrimony-alert {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 16px;
+    padding: 11px 14px;
+    border: 1px solid var(--warning-line, rgba(255, 196, 90, .45));
+    border-radius: 12px;
+    background: var(--warning-soft, rgba(255, 196, 90, .12));
+    color: #ffdca0;
+    font-size: 12px;
+}
+.patrimony-alert strong { color: #ffe6b8; }
+
+.metric-card.metric-alert { border-color: var(--warning-line, rgba(255, 196, 90, .45)); background: var(--warning-soft, rgba(255, 196, 90, .1)); }
+
+.patrimony-detail-grid { display: grid; align-items: start; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 980px) { .patrimony-detail-grid { grid-template-columns: 1fr; } }
+
+.patrimony-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 0; }
+.patrimony-dl dt { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.patrimony-dl dd { margin: 2px 0 0; font-size: 12.5px; }
+.patrimony-notes { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, .07)); color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+
+.patrimony-role {
+    display: inline-block;
+    padding: 2px 7px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .12));
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.patrimony-role.is-aquisicao { color: #b9d4ff; background: rgba(90, 150, 255, .12); border-color: rgba(90, 150, 255, .3); }
+.patrimony-role.is-custo { color: #ffb3b3; background: var(--negative-soft, rgba(255, 90, 90, .12)); border-color: var(--negative-line, rgba(255, 90, 90, .3)); }
+.patrimony-role.is-receita { color: #a8f0b2; background: var(--positive-soft, rgba(46, 204, 145, .14)); border-color: var(--positive-line, rgba(46, 204, 145, .3)); }
+
+.patrimony-since { display: block; color: var(--muted); font-size: 9.5px; }
+.patrimony-alert-tag { display: block; margin-top: 2px; color: var(--warning, #ffc45a); font-size: 9.5px; font-weight: 700; }
+.patrimony-delete { margin: 18px 0 0; }
+
+.patrimony-method ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 11.5px; line-height: 1.75; }
+.patrimony-method strong { color: var(--text, #fff); }
+
+.compact-table td, .compact-table th { padding-top: 6px; padding-bottom: 6px; }
+.patrimony-projection-table { min-width: 0; }
+.patrimony-projection-table td, .patrimony-projection-table th { padding: 7px 10px; }
+.patrimony-report-table { min-width: 1010px; font-size: 11.5px; }
+.patrimony-report-table th, .patrimony-report-table td { white-space: nowrap; padding: 9px 7px; }
+.patrimony-report-table td:first-child, .patrimony-report-table th:first-child { white-space: normal; min-width: 170px; }
+.patrimony-report-table tfoot th { border-top: 1px solid var(--line); background: rgba(18, 37, 74, .45); }
+
+/* Selo do patrimônio na lista de lançamentos e no formulário. */
+.transaction-patrimony {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 3px;
+    padding: 2px 7px;
+    border: 1px solid rgba(90, 150, 255, .3);
+    border-radius: 999px;
+    background: rgba(90, 150, 255, .12);
+    color: #b9d4ff;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.transaction-patrimony:hover { background: rgba(90, 150, 255, .2); }
+.transaction-patrimony em { font-style: normal; opacity: .75; }
+
+@media (max-width: 760px) {
+    .patrimony-grid { grid-template-columns: 1fr; }
+    .patrimony-values { grid-template-columns: 1fr; }
+    /* No celular os botões do topo viram uma linha própria: antes eles
+       espremiam o título e o texto de apoio do patrimônio. */
+    .hero-row.patrimony-hero { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .hero-row.patrimony-hero > .hero-actions { flex: 1 1 auto; width: 100%; }
+    .hero-row.patrimony-hero > .hero-actions .button { flex: 1 1 auto; justify-content: center; }
+    .patrimony-card > header { flex-wrap: wrap; }
+}
+@media print {
+    .hero-actions, .patrimony-actions, .patrimony-delete, .sidebar, .topbar { display: none !important; }
+    .panel, .metric-card, .patrimony-card { break-inside: avoid; box-shadow: none; }
+}

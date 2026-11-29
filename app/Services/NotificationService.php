@@ -17,6 +17,8 @@ use Throwable;
  *  - alerta de cotação: dispara quando o dólar passa do teto ou cai abaixo do piso;
  *  - investimentos: avisa alta ou baixa acima do percentual escolhido;
  *  - saldo baixo: avisa quando a conta fica abaixo do mínimo definido.
+ *  - teto de patrimônio: avisa quando o total investido em um bem passa do
+ *    limite definido no cadastro do patrimônio (percentual ou valor fixo).
  */
 class NotificationService
 {
@@ -105,6 +107,7 @@ class NotificationService
             $criadas += $this->resumoDiarioDoDolar($userId, $prefs);
             $criadas += $this->alertasDeInvestimento($userId, $prefs);
             $criadas += $this->alertasDeSaldo($userId, $prefs);
+            $criadas += $this->alertasDePatrimonio($userId);
         } catch (Throwable $e) {
             // Nunca derruba a tela por causa de uma notificação.
             if (class_exists(\App\Core\Logger::class)) {
@@ -435,6 +438,37 @@ class NotificationService
                     . ', abaixo do mínimo de R$ ' . number_format($minimo, 2, ',', '.') . ' que você definiu.',
                 'url'        => '/contas',
                 'dedupe_key' => 'saldo:' . $conta->id . ':' . $hoje,
+            ]) ? 1 : 0;
+        }
+        return $criadas;
+    }
+
+    /**
+     * Teto de investimento do patrimônio.
+     *
+     * O limite é definido no cadastro do bem: percentual sobre o valor de compra
+     * (ex.: avisar quando os gastos passarem 10%) ou valor fixo. O aviso sai uma
+     * vez por dia por bem, para não repetir a cada carregamento de tela.
+     */
+    private function alertasDePatrimonio(int $userId): int
+    {
+        $patrimonios = (new \App\Models\Patrimony())->comAlerta($userId);
+        if (!$patrimonios) {
+            return 0;
+        }
+        $hoje = date('Y-m-d');
+        $criadas = 0;
+        foreach ($patrimonios as $bem) {
+            $criadas += $this->notifications->criar($userId, [
+                'kind'       => 'patrimonio',
+                'level'      => 'warning',
+                'title'      => 'Teto do patrimônio atingido: ' . $bem->name,
+                'message'    => 'O total investido em ' . $bem->name . ' chegou a R$ '
+                    . number_format((float) $bem->investido, 2, ',', '.') . ', no limite de R$ '
+                    . number_format((float) $bem->teto, 2, ',', '.') . ' que você definiu. '
+                    . 'Revise os gastos vinculados ao bem antes de continuar investindo.',
+                'url'        => '/patrimonio/' . (int) $bem->id,
+                'dedupe_key' => 'patrimonio-teto:' . $bem->id . ':' . $hoje,
             ]) ? 1 : 0;
         }
         return $criadas;

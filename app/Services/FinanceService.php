@@ -63,6 +63,7 @@ class FinanceService
                 'payment_date' => $data['payment_date'], 'status' => $data['status'], 'payment_method' => $data['payment_method'],
                 'notes' => $data['notes'], 'recurrence_id' => $recurrenceId,
                 'recurrence_key' => $recurrenceId ? $recurrenceId . ':' . $data['transaction_date'] : null, 'transfer_id' => null,
+                'patrimony_id' => $data['patrimony_id'], 'patrimony_role' => $data['patrimony_role'],
                 'document_code' => $data['document_code'] ?: null, 'import_ref' => null, 'attachment_path' => null,
             ];
             $transactionId = $this->transactions->create($transactionData);
@@ -93,6 +94,7 @@ class FinanceService
                 'type' => $data['type'], 'description' => $data['description'], 'amount' => $data['amount'],
                 'transaction_date' => $data['transaction_date'], 'due_date' => $data['due_date'], 'payment_date' => $data['payment_date'],
                 'status' => $data['status'], 'payment_method' => $data['payment_method'], 'notes' => $data['notes'],
+                'patrimony_id' => $data['patrimony_id'], 'patrimony_role' => $data['patrimony_role'],
             ];
             // So grava document_code quando o campo veio no POST (evita apagar
             // o codigo lido do boleto em uma edicao que nao exibe o campo).
@@ -217,6 +219,20 @@ class FinanceService
         if ($observacao !== null) {
             $observacao = mb_strtoupper($observacao, 'UTF-8');
         }
+        // Vínculo com o patrimônio (0015): o papel diz se o lançamento é custo
+        // extra, receita do bem ou parcela da própria compra.
+        $patrimonioId = FinanceInput::intId($input['patrimony_id'] ?? null, 'Patrimônio');
+        $papelPatrimonio = FinanceInput::nullableEnum(
+            $input['patrimony_role'] ?? null,
+            'Papel no patrimônio',
+            ['aquisicao', 'custo', 'receita']
+        );
+        if ($patrimonioId === null) {
+            $papelPatrimonio = null;
+        } elseif ($papelPatrimonio === null) {
+            $papelPatrimonio = $type === 'income' ? 'receita' : 'custo';
+        }
+
         return [
             'type' => $type, 'status' => $status, 'description' => $descricao,
             'amount' => FinanceInput::amount($input['amount'] ?? null), 'account_id' => FinanceInput::intId($input['account_id'] ?? null, 'Conta', true),
@@ -226,6 +242,7 @@ class FinanceService
             'payment_method' => $this->paymentMethod($userId, $input['payment_method'] ?? null),
             'notes' => $observacao, 'frequency' => $frequency, 'end_date' => $endDate,
             'document_code' => FinanceInput::text($input['document_code'] ?? null, 'Código do documento', 64, false),
+            'patrimony_id' => $patrimonioId, 'patrimony_role' => $papelPatrimonio,
         ];
     }
 
@@ -251,6 +268,9 @@ class FinanceService
         if (!$this->accounts->findForUser((int) $data['account_id'], $userId)) throw new InvalidArgumentException('Conta inválida.');
         if ($data['category_id'] && !$this->categories->findForUser((int) $data['category_id'], $userId)) throw new InvalidArgumentException('Categoria inválida.');
         if ($data['cost_center_id'] && !$this->costCenters->findForUser((int) $data['cost_center_id'], $userId)) throw new InvalidArgumentException('Centro de custo inválido.');
+        if (!empty($data['patrimony_id']) && !(new \App\Models\Patrimony())->findForUser((int) $data['patrimony_id'], $userId)) {
+            throw new InvalidArgumentException('Patrimônio inválido.');
+        }
     }
 
     private function applyTransactionMovement(int $transactionId, array $data): void

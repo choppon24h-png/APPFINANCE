@@ -88,6 +88,12 @@ $rotuloPeriodo = $padraoDebitos ? 'Débitos de ' . $mesAtual : ($periodoAtivo ? 
         <option value="">Todos os centros</option>
         <?php $selected = (int) ($filters['cost_center_id'] ?? 0); require __DIR__ . '/_cost_center_options.php'; ?>
     </select>
+    <?php if (!empty($patrimonyAssets)): ?>
+    <select name="patrimony_id" aria-label="Patrimônio">
+        <option value="">Todos os patrimônios</option>
+        <?php foreach ($patrimonyAssets as $bem): ?><option value="<?= (int) $bem->id ?>" <?= ((int) ($filters['patrimony_id'] ?? 0) === (int) $bem->id) ? 'selected' : '' ?>><?= htmlspecialchars($bem->name) ?></option><?php endforeach; ?>
+    </select>
+    <?php endif; ?>
     <label class="date-field"><span>De</span><input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
     <label class="date-field"><span>Até</span><input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
     <button class="button button-secondary" type="submit">Filtrar</button>
@@ -163,6 +169,7 @@ $rotuloPeriodo = $padraoDebitos ? 'Débitos de ' . $mesAtual : ($periodoAtivo ? 
                                 <strong><?= htmlspecialchars($item->description) ?></strong>
                                 <?php if ($item->type === 'transfer'): ?><small>Movimentação interna</small><?php endif; ?>
                                 <?php if (!empty($item->cost_center_name)): ?><small class="transaction-center"><?= ($item->cost_center_kind ?? '') === 'property' ? '🏠' : '🏷️' ?> <?= htmlspecialchars($item->cost_center_name) ?></small><?php endif; ?>
+                                <?php if (!empty($item->patrimony_name)): ?><a class="transaction-patrimony" href="/patrimonio/<?= (int) $item->patrimony_id ?>" title="Ver o patrimônio">🏛️ <?= htmlspecialchars($item->patrimony_name) ?><?php if (($item->patrimony_role ?? '') === 'aquisicao'): ?> · parcela<?php endif; ?></a><?php endif; ?>
                                 <?php if (!empty($item->attachment_path)): ?><a class="attach-link" href="/lancamentos/<?= (int) $item->id ?>/anexo" target="_blank" rel="noopener" title="Ver anexo">📎</a><?php endif; ?>
                             </div>
                         </td>

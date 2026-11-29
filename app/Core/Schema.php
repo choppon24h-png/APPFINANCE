@@ -120,6 +120,14 @@ class Schema
                 'exchange_rates' => ['day_open_rate', 'day_open_date', 'previous_rate', 'change_pct'],
             ],
         ],
+        [
+            'file'  => '0015_patrimony_assets.sql',
+            'label' => '0015 (patrimônio: bens, custos vinculados e rendimento esperado)',
+            'tables' => ['patrimony_assets'],
+            'columns' => [
+                'transactions' => ['patrimony_id', 'patrimony_role'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -135,6 +143,7 @@ class Schema
         'card_invoice_payment_sources' => '0010_card_invoice_payments.sql',
         'user_notification_settings'   => '0013_notifications_profile_2fa.sql',
         'notifications'                => '0013_notifications_profile_2fa.sql',
+        'patrimony_assets'             => '0015_patrimony_assets.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */

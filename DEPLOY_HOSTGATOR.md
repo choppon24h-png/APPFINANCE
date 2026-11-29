@@ -219,6 +219,46 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 29/11/2026 — patrimônio dos bens (0015)
+Menu **Patrimônio** (Investimentos → abaixo de Tipos de investimento) com cadastro de bens,
+compra à vista ou a prazo (parcelas geradas em Lançamentos), rendimento esperado, aviso de
+teto, vínculo de cada lançamento ao bem, relatório e bloco no painel. **Esta rodada tem
+migration.**
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0015_patrimonio.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0015 pelo
+   `Schema::boot()`. A conferência final deve mostrar **`tabela_patrimony = 1`** e
+   **`colunas_patrimony = 2`**.
+2. **Arquivos novos**:
+   - `database/migrations/0015_patrimony_assets.sql`
+   - `database/sql/atualizar_0015_patrimonio.sql`
+   - `database/postgresql/0015_patrimony_assets.pg.sql`
+   - `app/Models/Patrimony.php`, `app/Controllers/PatrimonyController.php`
+   - `app/Views/patrimony/index.php`, `form.php`, `show.php`, `report.php`
+3. **Arquivos alterados principais**: `routes/web.php` (`/patrimonio*`),
+   `app/Views/layout/app_header.php` (item de menu), `app/Core/Schema.php` (0015),
+   `public/_atualizar.php` (0015), `app/Services/FinanceService.php` (`patrimony_id` e
+   `patrimony_role` no lançamento), `app/Models/Transaction.php` (gravação, JOIN e filtro),
+   `app/Controllers/TransactionController.php`, `app/Views/transactions/index.php` (selo e
+   filtro), `app/Views/transactions/form.php` (select **Patrimônio**),
+   `app/Controllers/DashboardController.php` + `app/Views/dashboard/index.php` (bloco de
+   resultado), `app/Services/NotificationService.php` (`alertasDePatrimonio`),
+   `public/assets/css/panel.css`, `docs/MANUAL.md`, `README.md`.
+4. **Conferência depois do deploy**:
+   - `/patrimonio` abre com as métricas e o botão **Novo patrimônio**; o item aparece no
+     menu abaixo de *Tipos de investimento*.
+   - Cadastre um lote de R$ 10.000 à vista, depois lance uma despesa de R$ 4.000 com
+     **Patrimônio = o lote**: o total investido passa a **R$ 14.000,00** e o selo 🏛️
+     aparece na lista de Lançamentos.
+   - Cadastre um bem **a prazo** (ex.: 4 parcelas): devem nascer 4 lançamentos pendentes
+     `NOME - PARCELA i/4` em Lançamentos.
+   - Defina o teto em 10%: ao ultrapassar, o cartão do bem fica destacado e o sino recebe
+     *Teto do patrimônio atingido*.
+   - `/patrimonio/relatorio` mostra um bem por linha, totais, grupos e o botão Imprimir;
+     o painel mostra o bloco **Patrimônio — resultado dos bens**.
+5. **Se o menu não aparecer ou der erro 500 em `/patrimonio`**: a 0015 não rodou. Execute o
+   SQL do item 1; até lá o módulo não encontra a tabela `patrimony_assets`.
+6. **Não use** `somase_instalacao_completa.sql` para atualizar banco com dados.
 ## Rodada 29/11/2026 — barra de cotações no topo (0014)
 Dólar, euro e USDT no cabeçalho, com seta de alta/baixa, variação do dia e atualização
 automática a cada 5 minutos. **Esta rodada tem migration.**

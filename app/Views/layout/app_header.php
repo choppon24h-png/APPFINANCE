@@ -63,6 +63,7 @@ $menu = [
     ['/contas', 'Contas', 'wallet'],
     ['/investimentos', 'Investimentos', 'trend'],
     ['/investimentos/tipos', 'Tipos de investimento', 'trend', true],
+    ['/patrimonio', 'Patrimônio', 'layers', true],
     ['/categorias', 'Categorias', 'tag'],
     ['/formas-pagamento', 'Formas de pagamento', 'wallet', true],
     ['/centros-custo', 'Imóveis e centros', 'layers'],

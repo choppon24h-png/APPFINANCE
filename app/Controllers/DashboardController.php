@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\CostCenter;
 use App\Models\Investment;
 use App\Models\Onboarding;
+use App\Models\Patrimony;
 use App\Models\Transaction;
 use DateTimeImmutable;
 
@@ -48,6 +49,7 @@ class DashboardController extends Controller
             'period' => $months,
             'monthLabel' => $current->format('m/Y'),
             'onboarding' => (new Onboarding())->status($userId),
+            'patrimonyTotals' => (new Patrimony())->totals($userId),
         ]);
     }
 

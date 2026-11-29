@@ -16,6 +16,11 @@ $invested = (float) ($investTotals->invested ?? 0);
 $totalReturn = (float) ($investTotals->total_return ?? 0);
 $monthlyReturn = (float) ($investTotals->monthly_return ?? 0);
 $currentValue = (float) ($investTotals->current_value ?? 0);
+$patrimony = $patrimonyTotals ?? (object) [
+    'quantidade' => 0, 'investido' => 0.0, 'custos' => 0.0, 'receitas' => 0.0,
+    'valor_bens' => 0.0, 'valorizacao_anual' => 0.0, 'projecao_12m' => 0.0,
+    'sugestao_venda' => 0.0, 'alertas' => 0,
+];
 
 $evolutionMap = [];
 foreach ($evolution as $row) {
@@ -128,6 +133,30 @@ $chartAria = 'Gráfico de receitas e despesas dos últimos ' . (int) $period . '
         <span class="kpi-note">Rendimentos <?= $money($totalReturn) ?></span>
         <span class="kpi-icon " aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9"/><path d="M10 18V5"/><path d="M16 18v-6"/><path d="M20 18H2"/></svg></span>
     </article>
+</section>
+
+<section class="panel patrimony-dashboard">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Patrimônio</span><h3>Resultado dos bens</h3></div>
+        <div class="hero-actions">
+            <a class="button button-ghost button-small" href="/patrimonio/relatorio">Relatório</a>
+            <a class="button button-primary button-small" href="/patrimonio">Abrir patrimônio</a>
+        </div>
+    </div>
+    <?php if ((int) $patrimony->quantidade === 0): ?>
+        <div class="empty-state compact">
+            <span class="empty-icon">🏛️</span>
+            <p>Cadastre casa, lote, carro ou outro bem para acompanhar aqui quanto já foi investido e quanto ele deve render.</p>
+            <a class="button button-primary" href="/patrimonio/novo">Cadastrar patrimônio</a>
+        </div>
+    <?php else: ?>
+        <div class="metrics-grid investment-metrics">
+            <article class="metric-card metric-highlight"><span class="metric-label">Total investido</span><strong class="metric-value"><?= $money($patrimony->investido) ?></strong><span class="metric-note"><?= (int) $patrimony->quantidade ?> bem(ns) · compra <?= $money($patrimony->valor_bens) ?></span></article>
+            <article class="metric-card"><span class="metric-label">Gastos vinculados</span><strong class="metric-value negative"><?= $money($patrimony->custos) ?></strong><span class="metric-note">Muro, escritura, reforma…</span></article>
+            <article class="metric-card"><span class="metric-label">Receitas do bem</span><strong class="metric-value positive"><?= $money($patrimony->receitas) ?></strong><span class="metric-note">Aluguéis e vendas parciais</span></article>
+            <article class="metric-card <?= (int) $patrimony->alertas > 0 ? 'metric-alert' : '' ?>"><span class="metric-label">Projeção 12 meses</span><strong class="metric-value"><?= $money($patrimony->projecao_12m) ?></strong><span class="metric-note"><?= (int) $patrimony->alertas > 0 ? (int) $patrimony->alertas . ' bem(ns) no teto' : 'Venda sugerida ' . $money($patrimony->sugestao_venda) ?></span></article>
+        </div>
+    <?php endif; ?>
 </section>
 
 <?php if (!$hasAnyData): ?>

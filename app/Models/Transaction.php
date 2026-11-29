@@ -23,7 +23,7 @@ class Transaction extends Model
                 $params[$field] = $filters[$field];
             }
         }
-        foreach (['account_id', 'category_id', 'cost_center_id'] as $field) {
+        foreach (['account_id', 'category_id', 'cost_center_id', 'patrimony_id'] as $field) {
             if (!empty($filters[$field])) {
                 $where[] = "t.{$field} = :{$field}";
                 $params[$field] = (int) $filters[$field];
@@ -53,17 +53,19 @@ class Transaction extends Model
         $params['offset'] = ($page - 1) * $perPage;
         $stmt = $this->pdo->prepare(
             "SELECT t.*, a.name AS account_name, a.account_type AS account_type,
-                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind
+                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind,
+                    pat.name AS patrimony_name, pat.asset_type AS patrimony_type
              FROM transactions t
              JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
              LEFT JOIN categories c ON c.id = t.category_id
              LEFT JOIN cost_centers cc ON cc.id = t.cost_center_id
+             LEFT JOIN patrimony_assets pat ON pat.id = t.patrimony_id
              WHERE {$where}
              ORDER BY t.transaction_date DESC, t.id DESC
              LIMIT :limit OFFSET :offset"
         );
         foreach ($params as $key => $value) {
-            $stmt->bindValue(':' . $key, $value, in_array($key, ['limit', 'offset', 'user_id', 'account_id', 'category_id', 'cost_center_id'], true) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            $stmt->bindValue(':' . $key, $value, in_array($key, ['limit', 'offset', 'user_id', 'account_id', 'category_id', 'cost_center_id', 'patrimony_id'], true) ? PDO::PARAM_INT : PDO::PARAM_STR);
         }
         $stmt->execute();
         return $stmt->fetchAll();
@@ -74,11 +76,13 @@ class Transaction extends Model
         [$where, $params] = $this->filters($userId, $filters);
         $stmt = $this->pdo->prepare(
             "SELECT t.*, a.name AS account_name, a.account_type AS account_type,
-                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind
+                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind,
+                    pat.name AS patrimony_name, pat.asset_type AS patrimony_type
              FROM transactions t
              JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
              LEFT JOIN categories c ON c.id = t.category_id
              LEFT JOIN cost_centers cc ON cc.id = t.cost_center_id
+             LEFT JOIN patrimony_assets pat ON pat.id = t.patrimony_id
              WHERE {$where}
              ORDER BY t.transaction_date DESC, t.id DESC"
         );
@@ -100,11 +104,13 @@ class Transaction extends Model
     {
         $stmt = $this->pdo->prepare(
             'SELECT t.*, a.name AS account_name, a.account_type AS account_type,
-                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind
+                    c.name AS category_name, cc.name AS cost_center_name, cc.kind AS cost_center_kind,
+                    pat.name AS patrimony_name, pat.asset_type AS patrimony_type
              FROM transactions t
              JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id
              LEFT JOIN categories c ON c.id = t.category_id
              LEFT JOIN cost_centers cc ON cc.id = t.cost_center_id
+             LEFT JOIN patrimony_assets pat ON pat.id = t.patrimony_id
              WHERE t.id = :id AND t.user_id = :user_id LIMIT 1'
         );
         $stmt->execute(['id' => $id, 'user_id' => $userId]);
@@ -116,14 +122,17 @@ class Transaction extends Model
     {
         // Campos novos (migration 0006) sao opcionais para nao quebrar
         // chamadas antigas (recorrencia, transferencia, importacao).
-        $data += ['document_code' => null, 'import_ref' => null, 'attachment_path' => null];
+        $data += ['document_code' => null, 'import_ref' => null, 'attachment_path' => null,
+                  'patrimony_id' => null, 'patrimony_role' => null];
         $stmt = $this->pdo->prepare(
             'INSERT INTO transactions
-             (user_id, account_id, category_id, cost_center_id, type, description, amount,
+             (user_id, account_id, category_id, cost_center_id, patrimony_id, patrimony_role,
+              type, description, amount,
               transaction_date, due_date, payment_date, status, payment_method, notes,
               recurrence_id, recurrence_key, transfer_id,
               document_code, import_ref, attachment_path)
-             VALUES (:user_id, :account_id, :category_id, :cost_center_id, :type, :description, :amount,
+             VALUES (:user_id, :account_id, :category_id, :cost_center_id, :patrimony_id, :patrimony_role,
+              :type, :description, :amount,
               :transaction_date, :due_date, :payment_date, :status, :payment_method, :notes,
               :recurrence_id, :recurrence_key, :transfer_id,
               :document_code, :import_ref, :attachment_path)'
@@ -139,6 +148,13 @@ class Transaction extends Model
         $extra = '';
         if (array_key_exists('document_code', $data)) {
             $extra .= ', document_code = :document_code';
+        }
+        // O vínculo com o patrimônio só entra quando veio no POST: assim uma
+        // edição rápida (status, valor) não desamarra o bem.
+        if (array_key_exists('patrimony_id', $data)) {
+            $extra .= ', patrimony_id = :patrimony_id, patrimony_role = :patrimony_role';
+        } else {
+            unset($data['patrimony_role']);
         }
         if (array_key_exists('attachment_path', $data)) {
             $extra .= ', attachment_path = :attachment_path';

@@ -288,6 +288,62 @@ php tests/DocumentsTest.php      # 62 verificações, sem banco
 bash tools/validar_tudo.sh       # PHP, JS, paridade SQL e smoke test
 ```
 
+## Patrimônio: bens, custos vinculados e valorização (29/11/2026 — rodada 9)
+
+O menu **Investimentos** ganhou o item **Patrimônio**, abaixo de *Tipos de investimento*.
+É o módulo dos bens que não são aplicação financeira (casa, lote, carro, máquina, joias)
+e que precisa responder uma pergunta só: **quanto já está investido neste bem e quanto
+ele deve render até uma eventual venda?**
+
+1. **Cadastro** (`/patrimonio/novo`): nome, tipo (14 opções agrupadas em imóvel, veículo
+   e outro), valor do bem, data da compra e situação. Para imóvel aparecem, opcionais,
+   endereço, matrícula/registro e escritura — o bloco liga e desliga pelo tipo escolhido.
+2. **Compra à vista ou a prazo**: à vista o valor de compra é o próprio registro. A prazo
+   informa número de parcelas, primeiro vencimento e conta; o sistema cria **N parcelas
+   pendentes** em Lançamentos (`NOME - PARCELA i/N`) com papel `aquisicao`. O vencimento
+   repete o dia do primeiro vencimento e, quando o mês não tem esse dia, cai no **último
+   dia do mês** (31/01 → 28/02 → 31/03), sem escorregar para o mês seguinte.
+3. **Rendimento esperado**: percentual ou valor, por semana, mês ou ano. A conversão para
+   ano é 52 / 12 / 1; a projeção é linear (juros simples) e a **média sugerida de venda**
+   é o investido + valorização de 12 meses.
+4. **Vínculo por lançamento**: `transactions.patrimony_id` + `patrimony_role`
+   (`aquisicao`, `custo`, `receita`). O papel é derivado do tipo do lançamento (despesa →
+   custo, receita → receita) quando não vem informado. O formulário e a lista de
+   Lançamentos têm o select **Patrimônio (opcional)**, filtro por bem e o selo 🏛️ com
+   link direto (com "· parcela" nas parcelas da compra).
+5. **Regra do valor investido**, calculada em tempo real no model: **valor de compra +
+   custos − receitas**. As parcelas da compra a prazo **não somam de novo** (o valor de
+   compra já está no bem). Exemplo do pedido: lote de R$ 10.000 + muro de R$ 4.000 =
+   **R$ 14.000 investidos**.
+6. **Teto de investimento**: percentual sobre o valor de compra (ex.: avisar ao passar
+   10%) ou valor fixo. Ao atingir, o cartão do bem fica destacado, aparece aviso no topo
+   de `/patrimonio` e o sino recebe *Teto do patrimônio atingido* (uma vez por dia por
+   bem, via `NotificationService::alertasDePatrimonio`).
+7. **Telas**: `/patrimonio` (métricas, grupos, cartões com barra de teto),
+   `/patrimonio/{id}` (ficha do bem, projeção mês a mês, lançamentos vinculados),
+   `/patrimonio/relatorio` (um bem por linha com compra, custos, receitas, investido,
+   retorno % a.a., valorização anual, projeção 12m, venda sugerida, situação, totais e
+   resumo por grupo, com botão Imprimir) e o bloco **Patrimônio — resultado dos bens** no
+   painel.
+
+### Migration e ordem de deploy (0015)
+- Migration: **`database/migrations/0015_patrimony_assets.sql`** — tabela
+  `patrimony_assets` (25 colunas), `transactions.patrimony_id`,
+  `transactions.patrimony_role` e o índice `idx_transactions_patrimony`.
+- SQL avulso: **`database/sql/atualizar_0015_patrimonio.sql`** (idempotente, termina com
+  `tabela_patrimony` = 1 e `colunas_patrimony` = 2).
+- Versão PostgreSQL regenerada: `database/postgresql/0015_patrimony_assets.pg.sql`.
+- O `Schema::boot()` aplica a 0015 sozinho no primeiro acesso; `/_atualizar.php?sql=1`
+  também executa. Rodar o SQL antes dos arquivos não quebra nada.
+
+### Testes da rodada 9
+```bash
+php tests/FeaturesTest.php      # 465 verificações (inclui patrimônio, teto e projeções)
+php tests/SmokeTest.php         # custo vinculado, parcelas, teto e desamarração
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+
 ## Barra de cotações no topo (29/11/2026 — rodada 8)
 O cabeçalho ganhou uma barra com **dólar, euro e USDT** em reais, com seta de alta/baixa e
 variação do dia, renovada a cada 5 minutos sem recarregar a página.

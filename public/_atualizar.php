@@ -161,6 +161,13 @@ const MIGRACOES = [
             'users' => ['two_factor_enabled', 'two_factor_secret', 'two_factor_confirmed_at', 'password_changed_at'],
         ],
     ],
+    '0015_patrimony_assets.sql' => [
+        'label'   => '0015 — patrimônio (bens, custos vinculados e rendimento esperado)',
+        'tables'  => ['patrimony_assets'],
+        'columns' => [
+            'transactions' => ['patrimony_id', 'patrimony_role'],
+        ],
+    ],
     '0014_exchange_rate_trend.sql' => [
         'label'   => '0014 — variação das cotações na barra do topo',
         'columns' => [

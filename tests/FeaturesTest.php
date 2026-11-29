@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0014', 'versao de schema esperada pelo codigo', '0014', Schema::version());
+check(Schema::version() === '0015', 'versao de schema esperada pelo codigo', '0015', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -279,7 +279,7 @@ $manual = __DIR__ . '/../docs/MANUAL.md';
 check(is_file($manual), 'docs/MANUAL.md existe');
 $textoManual = is_file($manual) ? (string) file_get_contents($manual) : '';
 foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Cartão de crédito e fatura',
-          '## 5. Importação em lote', '## 8. Relatórios', '## 10. Painel do usuário, notificações e 2FA', '## 13. Histórico de versões', '## 14. Como manter este manual'] as $secao) {
+          '## 5. Importação em lote', '## 8. Patrimônio', '## 9. Relatórios', '## 11. Painel do usuário, notificações e 2FA', '## 14. Histórico de versões', '## 15. Como manter este manual'] as $secao) {
     check(str_contains($textoManual, $secao), 'manual tem a secao "' . $secao . '"');
 }
 check(str_contains($textoManual, '**0011**'), 'historico do manual cita a versao 0011');
@@ -580,7 +580,7 @@ $transferView = (string) file_get_contents(__DIR__ . '/../app/Views/transactions
 check(str_contains($transferView, '$account->display_name'), 'transferencia usa o rotulo hierarquico');
 $reportsView = (string) file_get_contents(__DIR__ . '/../app/Views/reports/index.php');
 check(str_contains($reportsView, '$account->display_name'), 'relatorios usam o rotulo hierarquico');
-check(Schema::version() === '0014', 'schema avancou para 0014 com a barra de cotacoes');
+check(version_compare(Schema::version(), '0014', '>='), 'schema avancou para 0014 com a barra de cotacoes');
 
 /* ------------------------------------------------------------------
  | Barra de cotacoes do topo (0014)
@@ -638,6 +638,108 @@ check(str_contains($conteudoSql0014, 'day_open_rate'), 'SQL avulso da 0014 cria 
 $manual = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
 check(str_contains($manual, 'Barra de cotações'), 'manual documenta a barra de cotacoes');
 check(str_contains($manual, '0014'), 'historico do manual cita a 0014');
+
+/* ------------------------------------------------------------------
+ | Patrimonio (0015)
+ | ---------------------------------------------------------------- */
+grupo('Patrimonio: bens, custos e valorizacao');
+check(class_exists(\App\Models\Patrimony::class), 'existe o modelo App\Models\Patrimony');
+foreach (['forUser', 'findForUser', 'options', 'create', 'update', 'delete', 'vinculos', 'totals', 'porGrupo', 'comAlerta'] as $metodo) {
+    check(method_exists(\App\Models\Patrimony::class, $metodo), 'Patrimony::' . $metodo . ' existe');
+}
+check(\App\Models\Patrimony::grupoDoTipo('Terreno / Lote') === 'imovel', 'lote entra no grupo imovel');
+check(\App\Models\Patrimony::grupoDoTipo('Carro') === 'veiculo', 'carro entra no grupo veiculo');
+check(\App\Models\Patrimony::grupoDoTipo('Joias') === 'outro', 'joias entram no grupo outro');
+check(\App\Models\Patrimony::PERIODOS_POR_ANO === ['weekly' => 52, 'monthly' => 12, 'yearly' => 1], 'periodos convertidos para ano', '52/12/1', implode('/', \App\Models\Patrimony::PERIODOS_POR_ANO));
+
+$migracao0015 = __DIR__ . '/../database/migrations/0015_patrimony_assets.sql';
+check(is_file($migracao0015), 'migration 0015 existe');
+$conteudo0015 = is_file($migracao0015) ? (string) file_get_contents($migracao0015) : '';
+foreach (['CREATE TABLE IF NOT EXISTS `patrimony_assets`', 'purchase_value', 'payment_mode', 'expected_return_period',
+          'alert_mode', 'alert_value', 'registration_number', 'deed', 'idx_transactions_patrimony'] as $pedaco) {
+    check(str_contains($conteudo0015, $pedaco), 'migration 0015 contem ' . $pedaco);
+}
+check(str_contains($conteudo0015, '`patrimony_id`'), 'migration 0015 cria transactions.patrimony_id');
+check(str_contains($conteudo0015, '`patrimony_role`'), 'migration 0015 cria transactions.patrimony_role');
+check(str_contains($conteudo0015, 'tabela_patrimony'), 'migration 0015 termina com a conferencia');
+check(str_contains($conteudo0015, 'colunas_patrimony'), 'migration 0015 confere as colunas de transactions');
+check(str_contains($conteudo0015, 'PREPARE stmt FROM @sql'), 'migration 0015 protege as alteracoes com PREPARE');
+
+$sql0015 = __DIR__ . '/../database/sql/atualizar_0015_patrimonio.sql';
+check(is_file($sql0015), 'SQL avulso da 0015 existe');
+$conteudoSql0015 = is_file($sql0015) ? (string) file_get_contents($sql0015) : '';
+check(str_contains($conteudoSql0015, 'patrimony_assets'), 'SQL avulso da 0015 cria a tabela do patrimonio');
+check(str_contains($conteudoSql0015, 'tabela_patrimony'), 'SQL avulso da 0015 confere a tabela');
+
+check(version_compare(Schema::version(), '0015', '>='), 'schema avancou para 0015 com o patrimonio');
+$atualizadorPatrimonio = (string) file_get_contents(__DIR__ . '/../public/_atualizar.php');
+check(str_contains($atualizadorPatrimonio, "'0015_patrimony_assets.sql' => ["), 'atualizador conhece a migration 0015');
+
+$rotasPatrimonio = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+foreach (["'/patrimonio'", "'/patrimonio/novo'", "'/patrimonio/relatorio'", "'/patrimonio/{id}'"] as $rota) {
+    check(str_contains($rotasPatrimonio, $rota), 'rota ' . $rota . ' registrada');
+}
+$menuPatrimonio = (string) file_get_contents(__DIR__ . '/../app/Views/layout/app_header.php');
+check(str_contains($menuPatrimonio, "'/patrimonio', 'Patrimônio'"), 'menu tem o item Patrimonio');
+check(strpos($menuPatrimonio, "'/patrimonio', 'Patrimônio'") > strpos($menuPatrimonio, 'Tipos de investimento'), 'Patrimonio vem depois de Tipos de investimento');
+
+foreach (['index', 'form', 'show', 'report'] as $view) {
+    check(is_file(__DIR__ . '/../app/Views/patrimony/' . $view . '.php'), 'view patrimony/' . $view . '.php existe');
+}
+$viewShow = (string) file_get_contents(__DIR__ . '/../app/Views/patrimony/show.php');
+check(str_contains($viewShow, 'Projeção do valor'), 'detalhe do bem mostra a projecao');
+check(str_contains($viewShow, 'Média sugerida de venda'), 'detalhe do bem mostra a venda sugerida');
+$viewReport = (string) file_get_contents(__DIR__ . '/../app/Views/patrimony/report.php');
+check(str_contains($viewReport, 'Como calculamos'), 'relatorio explica o calculo');
+
+$servico = (string) file_get_contents(__DIR__ . '/../app/Services/FinanceService.php');
+check(str_contains($servico, 'patrimony_id'), 'FinanceService grava o patrimonio no lancamento');
+check(str_contains($servico, 'patrimony_role'), 'FinanceService grava o papel do patrimonio');
+$modeloLancamento = (string) file_get_contents(__DIR__ . '/../app/Models/Transaction.php');
+check(str_contains($modeloLancamento, 'patrimony_assets'), 'lista de lancamentos junta o nome do bem');
+$controlador = (string) file_get_contents(__DIR__ . '/../app/Controllers/PatrimonyController.php');
+check(str_contains($controlador, 'gerarParcelas'), 'controller gera as parcelas da compra a prazo');
+check(str_contains($controlador, "'status' => 'pending'"), 'parcelas nascem pendentes');
+$notificacoes = (string) file_get_contents(__DIR__ . '/../app/Services/NotificationService.php');
+check(str_contains($notificacoes, 'alertasDePatrimonio'), 'notificacoes avisam o teto do patrimonio');
+$dashboard = (string) file_get_contents(__DIR__ . '/../app/Views/dashboard/index.php');
+check(str_contains($dashboard, 'Resultado dos bens'), 'painel mostra o resultado do patrimonio');
+$manualPatrimonio = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
+check(str_contains($manualPatrimonio, '## 8. Patrimônio'), 'manual tem a secao de patrimonio');
+check(str_contains($manualPatrimonio, '**0015**'), 'historico do manual cita a 0015');
+
+// Regra do valor investido: bem + custos - receitas, sem contar as parcelas.
+$patrimonio = (new ReflectionClass(\App\Models\Patrimony::class))->newInstanceWithoutConstructor();
+$decorar = new ReflectionMethod(\App\Models\Patrimony::class, 'decorar');
+$decorar->setAccessible(true);
+$base = (object) [
+    'purchase_value' => 10000.0, 'custos' => 4000.0, 'receitas' => 0.0,
+    'parcelas_valor' => 10000.0, 'parcelas_pagas_valor' => 2500.0,
+    'parcelas_total' => 4, 'parcelas_pagas' => 1, 'extras' => 1,
+    'expected_return_mode' => 'percent', 'expected_return_period' => 'yearly',
+    'expected_return_value' => 12.0, 'alert_mode' => 'percent', 'alert_value' => 10.0,
+    'status' => 'active', 'kind' => 'imovel',
+];
+$bem = $decorar->invoke($patrimonio, clone $base);
+check(abs($bem->investido - 14000.0) < 0.01, 'investido = bem + custos - receitas', 14000.0, $bem->investido);
+check(abs($bem->valorizacao_anual - 1680.0) < 0.01, 'valorizacao anual usa o percentual sobre o investido', 1680.0, $bem->valorizacao_anual);
+check(abs($bem->projecao_12m - 15680.0) < 0.01, 'projecao de 12 meses soma a valorizacao', 15680.0, $bem->projecao_12m);
+check(abs($bem->teto - 11000.0) < 0.01, 'teto percentual usa o valor de compra', 11000.0, $bem->teto);
+check($bem->alerta === true, 'teto atingido liga o alerta');
+check($bem->parcelas_restantes === 3, 'parcelas restantes descontam as pagas', 3, $bem->parcelas_restantes);
+check($bem->grupo_label === 'Imóvel', 'grupo do bem vem do tipo', 'Imóvel', $bem->grupo_label);
+
+$semCusto = $decorar->invoke($patrimonio, (object) array_merge((array) $base, ['custos' => 0.0, 'receitas' => 500.0]));
+check(abs($semCusto->investido - 9500.0) < 0.01, 'receita do bem abate do investido', 9500.0, $semCusto->investido);
+$mensal = $decorar->invoke($patrimonio, (object) array_merge((array) $base, [
+    'expected_return_period' => 'monthly', 'expected_return_value' => 1.0,
+]));
+check(abs($mensal->retorno_pct_ano - 12.0) < 0.01, 'retorno mensal vira anual (x12)', 12.0, $mensal->retorno_pct_ano);
+$emValor = $decorar->invoke($patrimonio, (object) array_merge((array) $base, [
+    'expected_return_mode' => 'value', 'expected_return_period' => 'monthly', 'expected_return_value' => 500.0,
+]));
+check(abs($emValor->valorizacao_anual - 6000.0) < 0.01, 'retorno em valor mensal vira anual', 6000.0, $emValor->valorizacao_anual);
+check($emValor->retorno_pct_ano > 42.8 && $emValor->retorno_pct_ano < 42.9, 'retorno em valor vira percentual sobre o investido', '~42,86', round($emValor->retorno_pct_ano, 2));
 
 /* ------------------------------------------------------------------
  | Resultado

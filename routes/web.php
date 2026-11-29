@@ -110,6 +110,15 @@ Router::group([
     Router::get('/investimentos', 'InvestmentController@index');
     Router::get('/investimentos/novo', 'InvestmentController@create');
     Router::post('/investimentos', 'InvestmentController@store');
+    // Patrimônio (0015): bens, custos vinculados e rendimento esperado
+    Router::get('/patrimonio', 'PatrimonyController@index');
+    Router::get('/patrimonio/novo', 'PatrimonyController@create');
+    Router::post('/patrimonio', 'PatrimonyController@store');
+    Router::get('/patrimonio/relatorio', 'PatrimonyController@report');
+    Router::get('/patrimonio/{id}', 'PatrimonyController@show');
+    Router::get('/patrimonio/{id}/editar', 'PatrimonyController@edit');
+    Router::post('/patrimonio/{id}/atualizar', 'PatrimonyController@update');
+    Router::post('/patrimonio/{id}/excluir', 'PatrimonyController@destroy');
     Router::get('/investimentos/tipos', 'InvestmentTypeController@index');
     Router::post('/investimentos/tipos', 'InvestmentTypeController@store');
     Router::post('/investimentos/tipos/{id}/atualizar', 'InvestmentTypeController@update');
