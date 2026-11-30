@@ -55,6 +55,11 @@ try {
         'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'), 'status' => 'pending', 'frequency' => 'none',
     ]);
     check(abs((float) $account->findForUser($accountIds[0], $userId)->current_balance - 3100.00) < 0.01, 'despesa pendente não reduz saldo disponível');
+    $paga = $pdo->prepare("SELECT status, payment_date, transaction_date FROM transactions WHERE user_id = :u AND description = :d ORDER BY id DESC LIMIT 1");
+    $paga->execute(['u' => $userId, 'd' => $label . ' Despesa']);
+    $linhaPaga = $paga->fetch(PDO::FETCH_OBJ);
+    check($linhaPaga && $linhaPaga->status === 'paid', 'lancamento salvo como pago mantem o status escolhido');
+    check($linhaPaga && $linhaPaga->payment_date === $linhaPaga->transaction_date, 'pago sem data de pagamento usa a data do lancamento', $linhaPaga->transaction_date ?? null, $linhaPaga->payment_date ?? null);
 
     $finance->createTransfer($userId, ['from_account_id' => $accountIds[0], 'to_account_id' => $accountIds[1], 'amount' => '500.00', 'transaction_date' => date('Y-m-d'), 'description' => $label . ' Transferência']);
     check(abs((float) $account->findForUser($accountIds[0], $userId)->current_balance - 2600.00) < 0.01, 'conta de origem registra saída da transferência');

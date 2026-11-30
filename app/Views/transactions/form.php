@@ -28,15 +28,13 @@ $statusOptions = $type === 'income'
         <label class="field"><span>Vencimento</span><input type="date" name="due_date" value="<?= $value('due_date') ?>"><small class="field-note">Quando este valor precisa ser pago ou recebido.</small></label>
         <label class="field"><span>Forma de pagamento</span><select name="payment_method"><option value="">Não informado</option><?php $formas = $paymentMethods ?? []; foreach ($formas as $key => $label): ?><option value="<?= htmlspecialchars($key) ?>" <?= ($transaction->payment_method ?? '') === $key ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option><?php endforeach; ?></select><small class="field-note"><a href="/formas-pagamento">Cadastrar nova forma</a></small></label>
         <label class="field"><span>Data do lançamento</span><input type="date" name="transaction_date" value="<?= $value('transaction_date', date('Y-m-d')) ?>" required><small class="field-note">Data em que o gasto ou a entrada aconteceu.</small></label>
+        <?php /* Status: sempre um seletor. No cadastro novo já vem Pendente
+                 (despesa) ou Prevista (receita), mas o usuário pode marcar
+                 Paga/Recebida na hora — antes o campo era fixo e obrigava a
+                 dar baixa depois, na lista. */ ?>
         <label class="field"><span>Status</span>
-            <?php if ($editing): ?>
-                <select name="status" data-status-select><?php foreach ($statusOptions as $key => $label): ?><option value="<?= $key ?>" <?= $statusAtual === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select>
-                <small class="field-note">Use para corrigir o status deste lançamento.</small>
-            <?php else: ?>
-                <input type="text" value="<?= $statusOptions[$statusAtual] ?>" disabled data-status-label>
-                <input type="hidden" name="status" value="<?= $statusAtual ?>" data-status-input>
-                <small class="field-note">Todo lançamento novo entra em aberto. A baixa é feita depois, na lista, com Pagar/Receber.</small>
-            <?php endif; ?>
+            <select name="status" data-status-select><?php foreach ($statusOptions as $key => $label): ?><option value="<?= $key ?>" <?= $statusAtual === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select>
+            <small class="field-note"><?= $editing ? 'Use para corrigir o status deste lançamento.' : 'Já vem como ' . ($type === 'income' ? 'Prevista' : 'Pendente') . '. Se já foi ' . ($type === 'income' ? 'recebido' : 'pago') . ', troque aqui mesmo.' ?></small>
         </label>
     </div>
     <details class="advanced-options" <?= $editing ? 'open' : '' ?>>

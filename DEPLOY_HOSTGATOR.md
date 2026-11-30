@@ -249,6 +249,10 @@ dados → Configurações e personalize** se os textos ficam em **MAIÚSCULAS (p
    salve; abra `/perfil?tab=dados` e alterne MAIÚSCULAS/minúsculas para conferir.
 5. **Se a tela de perfil der erro 500**: a 0016 não rodou. Execute o SQL avulso e
    recarregue.
+6. **Ajuste de 30/11 (sem migration)**: o campo **Status** do novo lançamento virou um
+   seletor (padrão Pendente/Prevista, com Paga/Recebida disponível). Envie
+   `app/Views/transactions/form.php`, `app/Services/FinanceService.php` e
+   `public/assets/js/app.js`; o banco continua na 0016.
 
 ## Rodada 29/11/2026 — patrimônio dos bens (0015)
 Menu **Patrimônio** (Investimentos → abaixo de Tipos de investimento) com cadastro de bens,

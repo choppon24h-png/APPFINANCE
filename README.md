@@ -383,6 +383,15 @@ php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
 ```
 
+### Status do novo lançamento (ajuste de 30/11)
+O campo **Status** em `/lancamentos/novo` voltou a ser um `<select>`: continua vindo
+como **Pendente** (despesa) ou **Prevista** (receita) — para o lançamento não nascer
+como pago, que era o problema anterior — mas permite escolher **Paga/Recebida**,
+**Vencida/Atrasada** ou **Cancelada** antes de salvar. Quando o status é pago/recebido
+e ninguém informou `payment_date`, o `FinanceService` grava a **data do lançamento** e
+movimenta o saldo (mesma regra do botão Pagar/Receber). Trocar o tipo receita/despesa
+reconstrói as opções e volta ao padrão em aberto. Sem migration: schema em **0016**.
+
 ## Barra de cotações no topo (29/11/2026 — rodada 8)
 O cabeçalho ganhou uma barra com **dólar, euro e USDT** em reais, com seta de alta/baixa e
 variação do dia, renovada a cada 5 minutos sem recarregar a página.

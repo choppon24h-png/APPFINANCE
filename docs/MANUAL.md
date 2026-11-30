@@ -146,11 +146,18 @@ Em `/lancamentos/novo`:
 1. escolha **receita** ou **despesa** (ou use **Transferir** para mover entre contas);
 2. informe descrição, valor, data de lançamento e vencimento;
 3. escolha a conta, a categoria, o centro de custo e a forma de pagamento;
-4. salve. O status inicial é sempre **Pendente**.
+4. confira o **Status**: ele já vem como **Pendente** (despesa) ou **Prevista** (receita);
+5. salve. Se o lançamento já foi pago ou recebido, troque o status no próprio formulário
+   — não é preciso salvar primeiro para dar baixa depois.
 
 Datas também podem ser digitadas no teclado no formato `dd/mm/aaaa`.
 
 ### Status
+
+O campo **Status** do formulário é um seletor: vem em aberto por padrão, para você não
+precisar corrigir um lançamento que nasceu como pago, mas permite marcar a baixa na hora.
+Escolher **Paga**/**Recebida** já movimenta o saldo da conta e grava a data de pagamento
+(a data do lançamento, se você não informar outra). **Pendente** não mexe no saldo.
 
 - **Pendente**: ainda não foi pago nem recebido.
 - **Paga / Recebida**: baixado (o saldo da conta foi movimentado).
@@ -423,6 +430,12 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
 ## 14. Histórico de versões
+- **0016 · ajuste de 30/11** — O campo **Status** do novo lançamento voltou a ser um
+  seletor: continua vindo como **Pendente** (despesa) ou **Prevista** (receita), mas
+  permite escolher **Paga/Recebida**, **Vencida/Atrasada** ou **Cancelada** antes de
+  salvar. Ao escolher pago/recebido, o sistema grava a data de pagamento (a do
+  lançamento, se não houver outra) e movimenta o saldo — a baixa pelo botão
+  Pagar/Receber continua funcionando. Sem migration: o schema permanece em **0016**.
 - **0016** — Caixa do texto por usuário: em **Meu painel → Meus dados → Configurações e
   personalize** você escolhe **MAIÚSCULAS (padrão)** ou **minúsculas** para todos os
   campos de texto (lançamentos, patrimônio, contas, categorias, centros de custo, formas

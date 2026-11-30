@@ -761,6 +761,18 @@ check(quase(\App\Support\FinanceInput::nonNegativeAmount('1.234,56'), 1234.56), 
 check(quase(\App\Support\FinanceInput::nonNegativeAmount('1234.56'), 1234.56), 'valor com ponto decimal lido como 1234,56', 1234.56, \App\Support\FinanceInput::nonNegativeAmount('1234.56'));
 check(quase(\App\Support\FinanceInput::amount('2500'), 2500.0), 'rendimento em valor 2500 lido como R$ 2.500', 2500.0, \App\Support\FinanceInput::amount('2500'));
 
+grupo('Status do novo lancamento (seletor com padrao em aberto)');
+$formLancamento = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/form.php');
+check(str_contains($formLancamento, 'select name="status" data-status-select'), 'formulario usa select de status');
+check(!str_contains($formLancamento, 'data-status-input'), 'nao existe mais status fixo em campo oculto');
+check(str_contains($formLancamento, 'data-status-label') === false, 'nao existe mais rotulo desabilitado de status');
+$appJs = (string) file_get_contents(__DIR__ . '/../public/assets/js/app.js');
+check(!str_contains($appJs, "querySelector('[data-status-input]')"), 'JS nao sincroniza mais campo oculto de status');
+check(str_contains($appJs, "income: [['expected', 'Prevista'], ['received', 'Recebida']"), 'opcoes de receita no JS');
+check(str_contains($appJs, "expense: [['pending', 'Pendente'], ['paid', 'Paga']"), 'opcoes de despesa no JS');
+$servico = (string) file_get_contents(__DIR__ . '/../app/Services/FinanceService.php');
+check(str_contains($servico, "'paid', 'received'") && str_contains($servico, '$dataPagamento'), 'pago/recebido sem data usa a data do lancamento');
+
 /* ------------------------------------------------------------------
  | Resultado
  | ---------------------------------------------------------------- */

@@ -208,6 +208,14 @@ class FinanceService
         $statusDefault = $type === 'income' ? 'expected' : 'pending';
         $status = FinanceInput::enum($input['status'] ?? $statusDefault, 'Status', $type === 'income' ? ['expected','received','late','cancelled'] : ['pending','paid','overdue','cancelled'], $statusDefault);
         $date = FinanceInput::date($input['transaction_date'] ?? date('Y-m-d'), 'Data do lançamento', true);
+        // Status escolhido no formulario (0016.1): se ja entrou como pago/recebido
+        // e ninguem informou a data de pagamento, a baixa vale na data do
+        // lancamento — mesma regra do botao Pagar/Receber, para o saldo e o
+        // historico nao ficarem sem data.
+        $dataPagamento = FinanceInput::date($input['payment_date'] ?? null, 'Data de pagamento', false);
+        if ($dataPagamento === null && in_array($status, ['paid', 'received'], true)) {
+            $dataPagamento = $date;
+        }
         $frequency = $withFrequency ? FinanceInput::enum($input['frequency'] ?? 'none', 'Recorrência', ['none','daily','weekly','biweekly','monthly','bimonthly','quarterly','semiannual','annual'], 'none') : 'none';
         $endDate = FinanceInput::date($input['end_date'] ?? null, 'Data final da recorrência', false);
         if ($frequency === 'none') $endDate = null;
@@ -236,7 +244,7 @@ class FinanceService
             'amount' => FinanceInput::amount($input['amount'] ?? null), 'account_id' => FinanceInput::intId($input['account_id'] ?? null, 'Conta', true),
             'category_id' => FinanceInput::intId($input['category_id'] ?? null, 'Categoria'), 'cost_center_id' => FinanceInput::intId($input['cost_center_id'] ?? null, 'Centro de custo'),
             'transaction_date' => $date, 'due_date' => FinanceInput::date($input['due_date'] ?? null, 'Data de vencimento', false),
-            'payment_date' => FinanceInput::date($input['payment_date'] ?? null, 'Data de pagamento', false),
+            'payment_date' => $dataPagamento,
             'payment_method' => $this->paymentMethod($userId, $input['payment_method'] ?? null),
             'notes' => $observacao, 'frequency' => $frequency, 'end_date' => $endDate,
             'document_code' => FinanceInput::text($input['document_code'] ?? null, 'Código do documento', 64, false),

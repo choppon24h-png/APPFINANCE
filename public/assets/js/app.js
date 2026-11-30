@@ -408,8 +408,9 @@
                 income: [['expected', 'Prevista'], ['received', 'Recebida'], ['late', 'Atrasada'], ['cancelled', 'Cancelada']],
                 expense: [['pending', 'Pendente'], ['paid', 'Paga'], ['overdue', 'Vencida'], ['cancelled', 'Cancelada']],
             };
-            // Novo lançamento sempre nasce em aberto: pendente (despesa) ou
-            // prevista (receita). A baixa acontece depois, na lista.
+            // Novo lançamento nasce em aberto: pendente (despesa) ou prevista
+            // (receita). O usuario pode trocar para Paga/Recebida no proprio
+            // formulario; a lista continua com o Pagar/Receber.
             const statusPadrao = { income: 'expected', expense: 'pending' };
             const applyType = (type) => {
                 if (!typeInput) return;
@@ -438,12 +439,9 @@
                         statusSelect.add(option);
                     });
                 }
-                // No cadastro novo o status e fixo em aberto (sem select):
-                // mantem o campo oculto e o rotulo em sincronia com o tipo.
-                const statusInput = form.querySelector('[data-status-input]');
-                if (statusInput) statusInput.value = statusPadrao[type];
-                const statusLabel = form.querySelector('[data-status-label]');
-                if (statusLabel) statusLabel.value = type === 'income' ? 'Prevista' : 'Pendente';
+                // O status agora e sempre um <select> (tambem no cadastro novo):
+                // trocar o tipo reconstroi as opcoes e, se o status atual nao
+                // existir no novo tipo, volta ao padrao em aberto.
             };
             typeOptions.forEach((option) => option.addEventListener('click', () => applyType(option.dataset.type)));
             applyType(typeInput?.value || 'expense');
