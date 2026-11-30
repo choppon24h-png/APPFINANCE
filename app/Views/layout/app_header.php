@@ -72,8 +72,35 @@ $menu = [
 $menuAdmin = Auth::canAccessAdmin() ? [
     ['/admin', 'Visão geral', 'shield'],
     ['/admin/usuarios', 'Usuários', 'users'],
+    ['/admin/planos', 'Planos', 'credit'],
     ['/admin/auditoria', 'Auditoria', 'clipboard'],
 ] : [];
+
+// Plano de acesso (0017): esconde do menu o módulo que o plano não libera.
+// Administração nunca é filtrada. Em erro, mostra o menu completo.
+$planoResumo = null;
+if ($usuarioLogado && Schema::accessReady()) {
+    try {
+        $planoResumo = \App\Services\PlanService::resumo((int) $usuarioLogado->id);
+        if (!$planoResumo['isento'] && ($planoResumo['bloqueado'] || $planoResumo['modulos'] !== null)) {
+            // Plano vencido esconde os módulos; plano restrito esconde o que não libera.
+            $permitidos = $planoResumo['bloqueado'] ? [] : $planoResumo['modulos'];
+            $menu = array_values(array_filter($menu, static function (array $item) use ($permitidos): bool {
+                $modulo = \App\Support\PlanModules::moduloDaRota($item[0]);
+                return $modulo === null
+                    || \App\Support\PlanModules::rotaLiberada($item[0])
+                    || in_array($modulo, $permitidos, true);
+            }));
+        }
+    } catch (\Throwable $e) {
+        $planoResumo = null;
+    }
+}
+$planoRodape = '';
+if ($planoResumo && $planoResumo['plano']) {
+    $planoRodape = $planoResumo['plano']->name . ' · '
+        . \App\Services\PlanService::textoPrazo($planoResumo['expira'], $planoResumo['dias']);
+}
 
 // Marca apenas o item mais especifico do menu (evita dois itens ativos)
 $hrefAtivo = '';
@@ -216,8 +243,16 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
                             <span class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($usuarioLogado->name ?? 'U', 0, 1))) ?></span>
                             <div><strong><?= htmlspecialchars($usuarioLogado->name ?? '') ?></strong><small><?= htmlspecialchars($usuarioLogado->email ?? '') ?></small></div>
                         </div>
+                        <?php if ($planoRodape !== ''): ?>
+                            <a class="panel-plan" href="/perfil?tab=plano">
+                                <span class="panel-plan-label">Plano</span>
+                                <strong><?= htmlspecialchars($planoRodape) ?></strong>
+                                <?php if ($planoResumo && $planoResumo['vencido']): ?><em class="tag-off">vencido</em><?php endif; ?>
+                            </a>
+                        <?php endif; ?>
                         <nav class="panel-links">
                             <a href="/perfil"><span class="nav-icon" data-icon="user" aria-hidden="true"></span>Meu painel</a>
+                            <a href="/perfil?tab=plano"><span class="nav-icon" data-icon="credit" aria-hidden="true"></span>Meu plano</a>
                             <a href="/perfil?tab=senha"><span class="nav-icon" data-icon="lock" aria-hidden="true"></span>Alterar senha</a>
                             <a href="/perfil?tab=seguranca"><span class="nav-icon" data-icon="shield" aria-hidden="true"></span>Verificação em duas etapas
                                 <?php if ((int) ($usuarioLogado->two_factor_enabled ?? 0) === 1): ?><em class="tag-on">ativo</em><?php endif; ?>

@@ -522,6 +522,76 @@ check($alta === 'TESTE CAIXA ALTA', 'com preferencia upper o lancamento e gravad
 $pdo->prepare('UPDATE users SET text_case = ? WHERE id = ?')->execute([$caixaOriginal !== '' ? $caixaOriginal : 'upper', $userId]);
 \App\Support\TextCase::limparCache();
 $pdo->prepare("DELETE FROM transactions WHERE user_id = ? AND description IN ('teste caixa baixa','TESTE CAIXA ALTA')")->execute([$userId]);
+
+// ---------- 0017: planos, voucher e trava por vencimento ----------
+$roleId = (int) $pdo->query("SELECT id FROM roles WHERE slug = 'user' LIMIT 1")->fetchColumn();
+$pdo->prepare("INSERT INTO users (name, email, password, role_id, status, auth_provider, created_at, updated_at)
+               VALUES ('SMOKE PLANO', :email, :senha, :role, 'active', 'local', NOW(), NOW())")
+    ->execute([
+        'email' => 'smoke.plano@example.com',
+        'senha' => password_hash('Smoke@12345', PASSWORD_BCRYPT),
+        'role'  => $roleId,
+    ]);
+$planoUserId = (int) $pdo->lastInsertId();
+
+$planoLivre = (new \App\Models\Plan())->padrao();
+check($planoLivre !== null, 'plano padrao (livre) existe');
+check((int) $planoLivre->is_free === 1 && (int) $planoLivre->is_default === 1, 'plano livre e gratuito e padrao do cadastro');
+check(\App\Services\PlanService::modulosLiberados($planoUserId) === null, 'plano livre libera todos os modulos (NULL)');
+
+\App\Services\PlanService::garantirPlanoLivre($planoUserId);
+$assinatura = (new \App\Models\UserPlan())->ativa($planoUserId);
+check($assinatura !== null, 'cadastro novo recebe assinatura do plano livre');
+$diasPlano = (int) $pdo->query("SELECT DATEDIFF(expires_at, NOW()) FROM user_plans WHERE user_id = {$planoUserId} AND status = 'active'")->fetchColumn();
+check($diasPlano >= 59 && $diasPlano <= 60, 'plano livre concede 60 dias corridos (' . $diasPlano . ')');
+
+$codigos = \App\Services\PlanService::gerarVouchers((int) $planoLivre->id, [$planoUserId], null, null, $userId);
+check(count($codigos['criados']) === 1, 'gerou um voucher para o usuario', 1, count($codigos['criados']));
+$codigo = (string) $pdo->query("SELECT code FROM vouchers WHERE user_id = {$planoUserId} ORDER BY id DESC LIMIT 1")->fetchColumn();
+check(strlen($codigo) === 6 && ctype_alnum($codigo), 'codigo tem 6 caracteres alfanumericos (' . $codigo . ')');
+
+$antes = (int) $pdo->query("SELECT DATEDIFF(expires_at, NOW()) FROM user_plans WHERE user_id = {$planoUserId} AND status = 'active'")->fetchColumn();
+$resgate = \App\Services\PlanService::resgatar($planoUserId, $codigo, '127.0.0.1');
+check($resgate['ok'] === true, 'resgate do proprio codigo funciona (' . $resgate['mensagem'] . ')');
+$depois = (int) $pdo->query("SELECT DATEDIFF(expires_at, NOW()) FROM user_plans WHERE user_id = {$planoUserId} AND status = 'active'")->fetchColumn();
+check($depois >= $antes + 59, 'voucher soma os dias ao prazo existente (' . $antes . ' -> ' . $depois . ')');
+$usado = (string) $pdo->query("SELECT status FROM vouchers WHERE code = '{$codigo}'")->fetchColumn();
+check($usado === 'used', 'codigo fica marcado como usado (' . $usado . ')');
+$reuso = \App\Services\PlanService::resgatar($planoUserId, $codigo, '127.0.0.1');
+check($reuso['ok'] === false, 'codigo usado nao pode ser resgatado de novo');
+$curto = \App\Services\PlanService::resgatar($planoUserId, 'AB1', '127.0.0.1');
+check($curto['ok'] === false, 'codigo com menos de 6 caracteres e recusado');
+
+$configOriginal = \App\Services\PlanService::settings();
+\App\Services\PlanService::salvarSettings([
+    'free_plan_id'       => $configOriginal['free_plan_id'],
+    'voucher_enabled'    => (int) $configOriginal['voucher_enabled'],
+    'voucher_days'       => $configOriginal['voucher_days'],
+    'voucher_valid_days' => $configOriginal['voucher_valid_days'],
+    'lock_expired'       => 1,
+]);
+$pdo->prepare("UPDATE user_plans SET expires_at = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE user_id = ? AND status = 'active'")
+    ->execute([$planoUserId]);
+\App\Services\PlanService::limparCache();
+$resumo = \App\Services\PlanService::resumo($planoUserId, false);
+check($resumo['bloqueado'] === true, 'plano vencido trava o sistema (lock_expired ligado)');
+check(\App\Services\PlanService::podeModulo($planoUserId, 'dashboard') === false, 'vencido nao acessa nenhum modulo');
+$aindaVencido = \App\Services\PlanService::resumo($planoUserId, false);
+check($aindaVencido['bloqueado'] === true, 'vencido nao recebe plano livre automatico (trava mantida)');
+\App\Services\PlanService::salvarSettings([
+    'free_plan_id'       => $configOriginal['free_plan_id'],
+    'voucher_enabled'    => (int) $configOriginal['voucher_enabled'],
+    'voucher_days'       => $configOriginal['voucher_days'],
+    'voucher_valid_days' => $configOriginal['voucher_valid_days'],
+    'lock_expired'       => (int) $configOriginal['lock_expired'],
+]);
+\App\Services\PlanService::limparCache();
+
+$pdo->prepare("DELETE FROM voucher_redemptions WHERE user_id = ?")->execute([$planoUserId]);
+$pdo->prepare("DELETE FROM vouchers WHERE user_id = ?")->execute([$planoUserId]);
+$pdo->prepare("DELETE FROM user_plans WHERE user_id = ?")->execute([$planoUserId]);
+$pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$planoUserId]);
+
 echo "SMOKE TEST PASSOU\n";
 
 } finally {

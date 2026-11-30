@@ -165,6 +165,17 @@ class RegisterController extends Controller
 
             $userId = (int) $pdo->lastInsertId();
 
+            // 0017: todo cadastro novo entra no plano livre automaticamente.
+            // Falha aqui nunca impede o cadastro (o plano é reaplicado no login).
+            try {
+                \App\Services\PlanService::garantirPlanoLivre($userId);
+            } catch (\Throwable $ePlano) {
+                \App\Core\Logger::warning('plan.free_assign_falhou', [
+                    'user_id' => $userId,
+                    'erro'    => $ePlano->getMessage(),
+                ]);
+            }
+
             AuthAttemptService::record(AuthAttemptService::ACTION_REGISTER, true, $old['email']);
             AuditLogger::log('register', 'user', $userId, ['provider' => 'local']);
 

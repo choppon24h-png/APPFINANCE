@@ -143,6 +143,20 @@ class AdminController extends Controller
         $stmt->execute(['email' => $usuario->email]);
         $falhas = (int) $stmt->fetchColumn();
 
+        // 0017: plano de acesso do usuário (atual, histórico e códigos)
+        $planoAtual = null;
+        $historicoPlanos = [];
+        $planosDisponiveis = [];
+        $vouchersUsuario = [];
+        try {
+            $planoAtual = (new \App\Models\UserPlan())->ativa($id);
+            $historicoPlanos = (new \App\Models\UserPlan())->historico($id, 6);
+            $planosDisponiveis = (new \App\Models\Plan())->todos(true);
+            $vouchersUsuario = (new \App\Models\Voucher())->doUsuario($id);
+        } catch (\Throwable $e) {
+            \App\Core\Logger::warning('admin.user_plan_load_falhou', ['id' => $id, 'erro' => $e->getMessage()]);
+        }
+
         $this->view('admin/user_show', [
             'title'       => 'Usuário · ' . $usuario->name,
             'usuario'     => $usuario,
@@ -151,6 +165,11 @@ class AdminController extends Controller
             'falhas'      => $falhas,
             'roles'       => $this->roles(),
             'idade'       => $usuario->birth_date ? $this->idade($usuario->birth_date) : null,
+            'planoAtual'  => $planoAtual,
+            'historicoPlanos' => $historicoPlanos,
+            'planosDisponiveis' => $planosDisponiveis,
+            'vouchersUsuario' => $vouchersUsuario,
+            'csrf'        => $this->csrfToken(),
         ]);
     }
 

@@ -400,13 +400,71 @@ informe sua senha atual — assim ninguém desliga a proteção sabendo só a se
 sessão aberta. O menu do usuário mostra o selo **ativo** ao lado de "Verificação em
 duas etapas" quando ela está ligada.
 
-## 12. Suporte, manual e privacidade
+## 12. Planos e código promocional
+
+Todo cadastro entra no **Plano Livre**: todas as funcionalidades liberadas, sem custo,
+com **60 dias corridos** de uso. Quem se cadastra depois entra do mesmo jeito. O prazo
+aparece no topo do painel e em **Meu painel → Meu plano**.
+
+### O que o plano controla
+
+| O plano define | Onde você vê |
+| --- | --- |
+| Quais módulos abrem (Lançamentos, Contas, Investimentos, Patrimônio, Relatórios...) | menu lateral e telas |
+| Até quando o acesso vale | **Meu plano** (dias restantes e data de expiração) |
+| Valor e periodicidade (para planos pagos) | **Administração → Planos** |
+
+O menu esconde o módulo que o plano não libera. Se você abrir o endereço direto, o
+sistema mostra a tela **Módulo não incluído**, com a lista do que está liberado e o
+campo do código promocional. **Perfil**, **Manual** e **Notificações** ficam sempre
+acessíveis, mesmo com o plano vencido.
+
+### Ver o seu plano
+
+Em **Meu painel → Meu plano** aparecem o nome do plano, os dias restantes, a data de
+expiração, os módulos liberados, o histórico de planos e os códigos que você já recebeu.
+O popover do usuário (canto superior direito) mostra a mesma linha de resumo.
+
+### Usar o código promocional
+
+1. Receba o código de **6 caracteres** (letras e números) do administrador.
+2. Abra **Meu painel → Meu plano** e digite no campo **Código promocional**.
+3. Confirme em **Aplicar código**.
+
+O código soma o prazo ao que você já tem quando é o mesmo plano (60 dias + 60 dias = 120
+dias) ou troca o plano quando é outro. Cada código é pessoal e serve uma vez. Se o prazo
+acabou, o sistema abre a tela **Seu período de uso terminou**: nada é apagado, e o
+código devolve o acesso na hora.
+
+### Para o administrador
+
+Em **Administração → Planos**:
+
+- **Plano Livre** — o plano padrão, com todas as funcionalidades. Não pode ser
+  desativado nem excluído; o prazo em dias pode ser alterado.
+- **Novo plano** — nome, descrição, valor, periodicidade (mensal, anual, vitalício ou
+  gratuito), prazo em dias (ou indefinido) e os módulos liberados por checkbox.
+- **Prazo em lote** — reaplica o prazo do plano a todos os usuários dele, contando de hoje.
+- **Campanha de voucher** — ligue **Habilitar voucher promocional** para gerar um código
+  por usuário do plano livre. O resgate pode valer o prazo do plano (padrão) ou um número
+  de dias definido na campanha; a **validade do código** (em dias) é opcional.
+- **Compartilhar** — **Copiar texto** monta a mensagem pronta (nome, plano, código e
+  link) para colar no WhatsApp ou e-mail; **Enviar por e-mail** abre o cliente de e-mail
+  do computador (o envio automático depende do SMTP configurado no servidor).
+- **Exportar CSV** — lista todos os códigos com usuário, status e validade.
+- **Usuários** — em `/admin/usuarios/{id}` o painel **Assinatura do usuário** mostra o
+  plano atual, os módulos e o histórico, e permite aplicar um plano com prazo próprio.
+
+Administração nunca é limitada por plano: superadministrador e quem tem acesso ao painel
+administrativo continuam vendo tudo, independentemente do prazo.
+
+## 13. Suporte, manual e privacidade
 
 - **Manual**: esta página, sempre atualizada junto com o sistema.
 - **Suporte técnico**: abre o canal de atendimento (`/_suporte.php`).
 - Seus dados ficam isolados por usuário; ninguém vê lançamentos de outra conta.
 
-## 13. Perguntas frequentes
+## 14. Perguntas frequentes
 
 **Por que meu lançamento não mudou o saldo?** Porque está **Pendente**. Dê baixa
 (botão ✓) ou pague pela fatura, no caso de cartão.
@@ -429,7 +487,19 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 **Perdi o celular do 2FA.** Peça ao administrador para desativar o segundo fator em
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
-## 14. Histórico de versões
+## 15. Histórico de versões
+- **0017** — Módulo **Planos** (Administração → Planos): o **Plano Livre** libera todas
+  as funcionalidades para todos os cadastrados, com **60 dias corridos** concedidos na
+  atualização; **planos personalizados** com nome, descrição, valor, periodicidade,
+  prazo e módulos liberados por checkbox; **voucher promocional** de **6 caracteres
+  alfanuméricos** gerado por usuário do plano livre (com prazo do plano ou dias
+  definidos na campanha), compartilhamento por **copiar texto** ou e-mail e exportação
+  em CSV; **trava por vencimento** (o sistema abre a tela de código promocional e nada
+  é apagado) e **trava por módulo** (menu filtrado e tela "Módulo não incluído");
+  campo de **código promocional** e aba **Meu plano** no perfil, com plano, dias
+  restantes, expiração, módulos e histórico; painel de assinatura em `/admin/usuarios`.
+  Tabelas novas: `plans`, `user_plans`, `vouchers`, `voucher_redemptions`,
+  `plan_settings`. Administração nunca é limitada por plano.
 - **0016 · ajuste de 30/11** — O campo **Status** do novo lançamento voltou a ser um
   seletor: continua vindo como **Pendente** (despesa) ou **Prevista** (receita), mas
   permite escolher **Paga/Recebida**, **Vencida/Atrasada** ou **Cancelada** antes de
@@ -488,7 +558,7 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 - **0005** — Catálogo de bancos brasileiros (COMPE).
 - **0004** — Cadastro, login social e painel administrativo.
 
-## 15. Como manter este manual
+## 16. Como manter este manual
 
 Quem altera o sistema (pessoa ou agente) segue esta ordem:
 

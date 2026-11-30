@@ -123,6 +123,17 @@ class OAuthController extends Controller
                     $userId = (int) $pdo->lastInsertId();
                     $status = 'active';
                     $novo   = true;
+
+                    // 0017: plano livre para quem entra por Google/Microsoft
+                    try {
+                        \App\Services\PlanService::garantirPlanoLivre($userId);
+                    } catch (\Throwable $ePlano) {
+                        \App\Core\Logger::warning('plan.free_assign_falhou', [
+                            'user_id' => $userId,
+                            'origem'  => 'oauth',
+                            'erro'    => $ePlano->getMessage(),
+                        ]);
+                    }
                 }
 
                 $this->linkIdentity($userId, $perfil);

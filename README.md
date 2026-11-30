@@ -344,6 +344,51 @@ php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
 ```
 
+## Módulo de planos e voucher promocional (30/11/2026 — rodada 10)
+O painel administrativo ganhou **Administração → Planos**, com o controle de acesso por
+plano (migration **0017**):
+
+1. **Plano Livre** (`slug = livre`) — todas as funcionalidades (`modules NULL`), sem
+   custo, plano padrão de todo cadastro, com **60 dias corridos** concedidos na
+   atualização para quem já existia. `PlanService::garantirPlanoLivre()` roda no cadastro
+   local e no login social.
+2. **Planos personalizados** — nome, descrição, valor em centavos, periodicidade
+   (mensal, anual, vitalício ou gratuito), prazo em dias (ou indefinido) e os módulos
+   liberados por checkbox. O catálogo de módulos vive em `App\Support\PlanModules`
+   (9 módulos + mapa rota→módulo + whitelist de rotas sempre liberadas).
+3. **Voucher promocional** — com a campanha ligada, cada usuário do plano livre recebe um
+   código de **6 caracteres alfanuméricos** (sem 0/O e 1/I). O resgate vale o prazo do
+   plano (padrão) ou os dias definidos na campanha; a validade do código é opcional. O
+   mesmo plano soma dias ao prazo atual; outro plano troca a assinatura. Cada código é
+   pessoal (`vouchers.user_id`), serve uma vez e fica registrado em
+   `voucher_redemptions`.
+4. **Compartilhar** — copiar texto pronto (nome, plano, código e link), enviar por
+   e-mail (`mailto:`, sem SMTP no servidor) e exportar CSV.
+5. **Trava por vencimento** — `PlanAccessMiddleware` manda o usuário para
+   `/plano/expirado`, onde ele digita o código; nada é apagado. **Trava por módulo** —
+   menu filtrado e tela `/plano/sem-acesso`. Perfil, manual, notificações e saída ficam
+   sempre liberados; administração nunca é limitada.
+6. **Perfil do usuário** — aba **Meu plano** com plano atual, dias restantes, data de
+   expiração, módulos, histórico e campo de código promocional; `/admin/usuarios/{id}`
+   ganhou o painel **Assinatura do usuário** (aplicar plano, prazo próprio e histórico).
+
+### Migration e ordem de deploy (0017)
+- Migration: **`database/migrations/0017_plans_vouchers.sql`** — `plans`, `user_plans`,
+  `vouchers`, `voucher_redemptions` e `plan_settings`, com o Plano Livre e os 60 dias.
+- SQL avulso: **`database/sql/atualizar_0017_planos_vouchers.sql`** (idempotente,
+  termina com `tabelas_0017` = 5 e `plano_livre` = 1).
+- Versão PostgreSQL regenerada: `database/postgresql/0017_plans_vouchers.pg.sql`.
+- `Schema::boot()` aplica a 0017 sozinho; `/_atualizar.php` conhece a migration e o
+  `?sql=1` baixa o script pendente.
+
+### Testes da rodada 10
+```bash
+php tests/FeaturesTest.php      # 540 verificações (inclui módulos, textos e arquivos da 0017)
+php tests/SmokeTest.php         # plano livre no cadastro, voucher, resgate e trava por vencimento
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+
 ## Correção da edição do patrimônio e caixa do texto (29/11/2026 — rodada 9.1)
 Duas correções pedidas em produção, sem mudar o desenho do módulo:
 

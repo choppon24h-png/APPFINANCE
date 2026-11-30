@@ -1678,3 +1678,6 @@ body.auth-body {
     .manual-body { border: 0; padding: 0; color: #000; background: #fff; }
     .manual-body h1, .manual-body h2, .manual-body h3, .manual-body strong { color: #000; }
 }
+
+/* ---------- 0017 · ícone de plano (cartão) ---------- */
+.nav-icon[data-icon="credit"] { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='5.5' width='19' height='13' rx='2.4'/%3E%3Cpath d='M2.5 10h19'/%3E%3Cpath d='M6 14.6h4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='5.5' width='19' height='13' rx='2.4'/%3E%3Cpath d='M2.5 10h19'/%3E%3Cpath d='M6 14.6h4'/%3E%3C/svg%3E"); }

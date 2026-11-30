@@ -6,7 +6,10 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Models\NotificationSetting;
+use App\Models\UserPlan;
+use App\Models\Voucher;
 use App\Services\NotificationService;
+use App\Services\PlanService;
 use App\Support\TextCase;
 use App\Support\Totp;
 use Throwable;
@@ -30,13 +33,18 @@ class ProfileController extends Controller
         Auth::refreshSession();
         $usuario = Auth::user();
         $aba = (string) ($_GET['tab'] ?? 'dados');
-        if (!in_array($aba, ['dados', 'senha', 'seguranca', 'notificacoes'], true)) {
+        if (!in_array($aba, ['dados', 'senha', 'seguranca', 'notificacoes', 'plano'], true)) {
             $aba = 'dados';
         }
         $servico = new NotificationService();
         $servico->sync($this->userId());
         $prefs = $servico->settings($this->userId());
         $segredo = $_SESSION['_2fa_secret'] ?? null;
+
+        // Plano de acesso (0017): resumo, histórico e códigos do usuário
+        $plano = PlanService::resumo($this->userId());
+        $historicoPlanos = (new UserPlan())->historico($this->userId(), 10);
+        $meusVouchers = (new Voucher())->doUsuario($this->userId());
 
         $this->view('profile/index', [
             'title'        => 'Meu painel',
@@ -49,6 +57,10 @@ class ProfileController extends Controller
             'csrf'         => $this->csrfToken(),
             'ultimas'      => $servico->feed($this->userId(), 8),
             'naoLidas'     => $servico->unread($this->userId()),
+            'plano'        => $plano,
+            'historicoPlanos' => $historicoPlanos,
+            'meusVouchers' => $meusVouchers,
+            'voucherLigado' => PlanService::voucherLigado(),
         ]);
     }
 

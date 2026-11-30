@@ -139,6 +139,94 @@ unset($_SESSION['_senha_temporaria']);
 
 <section class="panel">
     <div class="panel-heading">
+        <div><span class="eyebrow">Plano de acesso</span><h3>Assinatura do usuário</h3></div>
+        <a class="text-link" href="/admin/planos">Gerenciar planos</a>
+    </div>
+
+    <?php if ($planoAtual): ?>
+        <div class="plan-summary-grid">
+            <div>
+                <p class="plan-big"><?= htmlspecialchars((string) $planoAtual->plan_name) ?></p>
+                <p class="field-hint">
+                    <?= \App\Services\PlanService::textoPrazo($planoAtual->expires_at, null) ?>
+                    · origem: <?= \App\Services\PlanService::rotuloOrigem($planoAtual->source) ?>
+                </p>
+            </div>
+            <div>
+                <span class="eyebrow">Módulos</span>
+                <p class="field-hint">
+                    <?php $mods = \App\Support\PlanModules::normalizar($planoAtual->plan_modules ?? null); ?>
+                    <?= $mods === null ? 'Todas as funcionalidades liberadas.' : count($mods) . ' de ' . count(\App\Support\PlanModules::MODULOS) . ' módulos liberados.' ?>
+                </p>
+            </div>
+        </div>
+    <?php else: ?>
+        <p class="muted-text">Este usuário ainda não tem plano ativo — o plano livre é aplicado no próximo acesso.</p>
+    <?php endif; ?>
+
+    <form method="post" action="/admin/usuarios/<?= (int) $usuario->id ?>/plano" class="form-grid admin-form"
+          data-confirm="Aplicar este plano ao usuário? A assinatura atual será encerrada.">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <label class="field">
+            <span>Plano</span>
+            <select name="plan_id" required>
+                <?php foreach ($planosDisponiveis as $planoOpcao): ?>
+                    <option value="<?= (int) $planoOpcao->id ?>" <?= $planoAtual && (int) $planoAtual->plan_id === (int) $planoOpcao->id ? 'selected' : '' ?>>
+                        <?= htmlspecialchars((string) $planoOpcao->name) ?> · <?= \App\Services\PlanService::formatarPreco((int) $planoOpcao->price_cents, (string) $planoOpcao->billing_period) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label class="field">
+            <span>Dias corridos (vazio = prazo do plano)</span>
+            <input type="number" name="days" min="1" max="3650" placeholder="ex.: 60">
+        </label>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Aplicar plano</button>
+        </div>
+    </form>
+
+    <?php if (!empty($vouchersUsuario)): ?>
+        <h4 class="form-section-title">Códigos deste usuário</h4>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Código</th><th>Plano</th><th>Status</th><th>Validade</th></tr></thead>
+                <tbody>
+                <?php foreach ($vouchersUsuario as $v): ?>
+                    <tr>
+                        <td data-label="Código"><code id="uv-<?= (int) $v->id ?>"><?= htmlspecialchars((string) $v->code) ?></code>
+                            <button type="button" class="link-button" data-copy-target="#uv-<?= (int) $v->id ?>">copiar</button>
+                        </td>
+                        <td data-label="Plano"><?= htmlspecialchars((string) $v->plan_name) ?></td>
+                        <td data-label="Status"><?= ['active' => 'Disponível', 'used' => 'Usado', 'canceled' => 'Cancelado', 'expired' => 'Vencido'][$v->status] ?? $v->status ?></td>
+                        <td data-label="Validade"><?= $v->expires_at ? date('d/m/Y', strtotime((string) $v->expires_at)) : 'sem validade' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($historicoPlanos)): ?>
+        <h4 class="form-section-title">Histórico de planos</h4>
+        <ul class="admin-list">
+            <?php foreach ($historicoPlanos as $h): ?>
+                <li>
+                    <span class="admin-list-main">
+                        <strong><?= htmlspecialchars((string) $h->plan_name) ?></strong>
+                        <small><?= \App\Services\PlanService::rotuloOrigem($h->source) ?>
+                            · <?= date('d/m/Y', strtotime((string) $h->started_at)) ?>
+                            → <?= $h->expires_at ? date('d/m/Y', strtotime((string) $h->expires_at)) : 'sem prazo' ?></small>
+                    </span>
+                    <span class="admin-count"><?= ['active' => 'Ativo', 'expired' => 'Vencido', 'canceled' => 'Encerrado'][$h->status] ?? $h->status ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
         <div><span class="eyebrow">Auditoria</span><h3>Histórico deste usuário</h3></div>
         <a class="text-link" href="/admin/auditoria?usuario=<?= (int) $usuario->id ?>">Filtrar na auditoria</a>
     </div>

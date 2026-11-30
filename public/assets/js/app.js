@@ -1216,6 +1216,60 @@
         });
     };
 
+    /* ---------- 0017 · compartilhar voucher e digitar o código ---------- */
+    // Botões com data-copy-text copiam o texto pronto (lista de códigos) ou o
+    // conteúdo de um campo indicado em data-copy-from.
+    const initPlanShare = () => {
+        const botoes = document.querySelectorAll('[data-copy-text], [data-copy-from]');
+        if (!botoes.length) return;
+
+        const copiar = (valor, botao) => {
+            const rotulo = botao.getAttribute('data-label') || botao.textContent;
+            botao.setAttribute('data-label', rotulo);
+            const pronto = () => {
+                botao.textContent = 'Copiado!';
+                setTimeout(() => { botao.textContent = rotulo; }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(valor).then(pronto).catch(() => {});
+                return;
+            }
+            // navegador antigo: seleciona e copia pelo comando nativo
+            const area = document.createElement('textarea');
+            area.value = valor;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try { document.execCommand('copy'); pronto(); } catch (erro) { /* silencioso */ }
+            document.body.removeChild(area);
+        };
+
+        botoes.forEach((botao) => {
+            botao.addEventListener('click', () => {
+                const inline = botao.getAttribute('data-copy-text');
+                if (inline !== null) {
+                    copiar(inline, botao);
+                    return;
+                }
+                const alvo = document.querySelector(botao.getAttribute('data-copy-from') || '');
+                if (!alvo) return;
+                copiar(alvo.value || alvo.textContent || '', botao);
+            });
+        });
+    };
+
+    // Código do voucher: sempre em maiúsculas, só letras e números.
+    const initPlanCodeInputs = () => {
+        document.querySelectorAll('.code-input').forEach((campo) => {
+            campo.addEventListener('input', () => {
+                const limpo = (campo.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+                if (campo.value !== limpo) campo.value = limpo;
+            });
+        });
+    };
+
     /* ---------- barra de cotações do topo (0014) ---------- */
     // O HTML já vem com a última cotação do banco; aqui renovamos por
     // /api/ticker a cada 5 minutos (e quando a aba volta a ficar visível),
@@ -1317,6 +1371,8 @@
         initModalityMenu();
         initRowMenus();
         initTransactionSelection();
+        initPlanShare();
+        initPlanCodeInputs();
 
         const charts = document.querySelectorAll('[data-chart="evolution"]');
         const donuts = document.querySelectorAll('[data-chart="donut"]');

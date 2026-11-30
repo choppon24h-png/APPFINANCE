@@ -135,6 +135,12 @@ class Schema
                 'users' => ['text_case'],
             ],
         ],
+        [
+            'file'  => '0017_plans_vouchers.sql',
+            'label' => '0017 (planos, voucher promocional e controle de acesso)',
+            'tables' => ['plans', 'user_plans', 'vouchers', 'voucher_redemptions', 'plan_settings'],
+            'min_rows' => ['plans' => 1],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -151,6 +157,11 @@ class Schema
         'user_notification_settings'   => '0013_notifications_profile_2fa.sql',
         'notifications'                => '0013_notifications_profile_2fa.sql',
         'patrimony_assets'             => '0015_patrimony_assets.sql',
+        'plans'                        => '0017_plans_vouchers.sql',
+        'user_plans'                   => '0017_plans_vouchers.sql',
+        'vouchers'                     => '0017_plans_vouchers.sql',
+        'voucher_redemptions'          => '0017_plans_vouchers.sql',
+        'plan_settings'                => '0017_plans_vouchers.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */

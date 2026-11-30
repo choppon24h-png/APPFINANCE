@@ -219,6 +219,45 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 30/11/2026 — módulo de planos e voucher promocional (0017)
+O painel administrativo ganhou **Administração → Planos**: Plano Livre com todas as
+funcionalidades para todos os cadastrados (60 dias concedidos na atualização), planos
+personalizados com valor e módulos, **voucher promocional de 6 caracteres** por usuário,
+campanha de compartilhamento (copiar texto, e-mail e CSV), trava por vencimento e por
+módulo, campo de **código promocional** e aba **Meu plano** no perfil. **Esta rodada tem
+migration.**
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0017_planos_vouchers.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0017 pelo
+   `Schema::boot()`. A conferência final deve mostrar **`tabelas_0017 = 5`**,
+   **`plano_livre = 1`** e **`usuarios_com_plano`** igual ao número de contas.
+2. **Arquivos novos**:
+   - `database/migrations/0017_plans_vouchers.sql`
+   - `database/sql/atualizar_0017_planos_vouchers.sql`
+   - `database/postgresql/0017_plans_vouchers.pg.sql`
+   - `app/Support/PlanModules.php`, `app/Services/PlanService.php`
+   - `app/Models/Plan.php`, `app/Models/UserPlan.php`, `app/Models/Voucher.php`
+   - `app/Middlewares/PlanAccessMiddleware.php`
+   - `app/Controllers/AdminPlanController.php`, `app/Controllers/PlanController.php`
+   - `app/Views/admin/plans.php`, `app/Views/admin/plan_form.php`,
+     `app/Views/plan/expired.php`, `app/Views/plan/no_access.php`
+3. **Arquivos alterados principais**: `routes/web.php` (rotas e middleware),
+   `app/Core/Schema.php` (0017), `public/_atualizar.php` (0017),
+   `app/Views/profile/index.php` (aba **Meu plano**),
+   `app/Views/admin/user_show.php` (assinatura do usuário),
+   `app/Views/layout/app_header.php` (menu Planos e filtro por módulo),
+   `public/assets/css/panel.css`, `public/assets/css/app.css`,
+   `public/assets/js/app.js` (`initPlanShare`, `initPlanCodeInputs`),
+   `app/Controllers/RegisterController.php` e `app/Controllers/OAuthController.php`
+   (plano livre no cadastro).
+4. **Depois de subir**: abra `/admin/planos`, confira o Plano Livre com 60 dias; ligue a
+   campanha de voucher e use **Gerar códigos**; abra `/perfil?tab=plano` com um usuário
+   comum e aplique o código.
+5. **Se aparecer "Banco de dados precisa ser atualizado"**: a 0017 não rodou. Execute o
+   SQL avulso e recarregue. Nada é apagado: o script só cria o que falta.
+6. **E-mail do voucher**: o botão **Enviar por e-mail** abre o cliente de e-mail do
+   computador (`mailto:`). O envio automático pelo servidor depende de SMTP configurado.
+
 ## Rodada 29/11/2026 — edição do patrimônio e caixa do texto (0016)
 Correções pedidas em produção: **editar um bem do patrimônio voltou a salvar** (valor do
 bem e troca do rendimento de percentual para valor), o **rendimento/teto** deixou de usar

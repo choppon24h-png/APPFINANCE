@@ -4,6 +4,8 @@ $ultimoAcesso = !empty($usuario->last_login_at) ? date('d/m/Y H:i', strtotime((s
 $doisFatores = (int) ($usuario->two_factor_enabled ?? 0) === 1;
 $f = static fn(string $campo, string $default = '') => htmlspecialchars((string) ($prefs->$campo ?? $default));
 $caixaAtual = \App\Support\TextCase::preferencia();
+$planoAtual = $plano['plano'] ?? null;
+$prazoPlano = \App\Services\PlanService::textoPrazo($plano['expira'] ?? null, $plano['dias'] ?? null);
 ?>
 <section class="hero-row compact-hero">
     <div>
@@ -21,6 +23,7 @@ $caixaAtual = \App\Support\TextCase::preferencia();
     <a class="tab <?= $aba === 'senha' ? 'active' : '' ?>" href="/perfil?tab=senha">Alterar senha</a>
     <a class="tab <?= $aba === 'seguranca' ? 'active' : '' ?>" href="/perfil?tab=seguranca">Segurança (2FA) <?= $doisFatores ? '<span class="tag-on">ativo</span>' : '' ?></a>
     <a class="tab <?= $aba === 'notificacoes' ? 'active' : '' ?>" href="/perfil?tab=notificacoes">Notificações</a>
+    <a class="tab <?= $aba === 'plano' ? 'active' : '' ?>" href="/perfil?tab=plano">Meu plano<?= !empty($plano['vencido']) ? ' <span class="tag-off">vencido</span>' : '' ?></a>
 </nav>
 
 <?php if ($aba === 'dados'): ?>
@@ -33,6 +36,8 @@ $caixaAtual = \App\Support\TextCase::preferencia();
         <div><span>Na SOMASE desde</span><strong><?= $membroDesde ?></strong></div>
         <div><span>Último acesso</span><strong><?= $ultimoAcesso ?></strong></div>
         <div><span>Verificação em duas etapas</span><strong class="<?= $doisFatores ? 'positive' : 'muted-text' ?>"><?= $doisFatores ? 'Ativada' : 'Desativada' ?></strong></div>
+        <div><span>Plano</span><strong><?= $planoAtual ? htmlspecialchars((string) $planoAtual->name) : 'Sem plano' ?><?= $planoAtual && (int) $planoAtual->is_free === 1 ? ' <em class="tag-on">livre</em>' : '' ?></strong></div>
+        <div><span>Prazo do plano</span><strong class="<?= !empty($plano['vencido']) ? 'negative' : '' ?>"><?= htmlspecialchars($prazoPlano) ?></strong></div>
     </div>
     <p class="field-hint">Para corrigir nome ou e-mail, fale com o administrador da conta — assim o histórico financeiro continua íntegro.</p>
 </section>
@@ -57,6 +62,123 @@ $caixaAtual = \App\Support\TextCase::preferencia();
             <button class="button button-primary" type="submit">Salvar preferência</button>
         </div>
     </form>
+</section>
+
+<?php elseif ($aba === 'plano'): ?>
+<?php
+$modulosPlano = $plano['modulos'] ?? null;
+$vencido = !empty($plano['vencido']);
+?>
+<section class="panel plan-summary">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Assinatura</span><h3><?= $planoAtual ? htmlspecialchars((string) $planoAtual->name) : 'Nenhum plano ativo' ?></h3></div>
+        <span class="status-badge status-<?= $vencido ? 'inactive' : 'active' ?>"><?= $vencido ? 'Vencido' : 'Ativo' ?></span>
+    </div>
+
+    <div class="plan-summary-grid">
+        <div class="plan-summary-main">
+            <p class="plan-big"><?= htmlspecialchars($prazoPlano) ?></p>
+            <?php if (!empty($plano['expira'])): ?>
+                <p class="field-hint">Vencimento em <?= date('d/m/Y', strtotime((string) $plano['expira'])) ?> · <?= \App\Services\PlanService::rotuloOrigem($plano['origem'] ?? null) ?></p>
+            <?php else: ?>
+                <p class="field-hint">Este plano não tem data de vencimento.</p>
+            <?php endif; ?>
+            <?php if ($planoAtual): ?>
+                <p class="plan-price-line"><?= \App\Services\PlanService::formatarPreco((int) $planoAtual->price_cents, (string) $planoAtual->billing_period) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="plan-summary-modules">
+            <span class="eyebrow">Módulos liberados</span>
+            <?php if ($modulosPlano === null): ?>
+                <p><strong>Todas as funcionalidades</strong> do SOMASE estão liberadas no seu plano.</p>
+            <?php else: ?>
+                <ul class="plan-module-checks">
+                    <?php foreach (\App\Support\PlanModules::MODULOS as $chave => $info): ?>
+                        <li class="<?= in_array($chave, $modulosPlano, true) ? 'is-on' : 'is-off' ?>">
+                            <?= in_array($chave, $modulosPlano, true) ? '✓' : '🔒' ?> <?= htmlspecialchars($info['label']) ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if ($vencido): ?>
+        <div class="alert alert-danger">
+            O prazo terminou. O sistema fica bloqueado até você inserir um código promocional válido — seus dados continuam salvos.
+        </div>
+    <?php endif; ?>
+</section>
+
+<?php if ($voucherLigado): ?>
+<section class="panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Código promocional</span><h3>Inserir voucher</h3></div>
+    </div>
+    <p class="page-subtitle">Digite o código de 6 caracteres que você recebeu. Ele libera o plano na hora.</p>
+    <form method="post" action="/plano/resgatar" class="plan-code-form">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <input type="hidden" name="redirect" value="/perfil?tab=plano">
+        <label class="field">
+            <span>Código</span>
+            <input type="text" name="code" class="code-input" maxlength="6" minlength="6" required
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A1B2C3">
+        </label>
+        <button class="button button-primary" type="submit">Aplicar código</button>
+    </form>
+</section>
+<?php endif; ?>
+
+<?php if ($meusVouchers): ?>
+<section class="panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Seus códigos</span><h3>Vouchers da sua conta</h3></div>
+    </div>
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Código</th><th>Plano</th><th>Status</th><th>Validade</th></tr></thead>
+            <tbody>
+            <?php foreach ($meusVouchers as $v): ?>
+                <tr>
+                    <td data-label="Código"><code id="meu-voucher-<?= (int) $v->id ?>"><?= htmlspecialchars((string) $v->code) ?></code>
+                        <button type="button" class="link-button" data-copy-target="#meu-voucher-<?= (int) $v->id ?>">copiar</button>
+                    </td>
+                    <td data-label="Plano"><?= htmlspecialchars((string) $v->plan_name) ?></td>
+                    <td data-label="Status"><?= ['active' => 'Disponível', 'used' => 'Usado', 'canceled' => 'Cancelado', 'expired' => 'Vencido'][$v->status] ?? $v->status ?></td>
+                    <td data-label="Validade"><?= $v->expires_at ? date('d/m/Y', strtotime((string) $v->expires_at)) : 'sem validade' ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php endif; ?>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Histórico</span><h3>Seus planos</h3></div>
+    </div>
+    <?php if (!$historicoPlanos): ?>
+        <p class="muted-text">Nenhum registro de plano ainda.</p>
+    <?php else: ?>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Plano</th><th>Origem</th><th>Início</th><th>Vencimento</th><th>Status</th></tr></thead>
+                <tbody>
+                <?php foreach ($historicoPlanos as $h): ?>
+                    <tr>
+                        <td data-label="Plano"><?= htmlspecialchars((string) $h->plan_name) ?></td>
+                        <td data-label="Origem"><?= \App\Services\PlanService::rotuloOrigem($h->source) ?></td>
+                        <td data-label="Início"><?= date('d/m/Y', strtotime((string) $h->started_at)) ?></td>
+                        <td data-label="Vencimento"><?= $h->expires_at ? date('d/m/Y', strtotime((string) $h->expires_at)) : 'sem prazo' ?></td>
+                        <td data-label="Status"><?= ['active' => 'Ativo', 'expired' => 'Vencido', 'canceled' => 'Encerrado'][$h->status] ?? $h->status ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+    <p class="field-hint">Precisa de mais módulos ou de mais tempo? Fale com o administrador da conta.</p>
 </section>
 
 <?php elseif ($aba === 'senha'): ?>

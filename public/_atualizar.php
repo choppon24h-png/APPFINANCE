@@ -180,6 +180,10 @@ const MIGRACOES = [
             'users' => ['text_case'],
         ],
     ],
+    '0017_plans_vouchers.sql' => [
+        'label'   => '0017 — planos, voucher promocional e controle de acesso por módulo',
+        'tables'  => ['plans', 'user_plans', 'vouchers', 'voucher_redemptions', 'plan_settings'],
+    ],
 ];
 
 /**

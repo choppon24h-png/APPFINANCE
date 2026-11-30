@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0016', 'versao de schema esperada pelo codigo', '0016', Schema::version());
+check(Schema::version() === '0017', 'versao de schema esperada pelo codigo', '0017', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -279,7 +279,8 @@ $manual = __DIR__ . '/../docs/MANUAL.md';
 check(is_file($manual), 'docs/MANUAL.md existe');
 $textoManual = is_file($manual) ? (string) file_get_contents($manual) : '';
 foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Cartão de crédito e fatura',
-          '## 5. Importação em lote', '## 8. Patrimônio', '## 9. Relatórios', '## 11. Painel do usuário, notificações e 2FA', '## 14. Histórico de versões', '## 15. Como manter este manual'] as $secao) {
+          '## 5. Importação em lote', '## 8. Patrimônio', '## 9. Relatórios', '## 11. Painel do usuário, notificações e 2FA',
+          '## 12. Planos e código promocional', '## 15. Histórico de versões', '## 16. Como manter este manual'] as $secao) {
     check(str_contains($textoManual, $secao), 'manual tem a secao "' . $secao . '"');
 }
 check(str_contains($textoManual, '**0011**'), 'historico do manual cita a versao 0011');
@@ -772,6 +773,73 @@ check(str_contains($appJs, "income: [['expected', 'Prevista'], ['received', 'Rec
 check(str_contains($appJs, "expense: [['pending', 'Pendente'], ['paid', 'Paga']"), 'opcoes de despesa no JS');
 $servico = (string) file_get_contents(__DIR__ . '/../app/Services/FinanceService.php');
 check(str_contains($servico, "'paid', 'received'") && str_contains($servico, '$dataPagamento'), 'pago/recebido sem data usa a data do lancamento');
+
+/* ------------------------------------------------------------------
+ | Planos, voucher e trava por modulo (0017)
+ | ---------------------------------------------------------------- */
+grupo('Planos (0017): catalogo de modulos');
+check(in_array('0017_plans_vouchers.sql', $migracoes, true), 'migration 0017 registrada no Schema', '0017', implode(',', array_slice($migracoes, -2)));
+check(Schema::migrationForTable('plans') === '0017_plans_vouchers.sql', 'plans pertence a 0017', '0017', (string) Schema::migrationForTable('plans'));
+check(Schema::migrationForTable('vouchers') === '0017_plans_vouchers.sql', 'vouchers pertence a 0017', '0017', (string) Schema::migrationForTable('vouchers'));
+check(count(\App\Support\PlanModules::MODULOS) === 9, 'catalogo tem 9 modulos', 9, count(\App\Support\PlanModules::MODULOS));
+check(\App\Support\PlanModules::moduloDaRota('/contas') === 'accounts', 'rota /contas e do modulo accounts', 'accounts', \App\Support\PlanModules::moduloDaRota('/contas'));
+check(\App\Support\PlanModules::moduloDaRota('/lancamentos/novo') === 'transactions', 'rota filha herda o modulo', 'transactions', \App\Support\PlanModules::moduloDaRota('/lancamentos/novo'));
+check(\App\Support\PlanModules::moduloDaRota('/perfil') === null, 'perfil nao pertence a modulo pago');
+check(\App\Support\PlanModules::rotaLiberada('/plano/expirado'), 'tela do plano vencido sempre liberada');
+check(\App\Support\PlanModules::rotaLiberada('/perfil'), 'perfil sempre liberado (inserir codigo)');
+check(\App\Support\PlanModules::normalizar(null) === null, 'modules NULL libera tudo');
+check(\App\Support\PlanModules::normalizar('["dashboard","transactions"]') === ['dashboard', 'transactions'], 'lista JSON de modulos normalizada');
+check(\App\Support\PlanModules::normalizar(implode(',', \App\Support\PlanModules::chaves())) === null, 'todos os modulos viram NULL');
+check(\App\Support\PlanModules::normalizar('["inexistente"]') === null, 'modulo invalido nao restringe nada');
+
+grupo('Planos (0017): textos e regras');
+check(\App\Services\PlanService::formatarPreco(0, 'free') === 'Grátis', 'plano sem valor aparece como Grátis');
+check(\App\Services\PlanService::formatarPreco(9900, 'monthly') === 'R$ 99,00/mês', 'preco mensal formatado', 'R$ 99,00/mês', \App\Services\PlanService::formatarPreco(9900, 'monthly'));
+check(\App\Services\PlanService::formatarPreco(19900, 'yearly') === 'R$ 199,00/ano', 'preco anual formatado');
+check(\App\Services\PlanService::rotuloOrigem('voucher') === 'Voucher', 'origem voucher traduzida');
+check(str_contains(\App\Services\PlanService::textoPrazo(null, null), 'Sem prazo'), 'plano indefinido aparece sem prazo');
+check(str_contains(\App\Services\PlanService::textoPrazo(date('Y-m-d', strtotime('+10 days')), 10), '10 dias restantes'), 'prazo em dias formatado');
+check(str_starts_with(\App\Services\PlanService::textoPrazo(date('Y-m-d', strtotime('-1 day')), 0), 'Vencido em'), 'plano vencido identificado');
+$servicoPlano = (string) file_get_contents(__DIR__ . '/../app/Services/PlanService.php');
+check(str_contains($servicoPlano, 'public static function resgatar'), 'servico tem resgate de voucher');
+check(str_contains($servicoPlano, 'public static function gerarVouchers'), 'servico gera vouchers em lote');
+check(str_contains($servicoPlano, 'public static function garantirPlanoLivre'), 'cadastro novo recebe o plano livre');
+check(str_contains($servicoPlano, 'temHistorico'), 'plano vencido nao e renovado automaticamente');
+check(str_contains((string) file_get_contents(__DIR__ . '/../app/Models/UserPlan.php'), 'public function temHistorico'), 'UserPlan sabe se ja houve assinatura');
+check(str_contains((string) file_get_contents(__DIR__ . '/../app/Models/UserPlan.php'), 'public function renovar'), 'UserPlan renova somando dias');
+$modeloVoucher = (string) file_get_contents(__DIR__ . '/../app/Models/Voucher.php');
+check(str_contains($modeloVoucher, 'public function buscarPorCodigo'), 'Voucher busca por codigo');
+check(str_contains($modeloVoucher, 'public function registrarResgate'), 'Voucher registra o resgate');
+$middlewarePlano = (string) file_get_contents(__DIR__ . '/../app/Middlewares/PlanAccessMiddleware.php');
+check(str_contains($middlewarePlano, '/plano/expirado'), 'middleware manda o vencido para /plano/expirado');
+check(str_contains($middlewarePlano, 'rotaLiberada'), 'middleware respeita rotas sempre liberadas');
+
+grupo('Planos (0017): rotas, telas e arquivos');
+$rotasPlano = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+foreach (['/admin/planos', '/plano/expirado', '/plano/sem-acesso', '/plano/resgatar', '/vouchers.csv', '/prazo'] as $rota) {
+    check(str_contains($rotasPlano, $rota), "rota {$rota} registrada");
+}
+check(str_contains($rotasPlano, 'PlanAccessMiddleware'), 'trava de plano no grupo autenticado');
+foreach (['admin/plans.php', 'admin/plan_form.php', 'plan/expired.php', 'plan/no_access.php'] as $view) {
+    check(is_file(__DIR__ . '/../app/Views/' . $view), "view {$view} existe");
+}
+check(str_contains($appJs, 'initPlanShare'), 'JS copia o texto do voucher');
+check(str_contains($appJs, 'initPlanCodeInputs'), 'JS trata o campo de codigo (6 caracteres)');
+$cssPainel = (string) file_get_contents(__DIR__ . '/../public/assets/css/panel.css');
+check(str_contains($cssPainel, '.plan-card') && str_contains($cssPainel, '.plan-summary'), 'CSS dos planos no painel');
+$migracao0017 = (string) file_get_contents(__DIR__ . '/../database/migrations/0017_plans_vouchers.sql');
+$criadas0017 = preg_match_all('/^CREATE TABLE IF NOT EXISTS/m', $migracao0017);
+check($criadas0017 === 5, 'migration 0017 cria as 5 tabelas de forma idempotente', 5, $criadas0017);
+check(str_contains($migracao0017, "'Plano Livre', 'livre'"), 'migration cria o Plano Livre');
+$sqlAvulso0017 = __DIR__ . '/../database/sql/atualizar_0017_planos_vouchers.sql';
+check(is_file($sqlAvulso0017), 'SQL avulso da 0017 disponivel para o phpMyAdmin');
+if (is_file($sqlAvulso0017)) {
+    $conteudo0017 = (string) file_get_contents($sqlAvulso0017);
+    check(substr_count($conteudo0017, 'CREATE TABLE IF NOT EXISTS') === 5, 'SQL avulso idempotente com as 5 tabelas');
+    check(str_contains($conteudo0017, 'usuarios_com_plano'), 'SQL avulso traz a conferencia final');
+}
+check(is_file(__DIR__ . '/../database/postgresql/0017_plans_vouchers.pg.sql'), 'versao PostgreSQL da 0017 gerada');
+check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0017_plans_vouchers.sql'), 'atualizador web conhece a 0017');
 
 /* ------------------------------------------------------------------
  | Resultado

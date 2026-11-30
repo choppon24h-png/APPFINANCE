@@ -4,6 +4,7 @@ use App\Middlewares\AdminMiddleware;
 use App\Middlewares\AuthMiddleware;
 use App\Middlewares\CsrfMiddleware;
 use App\Middlewares\ProfileCompletionMiddleware;
+use App\Middlewares\PlanAccessMiddleware;
 use App\Middlewares\SessionTimeoutMiddleware;
 
 /* ------------------------------------------------------------------
@@ -48,7 +49,7 @@ Router::get('/privacidade', 'LegalController@privacidade');
  | Area autenticada
  | ------------------------------------------------------------------ */
 Router::group([
-    'middleware' => [AuthMiddleware::class, ProfileCompletionMiddleware::class, SessionTimeoutMiddleware::class, CsrfMiddleware::class],
+    'middleware' => [AuthMiddleware::class, ProfileCompletionMiddleware::class, SessionTimeoutMiddleware::class, PlanAccessMiddleware::class, CsrfMiddleware::class],
 ], function () {
     Router::get('/selecionar-empresa', 'AuthController@selectTenant');
     Router::post('/selecionar-empresa', 'AuthController@setTenant');
@@ -71,6 +72,10 @@ Router::group([
     Router::post('/perfil/notificacoes', 'ProfileController@saveNotifications');
     // Preferências do painel (caixa do texto: MAIÚSCULAS ou minúsculas)
     Router::post('/perfil/configuracoes', 'ProfileController@savePreferences');
+    // Plano de acesso: tela de vencimento, módulo bloqueado e resgate do voucher
+    Router::get('/plano/expirado', 'PlanController@expirado');
+    Router::get('/plano/sem-acesso', 'PlanController@semAcesso');
+    Router::post('/plano/resgatar', 'PlanController@resgatar');
     // Caixa de entrada de notificações
     Router::get('/notificacoes', 'NotificationController@index');
     Router::post('/notificacoes/lidas', 'NotificationController@readAll');
@@ -188,5 +193,20 @@ Router::group([
         Router::post('/admin/usuarios/{id}/senha', 'AdminController@resetPassword');
 
         Router::get('/admin/auditoria', 'AdminController@audit');
+
+        /* Planos de acesso: livre, personalizados e voucher promocional */
+        Router::get('/admin/planos', 'AdminPlanController@index');
+        Router::get('/admin/planos/novo', 'AdminPlanController@create');
+        Router::post('/admin/planos', 'AdminPlanController@store');
+        Router::post('/admin/planos/config', 'AdminPlanController@settings');
+        Router::get('/admin/planos/{id}', 'AdminPlanController@show');
+        Router::post('/admin/planos/{id}/atualizar', 'AdminPlanController@update');
+        Router::post('/admin/planos/{id}/toggle', 'AdminPlanController@toggle');
+        Router::post('/admin/planos/{id}/excluir', 'AdminPlanController@destroy');
+        Router::post('/admin/planos/{id}/vouchers', 'AdminPlanController@gerarVouchers');
+        Router::get('/admin/planos/{id}/vouchers.csv', 'AdminPlanController@vouchersCsv');
+        Router::post('/admin/planos/{id}/prazo', 'AdminPlanController@prazoTodos');
+        Router::post('/admin/vouchers/{id}/cancelar', 'AdminPlanController@cancelarVoucher');
+        Router::post('/admin/usuarios/{id}/plano', 'AdminPlanController@atribuir');
     });
 });
