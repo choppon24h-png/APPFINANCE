@@ -29,8 +29,28 @@ class TextExtractor
         return $semAcento !== false ? $semAcento : $lower;
     }
 
+    /**
+     * Conserta erros tipicos do OCR antes de interpretar (PaddleOCR e Tesseract):
+     *  - "Rs 44,44" no lugar de "R$ 44,44";
+     *  - "NOme:" / "N0me:" no lugar de "Nome:";
+     *  - dois-pontos colado no valor ("CNPJ:29.507...").
+     * Nao mexe em horarios (18:41) porque o dois-pontos ali vem depois de digito.
+     */
+    public static function prepare(string $text): string
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        // Rs / R5 / RS antes de valor => R$
+        $text = preg_replace('/(?<![\pL])R[sS5](?=\s*[\d])/u', 'R$', $text) ?? $text;
+        // NOme / N0me / Nome
+        $text = preg_replace('/\bN[O0o]me\b/u', 'Nome', $text) ?? $text;
+        // ":" colado ao valor, so quando vem depois de letra (nao estraga 18:41).
+        $text = preg_replace('/(?<=[\pL]):(?=[\d])/u', ': ', $text) ?? $text;
+        return $text;
+    }
+
     public static function extract(string $text): array
     {
+        $text = self::prepare($text);
         $norm = self::normalize($text);
         $linhas = array_values(array_filter(array_map('trim', explode("\n", $text)), static fn($l) => $l !== ''));
 
@@ -68,9 +88,10 @@ class TextExtractor
      */
     public static function payments(string $text): array
     {
+        $text = self::prepare($text);
         $out = [];
         $linhas = preg_split('/\r\n|\r|\n/', $text) ?: [];
-        foreach ($linhas as $linha) {
+        foreach ($linhas as $indice => $linha) {
             $norm = self::normalize($linha);
             $metodo = null;
             if (preg_match('/\bpix\b/', $norm)) {
@@ -93,6 +114,24 @@ class TextExtractor
             } elseif (preg_match('/(?<![\d,.])([\d]{1,3}(?:\.[\d]{3})*,\d{2})(?![\d])/', $linha, $m)) {
                 $valor = self::parseMoney($m[1]);
             }
+            // PaddleOCR costuma devolver a forma e o valor em linhas separadas
+            // ("CARTAO DE CREDITO" / "44,44"). Olha a linha seguinte e a anterior,
+            // mas só aceita uma linha que seja praticamente só o valor.
+            if ($valor === null) {
+                foreach ([$indice + 1, $indice - 1] as $vizinho) {
+                    if (!isset($linhas[$vizinho])) {
+                        continue;
+                    }
+                    $candidata = trim((string) $linhas[$vizinho]);
+                    if ($candidata === '' || self::metodoDaPalavra($candidata) !== null) {
+                        continue;
+                    }
+                    if (preg_match('/^\s*(?:R\$\s*)?([\d.]{1,12},\d{2})\s*$/i', $candidata, $m2)) {
+                        $valor = self::parseMoney($m2[1]);
+                        break;
+                    }
+                }
+            }
             if ($valor === null || $valor <= 0) {
                 continue;
             }
@@ -108,6 +147,18 @@ class TextExtractor
             ];
         }
         return array_values($out);
+    }
+
+    /** Forma de pagamento citada em uma linha (ou null). */
+    private static function metodoDaPalavra(string $linha): ?string
+    {
+        $norm = self::normalize($linha);
+        if (preg_match('/\bpix\b/', $norm)) return 'pix';
+        if (preg_match('/credito|cred\b/', $norm)) return 'credito';
+        if (preg_match('/debito/', $norm)) return 'debito';
+        if (preg_match('/dinheiro|especie/', $norm)) return 'dinheiro';
+        if (preg_match('/\bboleto\b/', $norm)) return 'boleto';
+        return null;
     }
 
     public static function cnpj(string $text): ?string
@@ -263,6 +314,16 @@ class TextExtractor
     /** Nome do beneficiario/emitente: primeiras linhas com texto "de verdade". */
     public static function payee(array $linhas): ?string
     {
+        // 1) Comprovante de pagamento: a linha "Nome:" e a mais confiavel.
+        foreach ($linhas as $linha) {
+            $limpa = trim(preg_replace('/\s+/', ' ', (string) $linha) ?? '');
+            if (preg_match('/^nome\s*:\s*(.+)$/i', $limpa, $m)) {
+                $nome = trim($m[1]);
+                if (self::nomePlausivel($nome)) {
+                    return $nome;
+                }
+            }
+        }
         $ignorar = ['boleto', 'banco', 'pagador', 'beneficiario', 'cedente', 'sacado', 'cnpj', 'cpf',
             'valor', 'vencimento', 'documento', 'nosso numero', 'agencia', 'conta', 'carteira',
             'recibo', 'fatura', 'conta de', 'comprovante', 'via', 'segunda via', 'total'];
@@ -280,10 +341,32 @@ class TextExtractor
                     continue 2;
                 }
             }
+            // Nome de estabelecimento tem pelo menos duas palavras de 3+ letras.
+            // Isso evita lixo de OCR como "ERA, ORAR" ou "A PI".
+            if (!self::nomePlausivel($limpa)) {
+                continue;
+            }
             // Linha com CNPJ junto costuma ser o cabecalho do emitente.
             return $limpa;
         }
         return null;
+    }
+
+    /** Duas ou mais palavras com 4+ letras (descarta ruido como "ERA, ORAR"). */
+    public static function nomePlausivel(string $nome): bool
+    {
+        $nome = trim($nome);
+        $tamanho = function_exists('mb_strlen') ? mb_strlen($nome) : strlen($nome);
+        if ($tamanho < 4) {
+            return false;
+        }
+        if (preg_match('/^\s*(cnpj|cpf|nome)\b/i', $nome)) {
+            return false;
+        }
+        if (preg_match_all('/[\pL]{4,}/u', $nome, $m) < 2) {
+            return false;
+        }
+        return true;
     }
 
     public static function documentNumber(string $norm): ?string

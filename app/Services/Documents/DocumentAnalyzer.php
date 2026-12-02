@@ -220,6 +220,11 @@ class DocumentAnalyzer
         if ($code !== null && isset($code['code_valid']) && $code['code_valid'] === false) {
             $warnings[] = 'Código ilegível na foto: confira o valor e a linha digitável.';
         }
+        // QR/chave cortado: aparece "Chave de acesso" com um trecho de dígitos,
+        // mas nenhuma chave de 44 dígitos foi lida por inteiro.
+        if ($code === null && $ai === null && self::chaveCortada($text)) {
+            $warnings[] = 'Chave da NFC-e cortada na foto: o QR não foi lido por inteiro.';
+        }
         if (!empty($code['qr_url'])) {
             $details[] = 'QR Code lido na foto';
         }
@@ -273,6 +278,19 @@ class DocumentAnalyzer
     }
 
     /* ================================ TIPO ================================= */
+
+    /** Há um trecho de chave (12+ dígitos) perto de "chave", sem os 44 dígitos. */
+    public static function chaveCortada(string $text): bool
+    {
+        if (preg_match('/(?<!\d)\d{44}(?!\d)/', preg_replace('/[^\d\n]+/', ' ', $text) ?? '')) {
+            return false;
+        }
+        if (!preg_match('/chave[\s\S]{0,120}/i', $text, $m)) {
+            return false;
+        }
+        $digitos = preg_replace('/\D+/', '', $m[0]) ?? '';
+        return strlen($digitos) >= 12;
+    }
 
     private static function kind(?array $code, ?array $ai, string $norm): string
     {

@@ -36,6 +36,32 @@ class DocumentController extends Controller
     {
         $payload = $this->payload();
         $texto = trim((string) ($payload['text'] ?? ''));
+        // PaddleOCR manda o texto por linha, com a confiança de cada uma.
+        // A ordem de leitura vem do navegador (de cima para baixo).
+        $linhasOcr = [];
+        $confiancaOcr = null;
+        $linhasBrutas = $payload['lines'] ?? null;
+        if (is_string($linhasBrutas)) {
+            $decodificadas = json_decode($linhasBrutas, true);
+            $linhasBrutas = is_array($decodificadas) ? $decodificadas : null;
+        }
+        if (is_array($linhasBrutas)) {
+            foreach (array_slice($linhasBrutas, 0, 300) as $linha) {
+                $txt = is_array($linha) ? trim((string) ($linha['text'] ?? '')) : trim((string) $linha);
+                if ($txt === '') {
+                    continue;
+                }
+                $conf = is_array($linha) && isset($linha['confidence']) ? (float) $linha['confidence'] : null;
+                $linhasOcr[] = ['text' => $txt, 'confidence' => $conf];
+            }
+            if ($linhasOcr) {
+                $confiancas = array_filter(array_column($linhasOcr, 'confidence'), static fn($c) => $c !== null);
+                $confiancaOcr = $confiancas ? round(array_sum($confiancas) / count($confiancas), 3) : null;
+                if ($texto === '') {
+                    $texto = implode("\n", array_column($linhasOcr, 'text'));
+                }
+            }
+        }
         $codigos = [];
         foreach ((array) ($payload['codes'] ?? []) as $c) {
             $c = trim((string) $c);
@@ -124,6 +150,8 @@ class DocumentController extends Controller
             $resultado['ai_fallback'] = (bool) ($aiMeta['fallback'] ?? false);
             $resultado['ai_notice'] = $ai !== null ? $settings->avisoPrivacidade() : null;
             $resultado['ai_hint'] = $this->dica($userId, $resultado['ai_available']);
+            $resultado['ocr_confidence'] = $confiancaOcr;
+            $resultado['ocr_lines'] = count($linhasOcr);
 
             if ($leitura !== null && !empty($leitura['tentativas'])) {
                 $resultado['suggestion']['warnings'][] = 'A IA principal não respondeu; a reserva foi usada.';
