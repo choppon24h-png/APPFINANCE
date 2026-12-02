@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0019', 'versao de schema esperada pelo codigo', '0019', Schema::version());
+check(Schema::version() === '0020', 'versao de schema esperada pelo codigo', '0020', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -1101,7 +1101,7 @@ check(str_contains($migracao0019, 'uq_plan_features'), 'plan_features tem chave 
 check(str_contains($migracao0019, 'custo_micros') || str_contains($migracao0019, 'cost_micros'), 'consumo guarda custo em micros');
 
 check(str_contains($schemaPhp, '0019_features_ai.sql'), 'Schema conhece a 0019');
-check(Schema::version() === '0019', 'versao do schema avanca para 0019', '0019', Schema::version());
+check(version_compare(Schema::version(), '0019', '>='), 'versao do schema avanca para 0019 ou mais', '0019', Schema::version());
 foreach (['app_settings', 'ai_providers', 'plan_features', 'feature_overrides', 'feature_usage', 'feature_usage_log'] as $tabela) {
     check(Schema::migrationForTable($tabela) === '0019_features_ai.sql', $tabela . ' mapeada para a 0019', '0019', (string) Schema::migrationForTable($tabela));
 }
@@ -1154,7 +1154,75 @@ foreach (['.doc-ai-badge', '.doc-payments', '.feature-row', '.feature-facts', '.
 $manual0019 = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
 check(str_contains($manual0019, '**0019**'), 'historico do manual cita a 0019');
 check(str_contains($manual0019, 'Funcionalidades extras e Leitura com IA'), 'manual tem a secao de funcionalidades e IA');
+/* ------------------------------------------------------------------
+ | Investimentos: contas, atualizacao de valor e relatorio (0020)
+ | ---------------------------------------------------------------- */
+grupo('Investimentos (0020): migration e SQL');
+$migracao0020 = (string) file_get_contents(__DIR__ . '/../database/migrations/0020_investment_valuations.sql');
+check(str_contains($migracao0020, 'CREATE TABLE IF NOT EXISTS `investment_valuations`'), 'migration 0020 cria a tabela investment_valuations');
+foreach (['previous_value', 'new_value', 'change_amount', 'month_return_percentage', 'reference_month', 'reference_year'] as $coluna) {
+    check(str_contains($migracao0020, $coluna), 'migration 0020 guarda ' . $coluna);
+}
+check(str_contains($migracao0020, 'investment_id'), 'migration 0020 aceita avaliacao sem aplicacao detalhada');
+$schema0020 = (string) file_get_contents(__DIR__ . '/../app/Core/Schema.php');
+check(str_contains($schema0020, '0020_investment_valuations.sql'), 'Schema conhece a 0020');
+check(Schema::migrationForTable('investment_valuations') === '0020_investment_valuations.sql', 'tabela investment_valuations mapeada para a 0020');
+check(is_file(__DIR__ . '/../database/sql/atualizar_0020_valores_investimentos.sql'), 'SQL avulso da 0020 disponivel para o phpMyAdmin');
+$sqlAvulso0020 = (string) file_get_contents(__DIR__ . '/../database/sql/atualizar_0020_valores_investimentos.sql');
+check(substr_count($sqlAvulso0020, 'CREATE TABLE IF NOT EXISTS') === 1, 'SQL avulso da 0020 e idempotente');
+check(str_contains($sqlAvulso0020, 'SELECT'), 'SQL avulso da 0020 traz a conferencia final');
+check(is_file(__DIR__ . '/../database/postgresql/0020_investment_valuations.pg.sql'), 'versao PostgreSQL da 0020 gerada');
+check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0020_investment_valuations.sql'), 'atualizador web conhece a 0020');
 
+grupo('Investimentos (0020): modelos e servicos');
+$valuationModel = (string) file_get_contents(__DIR__ . '/../app/Models/InvestmentValuation.php');
+foreach (['function rows', 'function forInvestment', 'function monthChangeForAccount', 'function monthChangeByAccount', 'function create'] as $metodo) {
+    check(str_contains($valuationModel, $metodo), 'InvestmentValuation tem ' . $metodo);
+}
+$portfolioService = (string) file_get_contents(__DIR__ . '/../app/Services/InvestmentPortfolio.php');
+check(str_contains($portfolioService, 'has_detail'), 'carteira separa conta com e sem aplicacao detalhada');
+check(str_contains($portfolioService, 'month_percentage'), 'carteira calcula o percentual do mes');
+$valuationService = (string) file_get_contents(__DIR__ . '/../app/Services/InvestmentValuationService.php');
+check(str_contains($valuationService, 'function updateInvestment'), 'servico atualiza o valor da aplicacao');
+check(str_contains($valuationService, 'function updateAccount'), 'servico atualiza o valor da conta de investimento');
+check(str_contains($valuationService, 'monthReturnOf'), 'servico considera o rendimento ja lancado no mes');
+check(str_contains($valuationService, '!== Currency::BRL'), 'servico bloqueia valor manual em moeda estrangeira');
+$investModel = (string) file_get_contents(__DIR__ . '/../app/Models/Investment.php');
+foreach (['accountsForPortfolio', 'monthReturns', 'currentValue', 'monthReturnOf', 'countForAccount', 'returnsBetween'] as $metodo) {
+    check(str_contains($investModel, 'function ' . $metodo), 'Investment tem ' . $metodo);
+}
+
+grupo('Investimentos (0020): rotas, telas e relatorio');
+check(str_contains($rotas, "'/investimentos/relatorio'"), 'rota GET /investimentos/relatorio registrada');
+check(str_contains($rotas, "'/investimentos/{id}/valor'"), 'rota POST de atualizar valor da aplicacao registrada');
+check(str_contains($rotas, '/investimentos/contas/{id}/valor'), 'rota POST de atualizar valor da conta registrada');
+$invController = (string) file_get_contents(__DIR__ . '/../app/Controllers/InvestmentController.php');
+foreach (['function index', 'function updateValue', 'function updateAccountValue', 'function report'] as $metodo) {
+    check(str_contains($invController, $metodo), 'InvestmentController tem ' . $metodo);
+}
+$invView0020 = (string) file_get_contents(__DIR__ . '/../app/Views/investments/index.php');
+check(str_contains($invView0020, 'account-block'), 'tela de investimentos agrupa por conta');
+check(str_contains($invView0020, 'Atualizar valor'), 'cada aplicacao tem o formulario de atualizar valor');
+check(str_contains($invView0020, 'Rendimento do mês'), 'tela mostra o rendimento do mes');
+check(str_contains($invView0020, 'data-decimal'), 'campos de valor usam a mascara decimal');
+check(str_contains($invView0020, '/investimentos/relatorio'), 'tela aponta para o relatorio');
+check(is_file(__DIR__ . '/../app/Views/investments/report.php'), 'relatorio de investimentos existe');
+$invReport = (string) file_get_contents(__DIR__ . '/../app/Views/investments/report.php');
+check(str_contains($invReport, 'report-filter'), 'relatorio tem filtros de periodo e conta');
+check(str_contains($invReport, 'month_return'), 'relatorio mostra o rendimento por mes');
+$invHistory = (string) file_get_contents(__DIR__ . '/../app/Views/investments/history.php');
+check(str_contains($invHistory, 'investment_valuations') || str_contains($invHistory, 'Atualiza'), 'historico lista as atualizacoes de valor');
+$css0020 = (string) file_get_contents(__DIR__ . '/../public/assets/css/app.css');
+foreach (['.account-block', '.inv-card', '.value-form', '.report-'] as $classe) {
+    check(str_contains($css0020, $classe), 'CSS tem ' . $classe);
+}
+check(str_contains($css0020, '@media print'), 'CSS prepara o relatorio para impressao');
+check(str_contains($css0020, '.compact-hero > .hero-actions'), 'acoes do cabecalho alinhadas a direita');
+check(is_file(__DIR__ . '/InvestmentsTest.php'), 'teste automatizado dos investimentos existe');
+$manual0020 = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
+check(str_contains($manual0020, '**0020**'), 'historico do manual cita a 0020');
+check(str_contains($manual0020, 'Atualizar valor'), 'manual explica a atualizacao de valor');
+check(str_contains($manual0020, 'Relatório de investimentos'), 'manual tem o relatorio de investimentos');
 /* ------------------------------------------------------------------
  | Resultado
  | ---------------------------------------------------------------- */
