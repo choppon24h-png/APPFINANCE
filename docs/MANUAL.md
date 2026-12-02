@@ -562,13 +562,96 @@ Em **Administração → Planos**:
 Administração nunca é limitada por plano: superadministrador e quem tem acesso ao painel
 administrativo continuam vendo tudo, independentemente do prazo.
 
-## 14. Suporte, manual e privacidade
+## 14. Funcionalidades extras e Leitura com IA
+
+**Módulo** é o que você pode abrir (Lançamentos, Contas, Investimentos...).
+**Funcionalidade extra** é um recurso dentro do sistema, com **cota mensal** e liberação
+separada — hoje existe uma: a **Leitura de documentos com IA**.
+
+### Leitor padrão (sem IA) — sempre disponível
+
+No formulário de lançamento, o cartão **Ler documento** aceita foto, print ou arquivo.
+O leitor padrão roda **no seu próprio navegador** e não envia a imagem para nenhum
+serviço externo. Ele:
+
+- lê o **código de barras** (boleto), a **linha digitável**, o **QR Code da NFC-e** e a
+  **conta de consumo** (energia, água, gás), com validação de dígito verificador;
+- faz OCR do texto para achar valor, vencimento, CNPJ e a forma de pagamento;
+- entende **pagamento dividido**: crédito de R$ 44,44 + PIX de R$ 44,43, por exemplo;
+- marca de onde veio cada campo (código, texto ou IA) no chip ao lado do valor;
+- deixa **vazio e destacado** o campo que não conseguiu reconhecer — nada é chutado.
+
+O **código** sempre vence o texto e a IA em valor e vencimento: se a foto diz R$ 1.000,00
+mas o código de barras diz R$ 1.295,62, vale o código.
+
+### Leitura com IA — funcionalidade paga
+
+Com a funcionalidade liberada, aparece o selo **Leitura com IA** no cartão do leitor.
+A imagem é enviada para a **Claude** (Anthropic) ou o **Gemini** (Google), que devolvem
+os campos em JSON: valor, data, CNPJ, pagamentos, categoria sugerida e descrição.
+
+| O que muda com a IA | Detalhe |
+| --- | --- |
+| Cupom amassado ou com pouca luz | reconhece melhor que o OCR do navegador |
+| Campos reconhecidos | aparecem com o chip **da IA** |
+| CNPJ | é conferido na base pública antes de preencher o nome |
+| Cota | cada leitura consome 1 da cota mensal do seu plano ou campanha |
+| Reserva | se o primeiro provedor falhar, o segundo assume automaticamente |
+| Se os dois falharem | a cota é devolvida e o leitor padrão assume — você nunca fica sem |
+
+O aviso de privacidade aparece no próprio cartão do leitor. Em **Meu painel → Meus dados**
+você pode marcar **Não enviar documentos para a IA**: a funcionalidade continua no plano,
+mas nenhuma imagem sai do servidor.
+
+### Onde ver a sua cota
+
+**Meu painel → Meu plano** mostra, em **Funcionalidades extras**, o que está liberado,
+quantas leituras restam no mês e até quando vale (quando é campanha).
+
+### Para o administrador
+
+**Administração → Funcionalidades** (`/admin/funcionalidades`):
+
+- **Interruptor geral** — desliga para todos, inclusive superadmin. É o botão de emergência;
+  o leitor padrão continua funcionando.
+- **Campanha por período** — libera para todos os usuários ou para um plano entre duas
+  datas, com cota própria. É assim que o Plano Livre ganha a IA por tempo limitado sem
+  virar plano pago.
+- **Uma pessoa** — liberar, bloquear (o bloqueio vence plano e campanha) e definir cota.
+- **Planos** — a seção **Funcionalidades extras** no formulário do plano marca o recurso
+  e a cota mensal (vazio = sem limite).
+
+**Administração → Leitura com IA** (`/admin/ia`):
+
+- **Chave da API** — gravada **criptografada** (AES-256-GCM com o `APP_SECRET`); depois de
+  salvar só o final aparece. A chave nunca vai para log, auditoria ou tela.
+- **Prioridade e reserva** — o provedor de prioridade 1 é tentado primeiro; o outro entra
+  como reserva.
+- **Modelo e preços** — usados para estimar o custo de cada leitura no painel.
+- **Orçamento mensal (US$)** — ao atingir o teto, a IA **pausa sozinha** e a administração
+  recebe uma notificação.
+- **Testar conexão** — envia uma imagem mínima e registra o resultado.
+
+Chave definida no `.env` (`CLAUDE_API_KEY` / `GEMINI_API_KEY`) tem **prioridade** sobre a
+salva no painel — útil para não guardar segredo no banco em produção.
+
+### Ordem das regras
+
+1. Interruptor geral (desliga para todos)
+2. Orçamento mensal estourado (pausa a IA)
+3. Módulo de Lançamentos bloqueado no plano
+4. Ajuste do usuário (bloqueio vence tudo)
+5. Campanha vigente (todos ou um plano)
+6. Funcionalidade marcada no plano
+7. Sem nada disso: **negado** — e o leitor padrão continua disponível
+
+## 15. Suporte, manual e privacidade
 
 - **Manual**: esta página, sempre atualizada junto com o sistema.
 - **Suporte técnico**: abre o canal de atendimento (`/_suporte.php`).
 - Seus dados ficam isolados por usuário; ninguém vê lançamentos de outra conta.
 
-## 15. Perguntas frequentes
+## 16. Perguntas frequentes
 
 **Por que meu lançamento não mudou o saldo?** Porque está **Pendente**. Dê baixa
 (botão ✓) ou pague pela fatura, no caso de cartão.
@@ -591,7 +674,24 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 **Perdi o celular do 2FA.** Peça ao administrador para desativar o segundo fator em
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
-## 16. Histórico de versões
+## 17. Histórico de versões
+- **0019 · ajuste de 03/12** — **Funcionalidades extras** e **Leitura de documentos com IA**.
+  Nova camada genérica, separada dos módulos: cada funcionalidade começa **desligada**,
+  tem **cota mensal** e pode ser liberada por plano, por **campanha com prazo** (todos os
+  usuários ou um plano) ou por **usuário**, com bloqueio e interruptor geral. O **leitor
+  padrão** foi reescrito e continua sem IA e sem custo: lê boleto, linha digitável, QR Code
+  da NFC-e, conta de consumo (48 dígitos convertida para 44), faz OCR em camadas e entende
+  **pagamento dividido** (crédito + PIX), com o chip da origem de cada campo e o campo não
+  reconhecido vazio e destacado. A **leitura com IA** (Claude ou Gemini, com reserva
+  automática e volta ao leitor padrão em caso de falha) é funcionalidade paga, configurada
+  em **Administração → Leitura com IA**: chave **criptografada** (AES-256-GCM com
+  `APP_SECRET`, exibida mascarada), modelo, preços por milhão de tokens, prioridade,
+  orçamento mensal em dólar (ao estourar, a IA pausa e a administração é notificada) e
+  teste de conexão. Telas novas: **Administração → Funcionalidades** e **Leitura com IA**,
+  seção **Funcionalidades extras** no formulário do plano, lista no **Meu plano** e opção
+  **Não enviar documentos para a IA** em **Meus dados**. Migration **0019**: `app_settings`,
+  `ai_providers`, `plan_features`, `feature_overrides`, `feature_usage`,
+  `feature_usage_log` e `users.ai_opt_out`.
 - **0018 · ajuste de 02/12** — Módulo **Eventos**: agrupar as contas de uma viagem, festa,
   casamento, obra, curso, evento corporativo ou projeto, com período, **orçamento**,
   situação (planejado, em andamento, encerrado, cancelado) e observação. O lançamento
@@ -683,7 +783,7 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 - **0005** — Catálogo de bancos brasileiros (COMPE).
 - **0004** — Cadastro, login social e painel administrativo.
 
-## 17. Como manter este manual
+## 18. Como manter este manual
 
 Quem altera o sistema (pessoa ou agente) segue esta ordem:
 

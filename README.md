@@ -377,6 +377,28 @@ bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL ú
 Deploy: só arquivos (PHP, JS e CSS) — **nenhuma migration nova**, não é preciso importar
 SQL.
 
+## Funcionalidades extras e leitura com IA (03/12/2026 — rodada 13)
+
+Camada genérica de **funcionalidades** (separada dos módulos), com cota mensal e liberação
+por plano, campanha com prazo ou usuário. Primeira funcionalidade: **leitura de documentos
+com IA** (`ai_ocr`), paga, com Claude e Gemini e reserva automática.
+
+- Catálogo único em `App\Support\Features`; regras em `App\Services\FeatureService`
+  (interruptor geral → orçamento → módulo → usuário → campanha → plano → negado).
+- Tabelas novas (0019): `app_settings`, `ai_providers`, `plan_features`,
+  `feature_overrides`, `feature_usage`, `feature_usage_log` e `users.ai_opt_out`.
+- Chave da IA criptografada com AES-256-GCM (`APP_SECRET`), mascarada na tela e ausente
+  de log/auditoria. `CLAUDE_API_KEY`/`GEMINI_API_KEY` no `.env` têm prioridade.
+- Telas: **Administração → Funcionalidades** (`/admin/funcionalidades`),
+  **Leitura com IA** (`/admin/ia`), seção **Funcionalidades extras** no plano,
+  cota em **Meu plano** e opt-out em **Meus dados**.
+- Leitor padrão reescrito sem IA: QR da NFC-e (online e offline), arrecadação 48→44 com
+  valor e vencimento no campo livre, OCR em camadas, `fixNumeric`, pagamento dividido
+  (crédito + PIX) e chip da origem de cada campo.
+- Testes: `tests/AiFeaturesTest.php` (54 verificações, banco em transação desfeita,
+  provedores falsos, nenhuma API real), `tests/DocumentsTest.php` (63) e
+  `tests/FeaturesTest.php` (764).
+
 ## Módulo de eventos (02/12/2026 — rodada 12)
 `/eventos` agrupa as contas de um acontecimento com começo e fim — viagem, festa,
 casamento, obra, curso, evento corporativo ou projeto pessoal — sem tirar nada do fluxo

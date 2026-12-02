@@ -219,6 +219,45 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 03/12/2026 — funcionalidades extras e leitura com IA (0019)
+O sistema ganhou a camada de **Funcionalidades** (`/admin/funcionalidades`) e a
+**Leitura de documentos com IA** (`/admin/ia`), com cota mensal, campanha por prazo,
+liberação por usuário, interruptor geral e orçamento em dólar. O leitor padrão continua
+funcionando sem nenhuma chave.
+
+1. **Banco**: a versão do código passou a ser `0019`. O sistema aplica sozinho ao abrir a
+   primeira página (com `AUTO_MIGRATE=true`). Para controlar na mão, importe
+   `database/sql/atualizar_0019_funcionalidades_ia.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0019 pelo navegador.
+2. **Arquivos novos**:
+   - `database/migrations/0019_features_ai.sql`
+   - `database/sql/atualizar_0019_funcionalidades_ia.sql`
+   - `database/postgresql/0019_features_ai.pg.sql`
+   - `app/Support/Features.php`, `app/Services/FeatureService.php`
+   - `app/Models/{Setting,PlanFeature,FeatureOverride,FeatureUsage,AiProviderConfig}.php`
+   - `app/Services/Ai/*` (`KeyVault`, `AiSettings`, `AiDocumentReader`, `ClaudeProvider`,
+     `GeminiProvider`, `DocumentAiPrompt`, `HttpJson`, `DocumentVisionProvider`)
+   - `app/Controllers/{AdminFeatureController,AdminAiController}.php`
+   - `app/Views/admin/{features,feature_show,ai}.php`
+3. **Arquivos alterados principais**: `app/Core/Schema.php` (0019), `public/_atualizar.php`
+   (0019), `routes/web.php`, `app/Views/layout/app_header.php` (menu),
+   `app/Controllers/{AdminPlanController,ProfileController,DocumentController,TransactionController}.php`,
+   `app/Views/admin/{plan_form,plans,user_show}.php`, `app/Views/profile/index.php`,
+   `app/Views/transactions/_document_reader.php`, `public/assets/{js/documents.js,css/app.css}`,
+   `docs/MANUAL.md`, `README.md`, `.env.example`.
+4. **Chaves (opcional)**: sem chave, ninguém usa IA e o leitor padrão atende. Para ligar,
+   abra **Administração → Leitura com IA**, cole a chave da Claude ou do Gemini, escolha o
+   modelo, salve e clique em **Testar conexão**. Alternativa: `CLAUDE_API_KEY` /
+   `GEMINI_API_KEY` no `.env` (tem prioridade sobre o painel).
+5. **Liberar para alguém**: marque **Funcionalidades extras** no plano (com cota) ou crie
+   uma **campanha** com data de início e fim em `/admin/funcionalidades`. Para o Plano
+   Livre, a campanha é o caminho — não é preciso trocar o plano de ninguém.
+6. **Custo**: preencha o preço por milhão de tokens de cada provedor e defina o
+   **orçamento mensal** em dólar. Ao atingir o teto, a IA pausa e a administração recebe
+   notificação; nada mais é cobrado.
+7. **Conferência**: depois de importar, a consulta final deve mostrar
+   `tabelas_0019 = 6`, `coluna_ai_opt_out = 1` e `provedores = 2`.
+
 ## Rodada 02/12/2026 — módulo de eventos (0018)
 O sistema ganhou **Eventos** (`/eventos`): agrupar as contas de uma viagem, festa,
 casamento, obra, curso ou projeto, com período, orçamento opcional e situação. O
