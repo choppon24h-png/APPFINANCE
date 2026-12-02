@@ -372,6 +372,15 @@ class DocumentAnalyzer
         if ($slug === null) {
             return ['slug' => null, 'id' => null, 'name' => null, 'source' => 'nenhuma'];
         }
+        // 3. Nome igual à categoria do leitor: "Supermercado" ganha de
+        // "Alimentação", mesmo que a de alimentação venha antes na lista.
+        foreach ($categorias as $cat) {
+            $cat = (array) $cat;
+            $nome = TextExtractor::normalize((string) ($cat['name'] ?? ''));
+            if ($nome !== '' && $nome === $slug) {
+                return ['slug' => $slug, 'id' => (int) $cat['id'], 'name' => (string) $cat['name'], 'source' => 'texto'];
+            }
+        }
         $mapa = [
             'supermercado' => ['supermercado', 'mercado', 'atacado', 'alimentacao', 'compra'],
             'alimentacao'  => ['alimentacao', 'restaurante', 'lanchonete', 'padaria'],

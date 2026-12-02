@@ -170,6 +170,13 @@ check($s['duplicate'] === true, 'Duplicidade sinalizada quando o codigo ja exist
 check($s['category_id'] === 5, 'Categoria de alimentacao sugerida', 5, $s['category_id']);
 check($s['cost_center_id'] === null, 'Sem imovel vinculado o centro de custo fica vazio (nada de chute)', null, $s['cost_center_id']);
 
+$analise = DocumentAnalyzer::analyze($r, $textoCupom, [
+    'today' => '2026-11-27',
+    'cost_centers' => [],
+    'categories' => [['id' => 5, 'name' => 'Alimentação'], ['id' => 2, 'name' => 'Supermercado']],
+]);
+check($analise['suggestion']['category_id'] === 2, 'Supermercado ganha de Alimentacao quando as duas existem', 2, $analise['suggestion']['category_id']);
+
 /* ------------------------------------------------------------------ */
 grupo('8. Digitos verificadores (mod 10 e mod 11)');
 
