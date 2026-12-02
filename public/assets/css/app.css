@@ -236,7 +236,9 @@ p { margin: 0 0 10px; }
 .page-heading { margin: 4px 0 4px; font-size: clamp(23px, 2.4vw, 31px); line-height: 1.15; letter-spacing: -.035em; }
 .page-subtitle { margin: 0; max-width: 620px; color: var(--muted); font-size: 13px; }
 .hero-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-
+.compact-hero { gap: 16px; }
+.compact-hero .page-subtitle { max-width: 520px; }
+.compact-hero > .hero-actions { justify-content: flex-end; flex: 0 0 auto; }
 .period-switcher, .toggle-links {
     display: inline-flex; gap: 2px; padding: 3px;
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
@@ -1008,9 +1010,10 @@ body.auth-body {
     .quick-add b { display: none; }
     .quick-add { padding: 5px; }
     .hero-row { flex-direction: column; align-items: flex-start; gap: 11px; margin-bottom: 16px; }
-    .compact-hero { flex-direction: row; align-items: flex-end; }
-    .compact-hero > .hero-actions { flex: 1 1 100%; }
-    .hero-actions .button { flex: 1; }
+    .compact-hero { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .compact-hero .page-subtitle { max-width: 100%; }
+    .compact-hero > .hero-actions { flex: 0 1 auto; width: 100%; justify-content: flex-start; }
+    .hero-actions .button { flex: 1 1 auto; }
     .kpi-grid, .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .kpi-card, .metric-card { min-height: 108px; padding: 13px 12px; }
     .kpi-value, .metric-value { font-size: 15.5px; margin-top: 7px; }
@@ -1837,3 +1840,136 @@ body.auth-body {
 /* Avisos de uma linha: sem flex, para o texto não quebrar em pedaços */
 .alert-info, .alert-warning { display: block; line-height: 1.65; }
 .alert-info code, .alert-warning code { background: rgba(255, 255, 255, .08); padding: 1px 5px; border-radius: 5px; }
+
+/* ============================================================
+   Investimentos: contas, atualização de valor e relatório (0020)
+   ============================================================ */
+.account-block { margin-bottom: 14px; }
+.account-block-head {
+    display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    align-items: flex-start; padding-bottom: 12px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
+}
+.account-block-title h3 { margin: 2px 0; font-size: 15px; color: var(--text-strong); }
+.account-block-title small { color: var(--muted); font-size: 10.5px; }
+.account-block-totals { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.account-block-totals div { display: flex; flex-direction: column; gap: 1px; }
+.account-block-totals span {
+    color: var(--muted); font-size: 9px; font-weight: 800;
+    letter-spacing: .08em; text-transform: uppercase;
+}
+.account-block-totals strong { font-size: 14px; color: var(--text); }
+.account-block-totals small { color: var(--muted); font-size: 10px; }
+
+.inv-list { display: flex; flex-direction: column; gap: 10px; }
+.inv-card {
+    border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px;
+    background: rgba(18, 37, 74, .35);
+}
+.inv-card-head { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.inv-card-title { display: flex; gap: 8px; align-items: flex-start; }
+.inv-card-title strong { display: block; color: var(--text); font-size: 13px; }
+.inv-card-title small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+.inv-card-title .currency-chips { margin: 4px 0 0; }
+.inv-card-values { display: flex; gap: 22px; flex-wrap: wrap; }
+.inv-card-values div { display: flex; flex-direction: column; gap: 1px; }
+.inv-card-values span {
+    color: var(--muted); font-size: 9px; font-weight: 800;
+    letter-spacing: .07em; text-transform: uppercase;
+}
+.inv-card-values strong { font-size: 13.5px; color: var(--text); }
+.inv-card-values small { color: var(--muted); font-size: 10px; }
+
+.value-form {
+    display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-soft);
+}
+.value-form label { display: flex; flex-direction: column; gap: 4px; }
+.value-form label > span {
+    color: var(--muted); font-size: 9px; font-weight: 800;
+    letter-spacing: .07em; text-transform: uppercase;
+}
+.value-form input[type="text"], .value-form input[type="date"] {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 8px 10px; font-size: 12px; font-family: inherit;
+}
+.value-form .input-prefix {
+    display: flex; align-items: center; gap: 6px; background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 0 10px;
+}
+.value-form .input-prefix b { color: var(--muted); font-size: 11px; }
+.value-form .input-prefix input {
+    border: 0; background: transparent; padding: 8px 0; width: 118px;
+    color: var(--text); font-size: 12px; font-family: inherit;
+}
+.value-form .value-note { flex: 1; min-width: 160px; }
+.value-form .value-note input { width: 100%; }
+.value-form input:focus, .value-form .input-prefix:focus-within { outline: 2px solid rgba(59, 139, 255, .45); outline-offset: 1px; }
+
+.account-empty { display: flex; flex-direction: column; gap: 6px; }
+.account-empty p { color: var(--muted-2); font-size: 12px; max-width: 780px; margin: 0; }
+.account-empty .value-form { margin-top: 6px; border-top: 0; padding-top: 0; }
+
+.inv-card-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.inv-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.inv-links a { color: var(--brand-blue-2); font-size: 11px; font-weight: 600; text-decoration: none; }
+.inv-links a:hover { text-decoration: underline; }
+.inv-last { color: var(--muted); font-size: 10px; }
+.inv-foreign-note {
+    margin-top: 10px; padding: 8px 10px; border-left: 3px solid var(--brand-blue);
+    background: rgba(31, 111, 224, .10); border-radius: 0 6px 6px 0;
+    color: var(--muted-2); font-size: 11px;
+}
+.inv-foreign-note a { color: var(--brand-blue-2); font-weight: 600; }
+
+/* Relatório de investimentos */
+.report-filter { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+.report-filter label { display: flex; flex-direction: column; gap: 4px; }
+.report-filter label span {
+    color: var(--muted); font-size: 9px; font-weight: 800;
+    letter-spacing: .07em; text-transform: uppercase;
+}
+.report-filter input, .report-filter select {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); padding: 8px 10px; font-size: 12px; font-family: inherit;
+}
+.report-account { margin: 14px 0 6px; font-size: 12.5px; color: var(--text-strong); }
+.report-account small { color: var(--muted); font-weight: 500; font-size: 10.5px; margin-left: 6px; }
+.report-table tfoot th { background: rgba(18, 37, 74, .5); font-size: 10.5px; color: var(--text); }
+.report-empty { color: var(--muted); font-size: 11px; margin: 0 0 8px; }
+.report-foot { color: var(--muted); font-size: 10px; margin-top: 12px; }
+
+@media (max-width: 760px) {
+    .account-block-totals { width: 100%; justify-content: space-between; }
+    .inv-card-values { gap: 14px; }
+    .value-form { align-items: stretch; }
+    .value-form label { flex: 1 1 45%; }
+    .value-form .value-note { flex: 1 1 100%; }
+    .value-form button { flex: 1 1 100%; }
+}
+
+@media print {
+    .sidebar, .topbar, .hero-actions, .report-filter, .flash, .toast,
+    .topbar-actions, .sidebar-overlay, .app-footer { display: none !important; }
+    .app-shell, .app-main, .content, main { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    body { background: #fff !important; color: #111 !important; }
+    .panel, .metric-card, .inv-card {
+        background: #fff !important; border-color: #ccc !important; box-shadow: none !important;
+    }
+    .metric-value, .data-table td, .data-table th, .data-table strong,
+    h2, h3, h4, strong, .report-account { color: #111 !important; }
+    .metric-note, .data-table td small, .modality-original, .report-foot { color: #555 !important; }
+    .positive { color: #0a7a33 !important; }
+    .negative { color: #a11 !important; }
+    .data-table { min-width: 0 !important; }
+    .report-page { padding: 0 !important; }
+}
+
+/* Linha das cotacoes na tela de investimentos: texto + atalho de atualizar */
+.quote-line { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin: -4px 0 18px; }
+.quote-line .quote-stamp { margin: 0; max-width: 900px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.link-button {
+    padding: 0; border: 0; background: none; color: var(--brand-blue-2);
+    font-size: 11.5px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+.link-button:hover { color: var(--text-strong); }
