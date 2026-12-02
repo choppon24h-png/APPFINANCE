@@ -1,0 +1,20 @@
+{
+  "document_type": "nfce",
+  "issuer_name": "SANTO GRILL",
+  "issuer_cnpj": "29507715000117",
+  "issue_date": "2026-12-01",
+  "issue_time": "18:41",
+  "due_date": null,
+  "total_amount": 88.87,
+  "payments": [
+    {"method": "credito", "amount": 44.44, "authorization": "A1B2C3"},
+    {"method": "pix", "amount": 44.43, "authorization": null}
+  ],
+  "barcode_line": null,
+  "access_key": "35261229507715000117650010000001231000001237",
+  "utility": {"kind": null, "customer_code": null, "reference_month": null},
+  "suggested_category": "Supermercado",
+  "description": "SANTO GRILL - CUPOM FISCAL 01/12/2026",
+  "confidence": "alta",
+  "notes": "Simulacao gravada da foto do cupom; nenhuma API real foi chamada."
+}

@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0018', 'versao de schema esperada pelo codigo', '0018', Schema::version());
+check(Schema::version() === '0019', 'versao de schema esperada pelo codigo', '0019', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -281,8 +281,8 @@ $textoManual = is_file($manual) ? (string) file_get_contents($manual) : '';
 foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Eventos',
           '## 5. Cartão de crédito e fatura', '## 6. Importação em lote', '## 9. Patrimônio',
           '## 10. Relatórios', '## 12. Painel do usuário, notificações e 2FA',
-          '## 13. Planos e código promocional', '## 16. Histórico de versões',
-          '## 17. Como manter este manual'] as $secao) {
+          '## 13. Planos e código promocional', '## 14. Funcionalidades extras e Leitura com IA',
+          '## 17. Histórico de versões', '## 18. Como manter este manual'] as $secao) {
     check(str_contains($textoManual, $secao), 'manual tem a secao "' . $secao . '"');
 }
 check(str_contains($textoManual, '**0011**'), 'historico do manual cita a versao 0011');
@@ -1012,6 +1012,146 @@ if (is_file($sqlAvulso0018)) {
 }
 check(is_file(__DIR__ . '/../database/postgresql/0018_events.pg.sql'), 'versao PostgreSQL da 0018 gerada');
 check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0018_events.sql'), 'atualizador web conhece a 0018');
+
+/* ------------------------------------------------------------------
+ | Funcionalidades extras e leitura com IA (0019)
+ | ---------------------------------------------------------------- */
+grupo('Funcionalidades (0019): catalogo e regras');
+
+use App\Services\Ai\DocumentAiPrompt;
+use App\Services\Ai\KeyVault;
+use App\Support\Features;
+
+check(Features::existe('ai_ocr'), 'catalogo conhece a funcionalidade ai_ocr');
+check(Features::rotulo('ai_ocr') === 'Leitura de documentos com IA', 'rotulo da funcionalidade', 'Leitura de documentos com IA', Features::rotulo('ai_ocr'));
+check(Features::curto('ai_ocr') === 'IA OCR', 'nome curto para selos', 'IA OCR', Features::curto('ai_ocr'));
+check(Features::modulo('ai_ocr') === 'transactions', 'funcionalidade exige o modulo de lancamentos', 'transactions', Features::modulo('ai_ocr'));
+check(Features::temCota('ai_ocr') === true, 'funcionalidade tem cota mensal');
+check(Features::cotaPadrao('ai_ocr') === 100, 'cota padrao de 100 leituras', 100, Features::cotaPadrao('ai_ocr'));
+check(Features::unidade('ai_ocr', 1) === 'leitura', 'singular da unidade', 'leitura', Features::unidade('ai_ocr', 1));
+check(Features::unidade('ai_ocr', 3) === 'leituras', 'plural da unidade', 'leituras', Features::unidade('ai_ocr', 3));
+check(Features::selo('ai_ocr', 100) === 'IA OCR · 100/mês', 'selo do plano', 'IA OCR · 100/mês', Features::selo('ai_ocr', 100));
+check(Features::selo('ai_ocr', null) === 'IA OCR · 100/mês', 'selo sem cota usa a padrao', 'IA OCR · 100/mês', Features::selo('ai_ocr', null));
+check(Features::textoCota('ai_ocr', 50) === '50 leituras por mês', 'texto de cota do plano', '50 leituras por mês', Features::textoCota('ai_ocr', 50));
+check(Features::get('nao_existe') === null, 'funcionalidade desconhecida devolve null');
+check(count(Features::chaves()) === 1, 'catalogo com uma funcionalidade nesta rodada', 1, count(Features::chaves()));
+
+grupo('Funcionalidades (0019): chave da IA protegida');
+
+// Sem bootstrap: o teste injeta um segredo so para exercitar a criptografia.
+$_ENV['APP_SECRET'] = $_ENV['APP_SECRET'] ?? 'teste_somase_segredo_32_caracteres';
+$chaveTeste = 'sk-ant-api03-EXEMPLO-1234567890abcdef';
+$guardada = KeyVault::criptografar($chaveTeste);
+check(is_string($guardada) && str_starts_with((string) $guardada, 'v1:'), 'chave gravada com prefixo de versao v1');
+check(!str_contains((string) $guardada, 'EXEMPLO'), 'texto cifrado nao contem a chave em claro');
+check(KeyVault::descriptografar($guardada) === $chaveTeste, 'ida e volta da criptografia preserva a chave');
+check(KeyVault::descriptografar('lixo') === null, 'texto invalido nao vira chave');
+$mascara = KeyVault::mascarar($chaveTeste);
+check(str_contains($mascara, '…'), 'mascara usa reticencias no meio', true, $mascara);
+check(!str_contains($mascara, 'EXEMPLO'), 'mascara nao revela o miolo da chave');
+check(strlen($mascara) <= 12, 'mascara e curta', true, strlen($mascara));
+check(KeyVault::mascarar('') === '', 'chave vazia nao gera mascara');
+check(KeyVault::criptografar('') === null, 'chave vazia nao e gravada');
+
+grupo('Funcionalidades (0019): resposta da IA normalizada');
+
+$bruto = [
+    'document_type' => 'NFC-E',
+    'total_amount'  => 'R$ 88,87',
+    'issue_date'    => '01/12/2026',
+    'issuer'        => ['name' => '  SANTO GRILL  ', 'cnpj' => '29.507.715/0001-17'],
+    'payments'      => [
+        ['method' => 'CREDITO', 'amount' => '44,44', 'authorization' => 'A1'],
+        ['method' => 'pix', 'amount' => '44,43'],
+        ['method' => 'pix', 'amount' => '0'],
+        ['method' => 'voucher', 'amount' => '5,00'],
+    ],
+    'confidence'    => 'ALTA',
+];
+$limpo = DocumentAiPrompt::normalizar($bruto);
+check($limpo['document_type'] === 'nfce', 'tipo do documento em minusculas', 'nfce', $limpo['document_type']);
+check(quase((float) $limpo['total_amount'], 88.87), 'valor total convertido', 88.87, $limpo['total_amount']);
+check($limpo['issue_date'] === '2026-12-01', 'data convertida para ISO', '2026-12-01', $limpo['issue_date']);
+check($limpo['issuer_name'] === 'SANTO GRILL', 'nome do emissor sem espacos', 'SANTO GRILL', $limpo['issuer_name']);
+check($limpo['issuer_cnpj'] === '29507715000117', 'CNPJ so com digitos', '29507715000117', $limpo['issuer_cnpj']);
+check(count($limpo['payments']) === 3, 'pagamento zerado descartado e desconhecido vira outro', 3, count($limpo['payments']));
+check($limpo['payments'][0]['method'] === 'credito', 'metodo de pagamento normalizado', 'credito', $limpo['payments'][0]['method']);
+check($limpo['confidence'] === 'alta', 'confianca normalizada', 'alta', $limpo['confidence']);
+$vazio = DocumentAiPrompt::normalizar([]);
+foreach (['document_type', 'total_amount', 'issue_date', 'due_date', 'issuer_name', 'issuer_cnpj', 'payments', 'confidence'] as $campo) {
+    check(array_key_exists($campo, $vazio), 'normalizacao garante a chave ' . $campo);
+}
+check($vazio['payments'] === [], 'sem pagamentos devolve lista vazia');
+check(DocumentAiPrompt::schema()['type'] === 'object', 'schema JSON para a Claude');
+check(isset(DocumentAiPrompt::schemaGemini()['properties']), 'schema convertido para o Gemini');
+check(!isset(DocumentAiPrompt::schemaGemini()['additionalProperties']), 'Gemini nao recebe additionalProperties');
+
+grupo('Funcionalidades (0019): migration, SQL e telas');
+
+$migracao0019 = (string) file_get_contents(__DIR__ . '/../database/migrations/0019_features_ai.sql');
+check(substr_count($migracao0019, 'CREATE TABLE IF NOT EXISTS') === 6, 'migration 0019 cria as 6 tabelas', 6, substr_count($migracao0019, 'CREATE TABLE IF NOT EXISTS'));
+foreach (['app_settings', 'ai_providers', 'plan_features', 'feature_overrides', 'feature_usage', 'feature_usage_log'] as $tabela) {
+    check(str_contains($migracao0019, $tabela), 'migration 0019 cria ' . $tabela);
+}
+check(str_contains($migracao0019, 'ai_opt_out'), 'migration 0019 adiciona users.ai_opt_out');
+check(str_contains($migracao0019, 'feature_kill_switch.ai_ocr'), 'migration 0019 semeia o interruptor geral');
+check(str_contains($migracao0019, 'ai_monthly_budget_usd'), 'migration 0019 semeia o orcamento de IA');
+check(str_contains($migracao0019, "'claude'") && str_contains($migracao0019, "'gemini'"), 'migration 0019 semeia os dois provedores');
+check(str_contains($migracao0019, 'uq_plan_features'), 'plan_features tem chave unica por plano/funcionalidade');
+check(str_contains($migracao0019, 'custo_micros') || str_contains($migracao0019, 'cost_micros'), 'consumo guarda custo em micros');
+
+check(str_contains($schemaPhp, '0019_features_ai.sql'), 'Schema conhece a 0019');
+check(Schema::version() === '0019', 'versao do schema avanca para 0019', '0019', Schema::version());
+foreach (['app_settings', 'ai_providers', 'plan_features', 'feature_overrides', 'feature_usage', 'feature_usage_log'] as $tabela) {
+    check(Schema::migrationForTable($tabela) === '0019_features_ai.sql', $tabela . ' mapeada para a 0019', '0019', (string) Schema::migrationForTable($tabela));
+}
+
+$sqlAvulso0019 = __DIR__ . '/../database/sql/atualizar_0019_funcionalidades_ia.sql';
+check(is_file($sqlAvulso0019), 'SQL avulso da 0019 disponivel para o phpMyAdmin');
+if (is_file($sqlAvulso0019)) {
+    $conteudo0019 = (string) file_get_contents($sqlAvulso0019);
+    check(substr_count($conteudo0019, 'CREATE TABLE IF NOT EXISTS') === 6, 'SQL avulso idempotente com as 6 tabelas', 6, substr_count($conteudo0019, 'CREATE TABLE IF NOT EXISTS'));
+    check(str_contains($conteudo0019, 'ai_opt_out'), 'SQL avulso acrescenta a coluna sem recriar a tabela');
+    check(str_contains($conteudo0019, 'SELECT'), 'SQL avulso traz a conferencia final');
+}
+check(is_file(__DIR__ . '/../database/postgresql/0019_features_ai.pg.sql'), 'versao PostgreSQL da 0019 gerada');
+check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0019_features_ai.sql'), 'atualizador web conhece a 0019');
+
+$rotasTexto = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+foreach (['/admin/funcionalidades', '/admin/ia', '/perfil/ia'] as $rota) {
+    check(str_contains($rotasTexto, $rota), 'rota registrada: ' . $rota);
+}
+check(class_exists(\App\Controllers\AdminFeatureController::class), 'existe o AdminFeatureController');
+check(class_exists(\App\Controllers\AdminAiController::class), 'existe o AdminAiController');
+check(class_exists(\App\Services\FeatureService::class), 'existe o FeatureService');
+check(class_exists(\App\Services\Ai\AiDocumentReader::class), 'existe o AiDocumentReader');
+foreach (['admin/features.php', 'admin/feature_show.php', 'admin/ai.php'] as $view) {
+    check(is_file(__DIR__ . '/../app/Views/' . $view), 'tela existe: ' . $view);
+}
+
+$menuAdmin = (string) file_get_contents(__DIR__ . '/../app/Views/layout/app_header.php');
+check(str_contains($menuAdmin, '/admin/funcionalidades'), 'menu administrativo tem Funcionalidades');
+check(str_contains($menuAdmin, '/admin/ia'), 'menu administrativo tem Leitura com IA');
+
+$planoForm = (string) file_get_contents(__DIR__ . '/../app/Views/admin/plan_form.php');
+check(str_contains($planoForm, 'Funcionalidades extras'), 'formulario do plano tem a secao de funcionalidades');
+check(str_contains($planoForm, 'feature_quota['), 'formulario do plano pede a cota por funcionalidade');
+
+$perfilView = (string) file_get_contents(__DIR__ . '/../app/Views/profile/index.php');
+check(str_contains($perfilView, 'N\u00e3o enviar documentos para a IA') || str_contains($perfilView, 'ai_opt_out'), 'perfil tem o opt-out da IA');
+check(str_contains($perfilView, 'Funcionalidades extras'), 'perfil mostra as funcionalidades do plano');
+
+$jsDocumentos = (string) file_get_contents(__DIR__ . '/../public/assets/js/documents.js');
+check(str_contains($jsDocumentos, 'MultiFormatReader'), 'leitor do navegador usa ZXing');
+check(str_contains($jsDocumentos, 'data-split-payments'), 'leitor permite dividir o pagamento');
+$css0019 = (string) file_get_contents(__DIR__ . '/../public/assets/css/app.css');
+foreach (['.doc-ai-badge', '.doc-payments', '.feature-row', '.feature-facts', '.ai-grid'] as $classe) {
+    check(str_contains($css0019, $classe), 'CSS tem ' . $classe);
+}
+
+$manual0019 = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
+check(str_contains($manual0019, '**0019**'), 'historico do manual cita a 0019');
+check(str_contains($manual0019, 'Funcionalidades extras e Leitura com IA'), 'manual tem a secao de funcionalidades e IA');
 
 /* ------------------------------------------------------------------
  | Resultado

@@ -91,7 +91,8 @@ check($r['kind'] === 'arrecadacao', 'Conta de energia reconhecida como arrecadac
 check($r['code_valid'] === true, 'Blocos da arrecadacao com DV valido', true, $r['code_valid']);
 check($r['segment'] === '3', 'Segmento 3 (energia)', '3', $r['segment']);
 check(str_contains($r['label'], 'energia'), 'Rotulo indica conta de energia', 'Conta de energia', $r['label']);
-check(abs($r['amount'] - 195.79) < 0.001, 'Valor embutido nas posicoes 5-15 (R$ 195,79)', 195.79, $r['amount']);
+check(abs($r['amount'] - 157.90) < 0.001, 'Valor lido no campo livre apos 48 -> 44 (R$ 157,90)', 157.90, $r['amount']);
+check($r['due_date'] === '2026-12-18', 'Vencimento no campo livre (18/12/2026)', '2026-12-18', $r['due_date']);
 $r44a = CodeParser::parse(substr($energia, 0, 12) . substr($energia, 12, 0)); // 12 digitos: nao e documento
 check($r44a === null, 'Linha curta nao e confundida com documento', null, $r44a);
 
@@ -167,7 +168,7 @@ check(abs($s['amount'] - 89.90) < 0.001, 'Total do cupom R$ 89,90', 89.90, $s['a
 check($s['status'] === 'paid', 'Cupom ja pago entra como pago', 'paid', $s['status']);
 check($s['duplicate'] === true, 'Duplicidade sinalizada quando o codigo ja existe', true, $s['duplicate']);
 check($s['category_id'] === 5, 'Categoria de alimentacao sugerida', 5, $s['category_id']);
-check($s['cost_center_id'] === 2, 'Centro de custo padrao quando so ha um imovel', 2, $s['cost_center_id']);
+check($s['cost_center_id'] === null, 'Sem imovel vinculado o centro de custo fica vazio (nada de chute)', null, $s['cost_center_id']);
 
 /* ------------------------------------------------------------------ */
 grupo('8. Digitos verificadores (mod 10 e mod 11)');
