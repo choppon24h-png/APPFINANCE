@@ -20,8 +20,9 @@ class DocumentAnalyzer
     /** Palavra encontrada no texto => categoria do sistema (slug próprio). */
     private const PALAVRAS_CATEGORIA = [
         'alimentacao'  => ['restaurante', 'lanchonete', 'padaria', 'pizzaria', 'ifood', 'cafeteria'],
-        'supermercado' => ['supermercado', 'super mercad', 'atacad', 'mercearia', 'hortifruti', 'hipermercado',
-                           'carrefour', 'assai', 'pao de acucar', 'alimento', 'comercio de alimento', 'empa'],
+        'supermercado' => ['supermercado', 'super mercad', 'mercado', 'atacad', 'mercearia', 'hortifruti', 'hipermercado',
+                           'carrefour', 'assai', 'atacadao', 'pao de acucar', 'guanabara', 'prezunic', 'sonda',
+                           'alimento', 'comercio de alimento', 'empa'],
         'energia'      => ['energia', 'luz', 'cpfl', 'enel', 'cemig', 'copel', 'light', 'equatorial', 'neoenergia', 'eletrobras', 'eletropaulo'],
         'agua'         => ['agua', 'sabesp', 'copasa', 'sanepar', 'cedae', 'saneamento', 'esgoto'],
         'telefonia'    => ['telefone', 'internet', 'vivo', 'claro', 'tim ', 'oi ', 'banda larga', 'telecom'],
