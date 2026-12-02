@@ -64,6 +64,31 @@ $prazoPlano = \App\Services\PlanService::textoPrazo($plano['expira'] ?? null, $p
     </form>
 </section>
 
+<?php $iaResolvida = $funcionalidades['ai_ocr'] ?? null; ?>
+<?php if ($iaResolvida && $iaResolvida['enabled']): ?>
+<section class="panel" id="privacidade-ia">
+    <div class="panel-heading"><div><span class="eyebrow">Privacidade</span><h3>Leitura de documentos com IA</h3></div></div>
+    <p class="page-subtitle">
+        Quando você usa a leitura com IA, a foto do cupom é enviada para a Claude ou o Gemini apenas
+        para extrair valor, data, CNPJ e pagamentos. Desmarcar abaixo desliga isso para você — o leitor
+        padrão, que roda no seu navegador, continua funcionando normalmente.
+    </p>
+    <form method="post" action="/perfil/ia" class="form-card compact-form">
+        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">
+        <label class="invoice-radio field-wide">
+            <input type="checkbox" name="ai_opt_out" value="1" <?= !empty($iaOptOut) ? 'checked' : '' ?>>
+            <span>
+                <strong>Não enviar documentos para a IA</strong>
+                <small>Você mantém a funcionalidade no plano, mas nenhuma imagem sai do servidor.</small>
+            </span>
+        </label>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Salvar preferência de IA</button>
+        </div>
+    </form>
+</section>
+<?php endif; ?>
+
 <?php elseif ($aba === 'plano'): ?>
 <?php
 $modulosPlano = $plano['modulos'] ?? null;
@@ -109,6 +134,45 @@ $vencido = !empty($plano['vencido']);
         </div>
     <?php endif; ?>
 </section>
+
+<?php if (!empty($funcionalidades)): ?>
+<section class="panel">
+    <div class="panel-heading">
+        <div><span class="eyebrow">Funcionalidades extras</span><h3>O que o seu plano libera além dos módulos</h3></div>
+    </div>
+    <p class="page-subtitle">
+        Recursos opcionais com cota mensal. Alguns podem estar liberados por campanha, com data para terminar.
+    </p>
+    <ul class="feature-user-list">
+        <?php foreach ($funcionalidades as $chave => $f): ?>
+            <li class="<?= $f['enabled'] ? 'is-on' : 'is-off' ?>">
+                <div class="feature-user-main">
+                    <strong><?= htmlspecialchars(\App\Support\Features::rotulo((string) $chave)) ?></strong>
+                    <small><?= htmlspecialchars((string) $f['source_label']) ?></small>
+                </div>
+                <div class="feature-user-side">
+                    <?php if (!$f['enabled']): ?>
+                        <span class="status-badge status-inactive">não incluída</span>
+                    <?php elseif ($f['remaining'] === null): ?>
+                        <span class="status-badge status-active">sem limite</span>
+                    <?php else: ?>
+                        <span class="status-badge status-<?= (int) $f['remaining'] > 0 ? 'active' : 'pending' ?>">
+                            <?= (int) $f['remaining'] ?> de <?= (int) $f['quota'] ?> <?= htmlspecialchars(\App\Support\Features::unidade((string) $chave, (int) $f['quota'])) ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if (!empty($f['until'])): ?>
+                        <small class="muted-text">até <?= date('d/m/Y', strtotime((string) $f['until'])) ?></small>
+                    <?php endif; ?>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <p class="field-hint">
+        Quer liberar antes? Fale com o suporte. A administração pode liberar por campanha ou direto no seu usuário,
+        sem trocar o seu plano.
+    </p>
+</section>
+<?php endif; ?>
 
 <?php if ($voucherLigado): ?>
 <section class="panel">

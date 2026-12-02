@@ -31,6 +31,30 @@ class CodeParser
      */
     public static function detect(array $codes, string $text = ''): ?array
     {
+        // 1. QR Code da NFC-e (online e offline) e QR antigo com chNFe/vNF/dhEmi.
+        //    O QR é a fonte mais confiável: traz a chave, o valor total e o dia.
+        $qr = [];
+        foreach ($codes as $code) {
+            $info = self::fromQr((string) $code);
+            if ($info !== null) {
+                $qr[] = $info;
+            }
+        }
+        if ($text !== '') {
+            foreach (self::urlsNoTexto($text) as $url) {
+                $info = self::fromQr($url);
+                if ($info !== null) {
+                    $qr[] = $info;
+                }
+            }
+        }
+        foreach ($qr as $info) {
+            $parsed = self::parse($info['chave']);
+            if ($parsed !== null && $parsed['kind'] === 'nfce') {
+                return self::aplicarQr($parsed, $info);
+            }
+        }
+
         $candidatos = [];
         foreach ($codes as $code) {
             $digits = self::digits($code);
@@ -69,6 +93,116 @@ class CodeParser
             }
         }
         return null;
+    }
+
+    /**
+     * Extrai a chave (e o valor/dia, quando houver) de um QR Code de documento.
+     *
+     * Formatos aceitos:
+     *  - NFC-e online : https://.../qrcode?p=CHAVE|2|1|1|HASH
+     *  - NFC-e offline: CHAVE|2|1|DIA|VALOR|...
+     *  - QR antigo    : ...?chNFe=CHAVE&vNF=187.35&dhEmi=hexadecimal
+     *
+     * @return array{chave:string,amount:?float,day:?int,url:string}|null
+     */
+    public static function fromQr(string $codigo): ?array
+    {
+        $codigo = trim($codigo);
+        if ($codigo === '') {
+            return null;
+        }
+        $texto = rawurldecode($codigo);
+        $texto = str_replace(['%7C', '%7c'], '|', $texto);
+
+        // QR antigo com parametros nomeados.
+        if (stripos($texto, 'chnfe=') !== false) {
+            $query = [];
+            $parte = str_contains($texto, '?') ? substr($texto, strpos($texto, '?') + 1) : $texto;
+            foreach (explode('&', $parte) as $par) {
+                if (!str_contains($par, '=')) {
+                    continue;
+                }
+                [$k, $v] = explode('=', $par, 2);
+                $query[strtolower(trim($k))] = trim($v);
+            }
+            $chave = self::digits($query['chnfe'] ?? '');
+            if (strlen($chave) !== 44) {
+                return null;
+            }
+            $valor = isset($query['vnf']) ? (float) str_replace(',', '.', $query['vnf']) : null;
+            $dia = null;
+            if (!empty($query['dhemi']) && ctype_xdigit($query['dhemi'])) {
+                $data = @hex2bin($query['dhemi']);
+                if (is_string($data) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $data, $m)) {
+                    $dia = (int) $m[3];
+                }
+            }
+            return ['chave' => $chave, 'amount' => $valor ?: null, 'day' => $dia, 'url' => $codigo];
+        }
+
+        // QR com campos separados por "|" (dentro de ?p= ou solto).
+        $campos = null;
+        if (preg_match('/[?&]p=([^&]+)/i', $texto, $m)) {
+            $campos = explode('|', $m[1]);
+        } elseif (str_contains($texto, '|')) {
+            $campos = explode('|', $texto);
+        }
+        if ($campos === null) {
+            return null;
+        }
+        $chave = self::digits((string) ($campos[0] ?? ''));
+        if (strlen($chave) !== 44) {
+            return null;
+        }
+        // Online : chave|versao|ambiente|idCSRT|hashCSRT   (sem valor)
+        // Offline: chave|versao|ambiente|dia|valor|...      (com valor)
+        $valor = null;
+        $dia = null;
+        $quarto = trim((string) ($campos[4] ?? ''));
+        if ($quarto !== '' && preg_match('/^\d+(?:[.,]\d{2})?$/', $quarto)) {
+            $valor = (float) str_replace(',', '.', $quarto);
+            $terceiro = trim((string) ($campos[3] ?? ''));
+            if (ctype_digit($terceiro) && (int) $terceiro >= 1 && (int) $terceiro <= 31) {
+                $dia = (int) $terceiro;
+            }
+        }
+        return [
+            'chave'  => $chave,
+            'amount' => $valor !== null && $valor > 0 ? round($valor, 2) : null,
+            'day'    => $dia,
+            'url'    => $codigo,
+        ];
+    }
+
+    /** Junta ao resultado da chave o que veio do QR (valor, dia da emissão). */
+    private static function aplicarQr(array $parsed, array $info): array
+    {
+        $parsed['qr_url'] = $info['url'];
+        if (!empty($info['amount'])) {
+            $parsed['amount'] = round((float) $info['amount'], 2);
+            $parsed['amount_source'] = 'qr';
+            $parsed['details'][] = 'Valor total do QR Code: R$ ' . number_format((float) $info['amount'], 2, ',', '.');
+        }
+        if (!empty($info['day'])) {
+            $aamm = substr($info['chave'], 2, 4);
+            $ano = 2000 + (int) substr($aamm, 0, 2);
+            $mes = (int) substr($aamm, 2, 2);
+            $dia = (int) $info['day'];
+            if (checkdate($mes, $dia, $ano)) {
+                $parsed['issue_date'] = sprintf('%04d-%02d-%02d', $ano, $mes, $dia);
+                $parsed['details'][] = 'Emissão pelo QR Code: ' . sprintf('%02d/%02d/%04d', $dia, $mes, $ano);
+            }
+        }
+        return $parsed;
+    }
+
+    /** @return array<int,string> URLs encontradas no texto do OCR */
+    private static function urlsNoTexto(string $texto): array
+    {
+        if (!preg_match_all('#https?://[^\s<>"\']+#i', $texto, $m)) {
+            return [];
+        }
+        return array_values(array_unique($m[0]));
     }
 
     public static function parse(string $digits, string $text = ''): ?array
@@ -238,19 +372,34 @@ class CodeParser
                 $erros[] = 'Dígito verificador do bloco ' . ($i + 1) . ' não confere.';
             }
         }
-        return self::arrecadacaoBase($d, $erros, substr($d, 4, 11), true);
+        return self::arrecadacaoBase($d, $erros, true);
     }
 
     private static function arrecadacao44(string $d): array
     {
-        return self::arrecadacaoBase($d, [], substr($d, 4, 11), false);
+        return self::arrecadacaoBase($d, [], false);
     }
 
-    private static function arrecadacaoBase(string $d, array $erros, string $valorDigits, bool $comDv): array
+    /**
+     * Monta o resultado da arrecadacao sempre a partir do codigo de 44 digitos
+     * (sem DVs), que e o layout oficial:
+     *   [0] produto | [1] segmento | [2] tipo de valor | [3] DV
+     *   [4..14] valor (11 digitos) | [15..18] orgao | [19..43] campo livre
+     *
+     * Na linha de 48 os DVs entram a cada 12 digitos; ler o valor direto da
+     * linha de 48 desloca as posicoes e devolve um valor errado (era o bug
+     * do cupom/conta que aparecia com R$ 195,79 em vez de R$ 157,90).
+     */
+    private static function arrecadacaoBase(string $d, array $erros, bool $comDv): array
     {
-        $segmento = $d[1] ?? '';
-        $valor = ((int) $valorDigits) / 100;
-        $tipoValor = $d[2] ?? '';
+        $d44 = $comDv ? self::arrecadacaoSemDv($d) : $d;
+        $segmento = $d44[1] ?? '';
+        $tipoValor = $d44[2] ?? '';
+        // 6 = valor efetivo, 8 = valor total do documento. Os demais
+        // indicadores (7 = quantidade de moeda, 9 = sem valor) nao trazem reais.
+        $temValor = in_array($tipoValor, ['6', '8'], true);
+        $valor = $temValor ? ((int) substr($d44, 4, 11)) / 100 : 0.0;
+        $vencimento = self::dataNoCampoLivre(substr($d44, 19));
         $rotulos = ['1' => 'Tributo municipal', '2' => 'Conta de água/esgoto', '3' => 'Conta de energia',
             '4' => 'Telefone/internet', '5' => 'Taxa pública', '6' => 'Carnê', '7' => 'Multa'];
         return [
@@ -261,18 +410,51 @@ class CodeParser
             'segment_name' => self::SEGMENTOS[$segmento] ?? 'Segmento ' . $segmento,
             'document_code' => $d,
             'document_code_formatted' => self::formatArrecadacao($d),
-            'barcode' => $comDv ? self::arrecadacaoSemDv($d) : $d,
+            'barcode' => $d44,
             'amount' => $valor > 0 ? round($valor, 2) : null,
-            'due_date' => null,
+            'due_date' => $vencimento,
             'code_valid' => $erros === [],
             'details' => array_values(array_filter([
                 'Segmento ' . $segmento . ' — ' . (self::SEGMENTOS[$segmento] ?? 'não identificado'),
                 $valor > 0 ? 'Valor embutido R$ ' . number_format($valor, 2, ',', '.') : 'Sem valor embutido',
                 $comDv ? 'Linha de 48 dígitos (com DVs)' : 'Código de 44 dígitos (sem DVs)',
                 $tipoValor !== '' ? 'Indicador de valor: ' . $tipoValor : null,
+                $vencimento !== null ? 'Vencimento no campo livre: ' . date('d/m/Y', strtotime($vencimento)) : null,
             ])),
             'warnings' => $erros,
         ];
+    }
+
+    /**
+     * O vencimento das contas de consumo fica no campo livre (25 digitos) como
+     * AAAAMMDD. Varre o campo e devolve a primeira data plausivel — entre 18
+     * meses atras e 18 meses a frente — para nao confundir com numero de
+     * cliente, economia de energia ou codigo do banco.
+     */
+    public static function dataNoCampoLivre(string $campoLivre, ?string $referencia = null): ?string
+    {
+        $digits = self::digits($campoLivre);
+        $limite = strlen($digits) - 8;
+        if ($limite < 0) {
+            return null;
+        }
+        $ref = new \DateTimeImmutable($referencia ?: date('Y-m-d'));
+        $minimo = $ref->modify('-18 months')->format('Ymd');
+        $maximo = $ref->modify('+18 months')->format('Ymd');
+        for ($i = 0; $i <= $limite; $i++) {
+            $trecho = substr($digits, $i, 8);
+            $ano = (int) substr($trecho, 0, 4);
+            $mes = (int) substr($trecho, 4, 2);
+            $dia = (int) substr($trecho, 6, 2);
+            if ($ano < 2000 || $ano > 2100 || !checkdate($mes, $dia, $ano)) {
+                continue;
+            }
+            if ($trecho < $minimo || $trecho > $maximo) {
+                continue;
+            }
+            return sprintf('%04d-%02d-%02d', $ano, $mes, $dia);
+        }
+        return null;
     }
 
     private static function arrecadacaoSemDv(string $d): string

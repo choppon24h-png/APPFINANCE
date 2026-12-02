@@ -46,6 +46,70 @@ class TextExtractor
         ];
     }
 
+    /**
+     * Corrige confusoes tipicas do OCR (O por 0, l/I por 1, S por 5, B por 8).
+     * Use SOMENTE em campos numericos: em texto livre isso estragaria palavras.
+     */
+    public static function fixNumeric(string $valor): string
+    {
+        return strtr($valor, [
+            'O' => '0', 'o' => '0', 'Q' => '0',
+            'l' => '1', 'I' => '1', 'i' => '1', '|' => '1',
+            'S' => '5', 's' => '5', 'B' => '8',
+        ]);
+    }
+
+    /**
+     * Formas de pagamento citadas no documento, com o valor de cada uma.
+     * Cupom com credito + PIX devolve as duas linhas (o formulario oferece
+     * "uma despesa com a soma" ou "uma despesa por pagamento").
+     *
+     * @return array<int,array{method:string,amount:float,label:string}>
+     */
+    public static function payments(string $text): array
+    {
+        $out = [];
+        $linhas = preg_split('/\r\n|\r|\n/', $text) ?: [];
+        foreach ($linhas as $linha) {
+            $norm = self::normalize($linha);
+            $metodo = null;
+            if (preg_match('/\bpix\b/', $norm)) {
+                $metodo = 'pix';
+            } elseif (preg_match('/credito|cred\b/', $norm)) {
+                $metodo = 'credito';
+            } elseif (preg_match('/debito/', $norm)) {
+                $metodo = 'debito';
+            } elseif (preg_match('/dinheiro|especie/', $norm)) {
+                $metodo = 'dinheiro';
+            } elseif (preg_match('/\bboleto\b/', $norm)) {
+                $metodo = 'boleto';
+            }
+            if ($metodo === null) {
+                continue;
+            }
+            $valor = null;
+            if (preg_match('/R\$\s*([\d.]*\d[,.][\dOolISsB]{2})/i', $linha, $m)) {
+                $valor = self::parseMoney($m[1]);
+            } elseif (preg_match('/(?<![\d,.])([\d]{1,3}(?:\.[\d]{3})*,\d{2})(?![\d])/', $linha, $m)) {
+                $valor = self::parseMoney($m[1]);
+            }
+            if ($valor === null || $valor <= 0) {
+                continue;
+            }
+            $chave = $metodo . '|' . number_format($valor, 2, '.', '');
+            if (isset($out[$chave])) {
+                continue;
+            }
+            $out[$chave] = [
+                'method' => $metodo,
+                'amount' => $valor,
+                'label'  => ['pix' => 'PIX', 'credito' => 'Cartão de crédito', 'debito' => 'Cartão de débito',
+                             'dinheiro' => 'Dinheiro', 'boleto' => 'Boleto'][$metodo] ?? $metodo,
+            ];
+        }
+        return array_values($out);
+    }
+
     public static function cnpj(string $text): ?string
     {
         if (preg_match('/(\d{2})[.\s]?(\d{3})[.\s]?(\d{3})[\/\s]?(\d{4})[-\s]?(\d{2})/', $text, $m)) {
@@ -54,6 +118,14 @@ class TextExtractor
             // antigos e digitalizacoes); o DV so e exigido para 14 digitos soltos.
             $formatado = (bool) preg_match('/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/', $m[0]);
             if ($formatado || self::cnpjValido($cnpj)) {
+                return $cnpj;
+            }
+        }
+        // Segunda tentativa: OCR trocou O/l/I/S/B por numeros.
+        $corrigido = self::fixNumeric($text);
+        if (preg_match('/(\d{2})[.\s]?(\d{3})[.\s]?(\d{3})[\/\s]?(\d{4})[-\s]?(\d{2})/', $corrigido, $m)) {
+            $cnpj = $m[1] . $m[2] . $m[3] . $m[4] . $m[5];
+            if (self::cnpjValido($cnpj)) {
                 return $cnpj;
             }
         }
@@ -82,7 +154,7 @@ class TextExtractor
     /** Converte "1.234,56", "1234.56" e "R$ 157,90" em float. */
     public static function parseMoney(string $valor): ?float
     {
-        $valor = trim($valor);
+        $valor = self::fixNumeric(trim($valor));
         $valor = preg_replace('/[^\d.,-]/', '', $valor) ?? '';
         if ($valor === '') {
             return null;
@@ -166,7 +238,10 @@ class TextExtractor
                 return $data;
             }
         }
-        return null;
+        // Cupom impresso traz a data solta, sem o rótulo "emissão".
+        // Usa a primeira data que não esteja na linha de vencimento.
+        $semVencimento = preg_replace('/vencimento[^\n]{0,40}/i', ' ', $text) ?? $text;
+        return self::firstDate($semVencimento);
     }
 
     public static function firstDate(string $trecho): ?string

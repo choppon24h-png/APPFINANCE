@@ -1,11 +1,17 @@
 /**
  * Leitura de boletos, contas e cupons no navegador.
  *
- * - PDF: texto das 3 primeiras paginas (pdf.js); se vier pouco texto,
- *   renderiza a pagina 1 e tenta codigo de barras + OCR.
- * - Imagem: reduz para no maximo 2400 px, le QR/ITF com ZXing e depois OCR.
- * - Bibliotecas so sao baixadas quando o usuario escolhe um arquivo.
- * - O texto/codigo vai para POST /lancamentos/ler-documento (PHP).
+ * Ordem da leitura (do mais barato para o mais caro):
+ *  1. código de barras/QR: BarcodeDetector nativo e, se não houver, ZXing
+ *     (MultiFormatReader + HybridBinarizer), com várias tentativas de recorte;
+ *  2. OCR local (Tesseract) com pré-processamento: EXIF, recorte, cinza,
+ *     contraste, ampliação e binarização; PSM 4 (colunas de tamanhos variados);
+ *  3. OCR reserva (OCR.space), quando configurado no servidor;
+ *  4. leitura com IA (Claude/Gemini), quando o plano libera a funcionalidade —
+ *     o arquivo vai junto no POST e o servidor decide se pode usar.
+ *
+ * O resultado sempre volta no mesmo formato, com `reader`, `field_sources`,
+ * `payments[]` e os avisos de cota.
  */
 (function () {
     'use strict';
@@ -17,6 +23,9 @@
     var readUrl = root.dataset.readUrl || '/lancamentos/ler-documento';
     var csrf = root.dataset.csrf || '';
     var maxMb = parseInt(root.dataset.maxMb || '10', 10);
+    var aiEnabled = root.dataset.aiEnabled === '1';
+    var aiRemaining = root.dataset.aiRemaining === '' ? null : parseInt(root.dataset.aiRemaining, 10);
+    var aiLabel = root.dataset.aiLabel || 'Leitura com IA';
 
     var fileInput = root.querySelector('[data-doc-file]');
     var cameraInput = root.querySelector('[data-doc-camera-file]');
@@ -37,12 +46,20 @@
         tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
     };
 
+    var MAX_AI_SIDE = 2576;
+
+    function log() {
+        if (window.console && console.debug) {
+            console.debug.apply(console, ['[leitor]'].concat(Array.prototype.slice.call(arguments)));
+        }
+    }
+
     function loadScript(url, globalName) {
         if (globalName && window[globalName]) return Promise.resolve(window[globalName]);
         return new Promise(function (resolve, reject) {
             var existing = document.querySelector('script[src="' + url + '"]');
             if (existing) {
-                existing.addEventListener('load', function () { resolve(window[globalName]); });
+                existing.addEventListener('load', function () { resolve(globalName ? window[globalName] : true); });
                 existing.addEventListener('error', reject);
                 return;
             }
@@ -62,7 +79,7 @@
     }
 
     function hideStatus() {
-        window.setTimeout(function () { statusBox.hidden = true; }, 600);
+        window.setTimeout(function () { statusBox.hidden = true; }, 700);
     }
 
     function chip(text, type) {
@@ -75,6 +92,8 @@
     function clearResult() {
         resultBox.hidden = true;
         resultBox.innerHTML = '';
+        var split = form && form.querySelector('[data-split-payments]');
+        if (split) split.value = '';
     }
 
     function setField(name, value) {
@@ -91,6 +110,15 @@
         return true;
     }
 
+    var ORIGEM = {
+        codigo: 'código',
+        ia: 'IA',
+        texto: 'texto',
+        consulta: 'consulta CNPJ',
+        padrao: 'padrão',
+        documento: 'documento'
+    };
+
     function applySuggestion(s) {
         setField('description', s.description);
         if (s.amount) setField('amount', Number(s.amount).toFixed(2));
@@ -101,37 +129,144 @@
         if (s.category_id) setField('category_id', s.category_id);
         if (s.cost_center_id) setField('cost_center_id', s.cost_center_id);
         if (s.document_code) setField('document_code', s.document_code);
+        // Sem centro de custo reconhecido, limpa o que estava selecionado:
+        // lançar no imóvel errado é pior do que deixar em branco.
+        if (!s.cost_center_id) setField('cost_center_id', '');
 
-        if (s.due_date || s.payment_method || s.status) {
+        if (s.due_date || s.payment_method || s.status || (s.payments && s.payments.length)) {
             var advanced = form.querySelector('details.advanced-options');
             if (advanced) advanced.open = true;
         }
     }
 
-    function renderResult(data) {
-        var s = data.suggestion || {};
-        resultBox.hidden = false;
-        resultBox.innerHTML = '';
-        resultBox.appendChild(chip(s.label || 'Documento lido', 'ok'));
-        if (s.code_valid === false) resultBox.appendChild(chip('Dígito verificador não confere', 'warn'));
-        if (s.duplicate) resultBox.appendChild(chip('Este código já foi lançado antes', 'warn'));
-        (s.details || []).forEach(function (d) { resultBox.appendChild(chip(d)); });
-        (s.warnings || []).forEach(function (w) { resultBox.appendChild(chip(w, 'warn')); });
-        if (s.payee) resultBox.appendChild(chip('Beneficiário: ' + s.payee));
-        if (s.cost_center_name) resultBox.appendChild(chip('Imóvel: ' + s.cost_center_name, 'ok'));
+    function renderPayments(s) {
+        if (!s.payments || s.payments.length < 2) return;
+        var box = document.createElement('div');
+        box.className = 'doc-payments';
 
-        var note = document.createElement('p');
-        note.className = 'field-note doc-result-note';
-        note.textContent = 'Confira os campos destacados antes de salvar.';
-        resultBox.appendChild(note);
+        var titulo = document.createElement('p');
+        titulo.className = 'doc-payments-title';
+        titulo.textContent = s.payments.length + ' formas de pagamento encontradas (total R$ '
+            + Number(s.payments_total || s.amount || 0).toFixed(2).replace('.', ',') + '):';
+        box.appendChild(titulo);
+
+        var lista = document.createElement('ul');
+        lista.className = 'doc-payments-list';
+        s.payments.forEach(function (p) {
+            var li = document.createElement('li');
+            li.textContent = (p.label || p.method) + ' — R$ ' + Number(p.amount).toFixed(2).replace('.', ',');
+            lista.appendChild(li);
+        });
+        box.appendChild(lista);
+
+        var opcoes = document.createElement('div');
+        opcoes.className = 'doc-payments-modes';
+        var nome = 'doc-split-' + Math.random().toString(36).slice(2, 8);
+        [
+            ['soma', 'Lançar 1 despesa de R$ ' + Number(s.payments_total || s.amount || 0).toFixed(2).replace('.', ',')],
+            ['separado', 'Uma despesa por pagamento (' + s.payments.length + ')']
+        ].forEach(function (par, indice) {
+            var label = document.createElement('label');
+            label.className = 'doc-payment-mode';
+            var radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = nome;
+            radio.value = par[0];
+            radio.checked = indice === 0;
+            radio.addEventListener('change', function () {
+                var split = form && form.querySelector('[data-split-payments]');
+                if (!split) return;
+                split.value = par[0] === 'separado' ? JSON.stringify(s.payments) : '';
+            });
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(' ' + par[1]));
+            opcoes.appendChild(label);
+        });
+        box.appendChild(opcoes);
+        resultBox.appendChild(box);
     }
 
-    function postJson(url, payload) {
-        return fetch(url, {
+    function renderResult(data) {
+        var s = data.suggestion || {};
+        var fontes = s.field_sources || {};
+        resultBox.hidden = false;
+        resultBox.innerHTML = '';
+
+        resultBox.appendChild(chip(s.label || 'Documento lido', 'ok'));
+        if (data.reader === 'ia') {
+            resultBox.appendChild(chip(aiLabel + (data.ai_provider ? ' · ' + data.ai_provider : ''), 'ai'));
+        } else {
+            resultBox.appendChild(chip('Leitor padrão', ''));
+        }
+        if (s.ai && s.ai.confidence) {
+            resultBox.appendChild(chip('Confiança ' + s.ai.confidence, s.ai.confidence === 'alta' ? 'ok' : 'warn'));
+        }
+        if (s.code_valid === false) resultBox.appendChild(chip('Dígito verificador não confere', 'warn'));
+        if (s.duplicate) resultBox.appendChild(chip('Este código já foi lançado antes', 'warn'));
+
+        if (s.amount) {
+            resultBox.appendChild(chip('Valor R$ ' + Number(s.amount).toFixed(2).replace('.', ',')
+                + (fontes.amount ? ' (' + (ORIGEM[fontes.amount] || fontes.amount) + ')' : '')));
+        }
+        if (s.transaction_date) {
+            resultBox.appendChild(chip('Data ' + s.transaction_date.split('-').reverse().join('/')
+                + (fontes.transaction_date ? ' (' + (ORIGEM[fontes.transaction_date] || fontes.transaction_date) + ')' : '')));
+        }
+        if (s.cnpj_formatted) {
+            resultBox.appendChild(chip('CNPJ ' + s.cnpj_formatted
+                + (fontes.cnpj ? ' (' + (ORIGEM[fontes.cnpj] || fontes.cnpj) + ')' : '')));
+        }
+        (s.details || []).forEach(function (d) { resultBox.appendChild(chip(d)); });
+        (s.warnings || []).forEach(function (w) { resultBox.appendChild(chip(w, 'warn')); });
+        if (s.payee) resultBox.appendChild(chip('Estabelecimento: ' + s.payee
+            + (fontes.description ? ' (' + (ORIGEM[fontes.description] || fontes.description) + ')' : '')));
+        if (s.category_name) resultBox.appendChild(chip('Categoria: ' + s.category_name
+            + (fontes.category ? ' (' + (ORIGEM[fontes.category] || fontes.category) + ')' : ''), 'ok'));
+        if (s.cost_center_name) resultBox.appendChild(chip('Centro de custo: ' + s.cost_center_name, 'ok'));
+
+        renderPayments(s);
+
+        if (data.reader === 'ia' && data.ai_notice) {
+            var aviso = document.createElement('p');
+            aviso.className = 'field-note doc-ai-notice';
+            aviso.textContent = data.ai_notice;
+            resultBox.appendChild(aviso);
+        }
+        if (data.reader !== 'ia' && data.ai_hint) {
+            var dica = document.createElement('p');
+            dica.className = 'field-note doc-ai-hint';
+            dica.textContent = data.ai_hint;
+            resultBox.appendChild(dica);
+        }
+        if (data.reader !== 'ia' && data.ai_reason) {
+            var motivos = {
+                not_in_plan: 'Leitura com IA não incluída no seu plano.',
+                quota_exhausted: 'Sua cota de leituras com IA deste mês acabou.',
+                disabled: 'Leitura com IA desligada.',
+                budget: 'Leitura com IA pausada pelo limite de gasto do mês.',
+                erro: 'A IA não respondeu agora: usamos o leitor padrão.',
+                sem_provedor: 'Nenhum provedor de IA configurado no sistema.'
+            };
+            resultBox.appendChild(chip(motivos[data.ai_reason] || 'Leitura com IA indisponível', 'warn'));
+        }
+
+        var nota = document.createElement('p');
+        nota.className = 'field-note doc-result-note';
+        nota.textContent = 'Confira os campos destacados antes de salvar.';
+        resultBox.appendChild(nota);
+    }
+
+    function postForm(payload, file) {
+        var fd = new FormData();
+        if (file) fd.append('file', file, file.name || 'documento.jpg');
+        fd.append('text', payload.text || '');
+        (payload.codes || []).forEach(function (c) { fd.append('codes[]', c); });
+        if (payload.code) fd.append('code', payload.code);
+        return fetch(readUrl, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
-            body: JSON.stringify(payload)
+            headers: { 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
+            body: fd
         }).then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (json) {
                 if (!r.ok || json.ok === false) {
@@ -142,36 +277,115 @@
         });
     }
 
-    function analyze(text, codes) {
-        setStatus('Interpretando documento…', 92);
-        return postJson(readUrl, { text: text || '', codes: codes || [] }).then(function (data) {
+    function analyze(text, codes, file) {
+        setStatus(file ? 'Interpretando documento (leitor e IA)…' : 'Interpretando documento…', 92);
+        return postForm({ text: text || '', codes: codes || [] }, file).then(function (data) {
             applySuggestion(data.suggestion || {});
             renderResult(data);
-            setStatus('Leitura concluída.', 100);
+            setStatus(data.reader === 'ia' ? 'Leitura com IA concluída.' : 'Leitura concluída.', 100);
             hideStatus();
             return data;
         });
     }
 
-    function fileToCanvas(file, maxSide) {
+    /* ============================ IMAGEM / CANVAS ============================ */
+
+    function loadImage(file) {
+        // createImageBitmap respeita o EXIF (foto de celular deitada).
+        if (window.createImageBitmap) {
+            return createImageBitmap(file, { imageOrientation: 'from-image' })
+                .catch(function () { return createImageBitmap(file); });
+        }
         return new Promise(function (resolve, reject) {
             var url = URL.createObjectURL(file);
             var img = new Image();
-            img.onload = function () {
-                var scale = Math.min(1, (maxSide || 2400) / Math.max(img.width, img.height));
-                var canvas = document.createElement('canvas');
-                canvas.width = Math.round(img.width * scale);
-                canvas.height = Math.round(img.height * scale);
-                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                URL.revokeObjectURL(url);
-                resolve(canvas);
-            };
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
             img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Imagem inválida.')); };
             img.src = url;
         });
     }
 
-    function decodeBarcode(canvas) {
+    function toCanvas(source, maxSide) {
+        var w = source.width || source.naturalWidth;
+        var h = source.height || source.naturalHeight;
+        var escala = Math.min(1, (maxSide || 2400) / Math.max(w, h));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * escala));
+        canvas.height = Math.max(1, Math.round(h * escala));
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+
+    function recorte(canvas, de, ate) {
+        var h = Math.round(canvas.height * (ate - de));
+        var out = document.createElement('canvas');
+        out.width = canvas.width;
+        out.height = Math.max(1, h);
+        out.getContext('2d').drawImage(canvas, 0, Math.round(canvas.height * de), canvas.width, h, 0, 0, canvas.width, h);
+        return out;
+    }
+
+    function ampliar(canvas, fator) {
+        var out = document.createElement('canvas');
+        out.width = Math.round(canvas.width * fator);
+        out.height = Math.round(canvas.height * fator);
+        var ctx = out.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(canvas, 0, 0, out.width, out.height);
+        return out;
+    }
+
+    function emCinza(canvas, contraste, binarizar) {
+        var out = document.createElement('canvas');
+        out.width = canvas.width;
+        out.height = canvas.height;
+        var ctx = out.getContext('2d');
+        ctx.drawImage(canvas, 0, 0);
+        var dados = ctx.getImageData(0, 0, out.width, out.height);
+        var px = dados.data;
+        var c = typeof contraste === 'number' ? contraste : 1.35;
+        var limiar = 165;
+        for (var i = 0; i < px.length; i += 4) {
+            var cinza = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+            cinza = Math.max(0, Math.min(255, (cinza - 128) * c + 128));
+            if (binarizar) cinza = cinza > limiar ? 255 : 0;
+            px[i] = px[i + 1] = px[i + 2] = cinza;
+        }
+        ctx.putImageData(dados, 0, 0);
+        return out;
+    }
+
+    /* ============================== CÓDIGO DE BARRAS ========================= */
+
+    function comBarcodeDetector(canvas) {
+        if (!('BarcodeDetector' in window)) return Promise.resolve(null);
+        var formatos = ['qr_code', 'itf', 'code_128', 'code_39', 'ean_13', 'data_matrix'];
+        var suportados;
+        try {
+            suportados = window.BarcodeDetector.getSupportedFormats
+                ? null : Promise.resolve(formatos);
+        } catch (e) {
+            return Promise.resolve(null);
+        }
+        return Promise.resolve(suportados).then(function () {
+            var detector;
+            try {
+                detector = new window.BarcodeDetector({ formats: formatos });
+            } catch (e) {
+                detector = new window.BarcodeDetector();
+            }
+            return detector.detect(canvas).then(function (codigos) {
+                if (!codigos || !codigos.length) return null;
+                log('BarcodeDetector encontrou', codigos[0].rawValue);
+                return codigos[0].rawValue;
+            });
+        }).catch(function () { return null; });
+    }
+
+    function comZXing(canvas) {
         return loadScript(CDN.zxing, 'ZXing').then(function (ZXing) {
             var hints = new Map();
             hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
@@ -179,37 +393,113 @@
                 ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODE_128,
                 ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.DATA_MATRIX
             ]);
-            var reader = new ZXing.BrowserMultiFormatReader(hints, 700);
-            function attempt(c) {
-                return reader.decodeFromCanvas(c).then(function (r) { return r.getText(); }).catch(function () { return null; });
-            }
-            return attempt(canvas).then(function (code) {
-                if (code) return code;
-                var small = document.createElement('canvas');
-                small.width = Math.round(canvas.width / 2);
-                small.height = Math.round(canvas.height / 2);
-                small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
-                return attempt(small);
-            }).catch(function () { return null; });
-        }).catch(function () { return null; });
-    }
+            var reader = new ZXing.MultiFormatReader();
+            reader.setHints(hints);
 
-    function runOcr(canvas, basePct) {
-        return loadScript(CDN.tesseract, 'Tesseract').then(function (Tesseract) {
-            return Tesseract.recognize(canvas, 'por', {
-                logger: function (m) {
-                    if (m.status === 'recognizing text') {
-                        setStatus('Lendo o texto da imagem…', basePct + Math.round(m.progress * 40));
-                    }
+            function tentar(c) {
+                try {
+                    var luminancia = new ZXing.HTMLCanvasElementLuminanceSource(c);
+                    var bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminancia));
+                    var resultado = reader.decode(bitmap);
+                    var texto = resultado && resultado.getText ? resultado.getText() : '';
+                    log('ZXing decodificou', texto);
+                    return texto || null;
+                } catch (e) {
+                    return null;
+                } finally {
+                    try { reader.reset(); } catch (e2) { /* ignora */ }
                 }
-            }).then(function (res) {
-                return (res && res.data && res.data.text) ? res.data.text : '';
-            });
+            }
+
+            var tentativas = [
+                canvas,
+                recorte(canvas, 0, 0.55),
+                recorte(canvas, 0.45, 1),
+                ampliar(canvas, 1.5),
+                emCinza(canvas, 1.6, false)
+            ];
+            for (var i = 0; i < tentativas.length; i++) {
+                var achado = tentar(tentativas[i]);
+                if (achado) return achado;
+            }
+            return null;
+        }).catch(function (e) {
+            log('ZXing indisponível', e && e.message);
+            return null;
         });
     }
 
+    function decodeBarcode(canvas) {
+        return comBarcodeDetector(canvas).then(function (codigo) {
+            if (codigo) return codigo;
+            return comZXing(canvas);
+        }).catch(function () { return null; });
+    }
+
+    /* ================================== OCR ================================= */
+
+    function ocr(canvas, basePct, psm) {
+        return loadScript(CDN.tesseract, 'Tesseract').then(function (Tesseract) {
+            if (Tesseract.createWorker) {
+                return Tesseract.createWorker('por').then(function (worker) {
+                    var config = { tessedit_pageseg_mode: String(psm || 4), preserve_interword_spaces: '1' };
+                    var pronto = worker.setParameters ? worker.setParameters(config) : Promise.resolve();
+                    return pronto.then(function () {
+                        return worker.recognize(canvas, {}, {
+                            text: true,
+                            logger: function (m) {
+                                if (m.status === 'recognizing text') {
+                                    setStatus('Lendo o texto da imagem…', basePct + Math.round(m.progress * 35));
+                                }
+                            }
+                        });
+                    }).then(function (res) {
+                        var texto = (res && res.data && res.data.text) ? res.data.text : '';
+                        return worker.terminate().then(function () { return texto; }, function () { return texto; });
+                    }, function (erro) {
+                        return worker.terminate().then(function () { throw erro; }, function () { throw erro; });
+                    });
+                });
+            }
+            return Tesseract.recognize(canvas, 'por', {
+                logger: function (m) {
+                    if (m.status === 'recognizing text') {
+                        setStatus('Lendo o texto da imagem…', basePct + Math.round(m.progress * 35));
+                    }
+                }
+            }).then(function (res) { return (res && res.data && res.data.text) ? res.data.text : ''; });
+        });
+    }
+
+    function textoUtil(texto) {
+        return (texto || '').replace(/\s+/g, ' ').trim().length;
+    }
+
+    /** OCR em camadas: original, cinza/contraste, binarizada e metades ampliadas. */
+    function ocrComTratamento(canvas, basePct) {
+        var versoes = [
+            { nome: 'original', canvas: canvas },
+            { nome: 'cinza', canvas: emCinza(canvas, 1.35, false) },
+            { nome: 'binarizada', canvas: emCinza(canvas, 1.5, true) },
+            { nome: 'topo', canvas: ampliar(recorte(canvas, 0, 0.6), 1.4) },
+            { nome: 'base', canvas: ampliar(recorte(canvas, 0.4, 1), 1.4) }
+        ];
+        var melhor = '';
+        var cadeia = Promise.resolve();
+        versoes.forEach(function (versao, indice) {
+            cadeia = cadeia.then(function () {
+                if (textoUtil(melhor) >= 60) return null; // já deu para interpretar
+                setStatus('Lendo o texto (' + versao.nome + ')…', basePct + indice * 5);
+                return ocr(versao.canvas, basePct, indice === 0 ? 6 : 4).then(function (texto) {
+                    if (textoUtil(texto) > textoUtil(melhor)) melhor = texto;
+                }).catch(function () { return null; });
+            });
+        });
+        return cadeia.then(function () { return melhor; });
+    }
+
     function ocrSpaceFallback(file) {
-        if (file.size > 1024 * 1024) return Promise.resolve('');
+        if (!file || file.size > 1024 * 1024) return Promise.resolve('');
         var fd = new FormData();
         fd.append('file', file);
         return fetch('/lancamentos/ler-documento/ocr', {
@@ -220,8 +510,25 @@
           .catch(function () { return ''; });
     }
 
+    /** Versão do arquivo para a IA: até 2576 px, JPEG 0.85 (não reduz mais que isso). */
+    function prepararParaIA(file, canvas) {
+        if (!canvas || !canvas.toBlob) return Promise.resolve(file);
+        return new Promise(function (resolve) {
+            canvas.toBlob(function (blob) {
+                if (!blob) return resolve(file);
+                try {
+                    resolve(new File([blob], (file.name || 'documento').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+                } catch (e) {
+                    resolve(blob);
+                }
+            }, 'image/jpeg', 0.85);
+        });
+    }
+
+    /* ================================ FLUXOS ================================ */
+
     function handlePdf(file) {
-        setStatus('Abrindo o PDF…', 15);
+        setStatus('Abrindo o PDF…', 12);
         return loadScript(CDN.pdf, 'pdfjsLib').then(function (pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
             return file.arrayBuffer();
@@ -234,7 +541,7 @@
             for (var i = 1; i <= paginas; i++) {
                 (function (n) {
                     cadeia = cadeia.then(function () {
-                        setStatus('Lendo texto da página ' + n + '…', 20 + n * 10);
+                        setStatus('Lendo texto da página ' + n + '…', 18 + n * 8);
                         return pdf.getPage(n).then(function (page) { return page.getTextContent(); })
                             .then(function (content) {
                                 textos.push(content.items.map(function (it) { return it.str; }).join(' '));
@@ -247,46 +554,53 @@
                 var canvas = document.createElement('canvas');
                 canvas.width = viewport.width;
                 canvas.height = viewport.height;
-                return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function () { return canvas; });
+                return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise
+                    .then(function () { return canvas; });
             }).then(function (canvas) {
                 return { text: textos.join('\n').trim(), canvas: canvas };
             });
         }).then(function (r) {
             if (r.text.length >= 40) {
-                return analyze(r.text, []);
+                // PDF com texto: a IA ainda ajuda em boleto escaneado; manda o arquivo.
+                return analyze(r.text, [], aiEnabled ? file : null);
             }
-            setStatus('Procurando código de barras…', 55);
+            setStatus('Procurando código de barras…', 50);
             return decodeBarcode(r.canvas).then(function (code) {
-                setStatus('Lendo o texto do PDF…', 65);
-                return runOcr(r.canvas, 65).catch(function () { return ''; }).then(function (texto) {
-                    if (!texto) return ocrSpaceFallback(file);
+                setStatus(code ? 'Código encontrado. Lendo o texto…' : 'Lendo o texto do PDF…', 60);
+                return ocrComTratamento(r.canvas, 60).catch(function () { return ''; }).then(function (texto) {
+                    if (textoUtil(texto) < 20) return ocrSpaceFallback(file);
                     return texto;
                 }).then(function (texto) {
-                    return analyze(texto || r.text, code ? [code] : []);
+                    return analyze(texto || r.text, code ? [code] : [], aiEnabled ? file : null);
                 });
             });
         });
     }
 
     function handleImage(file) {
-        setStatus('Preparando a imagem…', 15);
-        return fileToCanvas(file, 2400).then(function (canvas) {
-            setStatus('Procurando código de barras…', 40);
+        setStatus('Preparando a imagem…', 12);
+        return loadImage(file).then(function (imagem) {
+            var canvas = toCanvas(imagem, MAX_AI_SIDE);
+            setStatus('Procurando código de barras…', 35);
             return decodeBarcode(canvas).then(function (code) {
-                setStatus(code ? 'Código encontrado. Lendo o texto…' : 'Lendo o texto da imagem…', 55);
-                return runOcr(canvas, 55).catch(function () { return ''; }).then(function (texto) {
-                    if (!texto) return ocrSpaceFallback(file);
+                setStatus(code ? 'Código encontrado. Lendo o texto…' : 'Lendo o texto da imagem…', 50);
+                return ocrComTratamento(canvas, 50).catch(function () { return ''; }).then(function (texto) {
+                    if (textoUtil(texto) < 20) return ocrSpaceFallback(file);
                     return texto;
                 }).then(function (texto) {
-                    return analyze(texto, code ? [code] : []);
+                    if (!aiEnabled) {
+                        return analyze(texto, code ? [code] : [], null);
+                    }
+                    return prepararParaIA(file, canvas).then(function (arquivo) {
+                        return analyze(texto, code ? [code] : [], arquivo);
+                    });
                 });
             });
         });
     }
 
     function handleFile(file) {
-        if (busy) return;
-        if (!file) return;
+        if (busy || !file) return;
         if (file.size > maxMb * 1024 * 1024) {
             clearResult();
             resultBox.hidden = false;
@@ -297,7 +611,7 @@
         pendingFile = file;
         clearResult();
         var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-        setStatus('Lendo ' + file.name + '…', 8);
+        setStatus('Lendo ' + file.name + '…', 6);
         var tarefa = isPdf ? handlePdf(file) : handleImage(file);
         tarefa.catch(function (e) {
             resultBox.hidden = false;
@@ -310,6 +624,8 @@
             busy = false;
         });
     }
+
+    /* ================================ EVENTOS =============================== */
 
     root.querySelector('[data-doc-pick]').addEventListener('click', function () { fileInput.click(); });
     root.querySelector('[data-doc-camera]').addEventListener('click', function () { cameraInput.click(); });
@@ -330,13 +646,17 @@
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
     });
 
-    root.querySelector('[data-doc-code-toggle]').addEventListener('click', function () {
-        codeBox.hidden = !codeBox.hidden;
-        if (!codeBox.hidden) codeInput.focus();
-    });
+    var toggle = root.querySelector('[data-doc-code-toggle]');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            codeBox.hidden = !codeBox.hidden;
+            if (!codeBox.hidden) codeInput.focus();
+        });
+    }
     root.querySelector('[data-doc-code-send]').addEventListener('click', function () {
-        var code = (codeInput.value || '').replace(/\D+/g, '');
-        if (code.length < 44) {
+        var code = (codeInput.value || '').trim();
+        var digitos = code.replace(/\D+/g, '');
+        if (digitos.length < 44 && code.indexOf('http') !== 0) {
             clearResult();
             resultBox.hidden = false;
             resultBox.appendChild(chip('Informe 44, 47 ou 48 dígitos.', 'warn'));
@@ -351,7 +671,7 @@
         }).then(function () { hideStatus(); });
     });
 
-    // Se o usuário leu um arquivo, ele também pode virar anexo do lançamento.
+    // O arquivo lido também vira anexo do lançamento.
     if (form) {
         form.addEventListener('submit', function () {
             var attachment = form.querySelector('[name="attachment"]');
@@ -360,7 +680,20 @@
                 var dt = new DataTransfer();
                 dt.items.add(pendingFile);
                 attachment.files = dt.files;
-            } catch (e) { /* navegadores antigos: segue sem anexo */ }
+            } catch (e) { /* navegador antigo: segue sem anexo */ }
         });
+    }
+
+    // Selo de cota no topo do leitor.
+    var selo = root.querySelector('[data-doc-ai-badge]');
+    if (selo) {
+        if (!aiEnabled) {
+            selo.hidden = true;
+        } else {
+            selo.hidden = false;
+            selo.textContent = aiLabel + (aiRemaining === null
+                ? ' · sem limite'
+                : ' · ' + aiRemaining + ' restante' + (aiRemaining === 1 ? '' : 's') + ' este mês');
+        }
     }
 })();

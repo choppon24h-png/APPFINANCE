@@ -92,9 +92,38 @@ class TransactionController extends Controller
             'user_id' => $this->userId(), 'payload' => Diagnostics::payload($_POST),
         ]);
         try {
-            $id = (new FinanceService())->createTransaction($this->userId(), $_POST);
-            $this->processAttachment($id);
-            AuditLogger::log('create', 'transaction', $id, ['type' => $_POST['type'] ?? null]);
+            $divididos = $this->pagamentosDivididos($_POST['split_payments'] ?? null);
+            $id = 0;
+            if ($divididos !== []) {
+                // "Uma despesa por pagamento": cada forma de pagamento vira um
+                // lançamento (permite conta diferente por pagamento), com o
+                // mesmo documento, data, categoria e evento.
+                foreach ($divididos as $indice => $pagamento) {
+                    $dados = $_POST;
+                    $dados['amount'] = number_format((float) $pagamento['amount'], 2, '.', '');
+                    $dados['payment_method'] = $pagamento['payment_method'];
+                    $rotulo = trim((string) ($pagamento['label'] ?? ''));
+                    $base = trim((string) ($_POST['description'] ?? ''));
+                    $dados['description'] = mb_substr(
+                        $base . ($rotulo !== '' ? ' — ' . $rotulo : ''),
+                        0,
+                        180
+                    );
+                    $novo = (new FinanceService())->createTransaction($this->userId(), $dados);
+                    if ($indice === 0) {
+                        $id = $novo;
+                        $this->processAttachment($novo);
+                    }
+                    AuditLogger::log('create', 'transaction', $novo, [
+                        'type' => $_POST['type'] ?? null,
+                        'split' => count($divididos),
+                    ]);
+                }
+            } else {
+                $id = (new FinanceService())->createTransaction($this->userId(), $_POST);
+                $this->processAttachment($id);
+                AuditLogger::log('create', 'transaction', $id, ['type' => $_POST['type'] ?? null]);
+            }
             Diagnostics::sucesso('lancamento.cadastro', $codigo, [
                 'user_id' => $this->userId(), 'transaction_id' => $id, 'tipo' => $_POST['type'] ?? null,
             ]);
@@ -220,6 +249,55 @@ class TransactionController extends Controller
     }
 
     /** Envia/troca/remove o anexo do lancamento (falha nao desfaz o lancamento). */
+    /**
+     * Lista de pagamentos enviada pelo leitor de documentos quando o usuário
+     * escolhe "uma despesa por pagamento".
+     *
+     * @return array<int,array{amount:float,payment_method:string,label:string}>
+     */
+    private function pagamentosDivididos(mixed $json): array
+    {
+        if (!is_string($json) || trim($json) === '') {
+            return [];
+        }
+        $lista = json_decode($json, true);
+        if (!is_array($lista) || count($lista) < 2) {
+            return [];
+        }
+        if ((string) ($_POST['type'] ?? 'expense') !== 'expense') {
+            return [];
+        }
+        $permitidos = ['pix', 'cartao_credito', 'cartao_debito', 'dinheiro', 'boleto', 'transferencia',
+                       'debito_conta', 'debito_automatico', 'outro'];
+        $out = [];
+        $soma = 0.0;
+        foreach ($lista as $item) {
+            if (!is_array($item)) {
+                return [];
+            }
+            $valor = round((float) ($item['amount'] ?? 0), 2);
+            if ($valor <= 0) {
+                return [];
+            }
+            $forma = (string) ($item['payment_method'] ?? 'outro');
+            if (!in_array($forma, $permitidos, true)) {
+                $forma = 'outro';
+            }
+            $soma += $valor;
+            $out[] = [
+                'amount'         => $valor,
+                'payment_method' => $forma,
+                'label'          => (string) ($item['label'] ?? $item['method'] ?? ''),
+            ];
+        }
+        $totalFormulario = round((float) str_replace(',', '.', (string) ($_POST['amount'] ?? 0)), 2);
+        // A soma dos pagamentos tem de fechar com o total exibido (tolerância de 2 centavos).
+        if ($totalFormulario > 0 && abs($soma - $totalFormulario) > 0.02) {
+            return [];
+        }
+        return $out;
+    }
+
     private function processAttachment(int $id, bool $isUpdate = false): void
     {
         $model = new Transaction();
@@ -249,8 +327,5 @@ class TransactionController extends Controller
         }
     }
 
-    private function flash(string $type, string $message): void
-    {
-        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
-    }
+    private function flash(string $type, string $message): void { \App\Core\Flash::set($type, $message); }
 }

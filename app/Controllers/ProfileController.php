@@ -45,6 +45,9 @@ class ProfileController extends Controller
         $plano = PlanService::resumo($this->userId());
         $historicoPlanos = (new UserPlan())->historico($this->userId(), 10);
         $meusVouchers = (new Voucher())->doUsuario($this->userId());
+        // Funcionalidades extras (0019): o que o plano/campanha liberou para mim
+        $funcionalidades = \App\Services\FeatureService::doUsuario($this->userId());
+        $iaOptOut = (int) ($usuario->ai_opt_out ?? 0) === 1;
 
         $this->view('profile/index', [
             'title'        => 'Meu painel',
@@ -61,6 +64,8 @@ class ProfileController extends Controller
             'historicoPlanos' => $historicoPlanos,
             'meusVouchers' => $meusVouchers,
             'voucherLigado' => PlanService::voucherLigado(),
+            'funcionalidades' => $funcionalidades,
+            'iaOptOut'     => $iaOptOut,
         ]);
     }
 
@@ -198,8 +203,26 @@ class ProfileController extends Controller
         $this->redirect('/perfil?tab=dados');
     }
 
-    private function flash(string $type, string $message): void
+    /**
+     * Opt-out da leitura com IA (0019): a foto deixa de sair do servidor.
+     * O leitor padrão continua atendendo; só a chamada à IA é desligada.
+     */
+    public function saveAiOptOut(): void
     {
-        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+        try {
+            $desligar = !empty($_POST['ai_opt_out']) ? 1 : 0;
+            Database::getInstance()->prepare('UPDATE users SET ai_opt_out = :v WHERE id = :id')
+                ->execute(['v' => $desligar, 'id' => $this->userId()]);
+            Auth::refreshSession();
+            AuditLogger::log('update', 'user_ai_opt_out', $this->userId(), ['ai_opt_out' => $desligar]);
+            $this->flash('success', $desligar
+                ? 'Leitura com IA desligada para você. O leitor padrão continua funcionando.'
+                : 'Leitura com IA religada para você.');
+        } catch (Throwable $e) {
+            $this->flash('error', 'Não foi possível salvar a preferência de IA.');
+        }
+        $this->redirect('/perfil?tab=dados');
     }
+
+    private function flash(string $type, string $message): void { \App\Core\Flash::set($type, $message); }
 }
