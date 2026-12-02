@@ -369,7 +369,7 @@ Os campos "de/até" do filtro de `/lancamentos` viraram um **seletor de período
 
 ### Testes da rodada 11
 ```bash
-php tests/FeaturesTest.php      # 569 verificações (inclui o bloco do seletor de periodo)
+php tests/FeaturesTest.php      # 573 verificações (inclui o bloco do seletor de periodo)
 php tests/SmokeTest.php         # planos, voucher e travas continuam passando
 php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
