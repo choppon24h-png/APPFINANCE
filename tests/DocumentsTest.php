@@ -178,6 +178,45 @@ $analise = DocumentAnalyzer::analyze($r, $textoCupom, [
 check($analise['suggestion']['category_id'] === 2, 'Supermercado ganha de Alimentacao quando as duas existem', 2, $analise['suggestion']['category_id']);
 
 /* ------------------------------------------------------------------ */
+grupo('7.1 Leitor gratuito (PaddleOCR): interpretacao tolerante');
+
+// Saida tipica do PP-OCR: "Rs", "NOme", dois-pontos colado e valor em linha separada.
+$textoPaddle = "CNPJ:29.507.715/0001-17\nNOme:SUPERMERCADO SANTORINI\n"
+    . "Data e Hora:01/12/2026 18:40\nCartao de credito Rs 44,44\n"
+    . "Pagamento Instantaneo (PIX)-Dinanico Rs 44,43\nVALOR TOTAL R$\n88,87\n"
+    . "Chave de acesso\n6500 2000 4923 6919 6180 9466\n";
+$preparado = TextExtractor::prepare($textoPaddle);
+check(str_contains($preparado, 'R$ 44,44'), 'Rs vira R$ antes do valor', true, str_contains($preparado, 'R$ 44,44'));
+check(str_contains($preparado, 'Nome:SUPERMERCADO'), 'NOme vira Nome', true, str_contains($preparado, 'Nome:SUPERMERCADO'));
+check(str_contains($preparado, 'CNPJ: 29.507'), 'Dois-pontos colado ganha espaco', true, str_contains($preparado, 'CNPJ: 29.507'));
+check(str_contains($preparado, '18:40'), 'Horario com dois-pontos nao e alterado', true, str_contains($preparado, '18:40'));
+
+$pagos = TextExtractor::payments("CARTAO DE CREDITO\n44,44\nPIX\n44,43");
+check(count($pagos) === 2, 'Duas formas em linhas separadas viram dois pagamentos', 2, count($pagos));
+check(abs($pagos[0]['amount'] - 44.44) < 0.001, 'Credito pega o valor da linha seguinte', 44.44, $pagos[0]['amount']);
+check(abs($pagos[1]['amount'] - 44.43) < 0.001, 'PIX pega o valor da linha seguinte', 44.43, $pagos[1]['amount']);
+
+check(TextExtractor::payee(['ERA, ORAR']) === null, 'Linha de lixo do OCR nao vira estabelecimento', null, TextExtractor::payee(['ERA, ORAR']));
+check(TextExtractor::payee(['Nome: SUPERMERCADO SANTORINI']) === 'SUPERMERCADO SANTORINI', 'Linha Nome: define o estabelecimento', 'SUPERMERCADO SANTORINI', TextExtractor::payee(['Nome: SUPERMERCADO SANTORINI']));
+
+check(DocumentAnalyzer::chaveCortada("Chave de acesso\n6500 2000 4923 6919 6180 9466") === true, 'Trecho de chave e sinalizado como cortado', true, DocumentAnalyzer::chaveCortada("Chave de acesso\n6500 2000 4923 6919 6180 9466"));
+check(DocumentAnalyzer::chaveCortada("Chave de acesso: 35261229507715000117650010000001231000001237") === false, 'Chave completa nao e sinalizada', false, DocumentAnalyzer::chaveCortada("Chave de acesso: 35261229507715000117650010000001231000001237"));
+
+$analiseCortada = DocumentAnalyzer::analyze(null, $textoPaddle, ['today' => '2026-12-02', 'cost_centers' => [], 'categories' => [['id' => 2, 'name' => 'Supermercado']]]);
+$avisos = implode(' | ', $analiseCortada['suggestion']['warnings']);
+check(str_contains($avisos, 'cortada'), 'Aviso de chave cortada aparece no resultado', true, $avisos);
+check($analiseCortada['suggestion']['payee'] === 'SUPERMERCADO SANTORINI', 'Estabelecimento lido da linha Nome:', 'SUPERMERCADO SANTORINI', $analiseCortada['suggestion']['payee']);
+check(abs(($analiseCortada['suggestion']['amount'] ?? 0) - 88.87) < 0.001, 'Total 88,87 lido do cupom do PaddleOCR', 88.87, $analiseCortada['suggestion']['amount'] ?? null);
+
+// Os arquivos do leitor gratuito precisam existir no pacote de entrega.
+$raiz = dirname(__DIR__);
+foreach (['somase-leitor.js', 'PP-OCRv6_tiny_det.ort', 'PP-OCRv6_tiny_rec.ort', 'ppocrv6_tiny_dict.txt',
+          'zxing_reader.wasm', 'ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs'] as $arquivo) {
+    $caminho = $raiz . '/public/assets/ocr/v6-tiny/' . $arquivo;
+    check(is_file($caminho) && filesize($caminho) > 1000, 'Arquivo do leitor presente: ' . $arquivo, true, is_file($caminho) ? filesize($caminho) : null);
+}
+
+/* ------------------------------------------------------------------ */
 grupo('8. Digitos verificadores (mod 10 e mod 11)');
 
 check(CodeParser::mod10('237905580') === 5, 'Modulo 10 do campo 1 do Bradesco', 5, CodeParser::mod10('237905580'));

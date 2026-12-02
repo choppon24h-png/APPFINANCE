@@ -1142,7 +1142,9 @@ check(str_contains($perfilView, 'N\u00e3o enviar documentos para a IA') || str_c
 check(str_contains($perfilView, 'Funcionalidades extras'), 'perfil mostra as funcionalidades do plano');
 
 $jsDocumentos = (string) file_get_contents(__DIR__ . '/../public/assets/js/documents.js');
-check(str_contains($jsDocumentos, 'MultiFormatReader'), 'leitor do navegador usa ZXing');
+check(str_contains($jsDocumentos, 'SomaseLeitor') && str_contains($jsDocumentos, '/assets/ocr/v6-tiny/somase-leitor.js'), 'leitor do navegador usa o PaddleOCR servido pelo site');
+check(str_contains($jsDocumentos, 'zxing-wasm') || str_contains($jsDocumentos, 'L.codigos'), 'leitor do navegador usa zxing-wasm');
+check(!str_contains($jsDocumentos, 'tesseract.min.js') || str_contains($jsDocumentos, 'reserva'), 'Tesseract so aparece como reserva');
 check(str_contains($jsDocumentos, 'data-split-payments'), 'leitor permite dividir o pagamento');
 $css0019 = (string) file_get_contents(__DIR__ . '/../public/assets/css/app.css');
 foreach (['.doc-ai-badge', '.doc-payments', '.feature-row', '.feature-facts', '.ai-grid'] as $classe) {
