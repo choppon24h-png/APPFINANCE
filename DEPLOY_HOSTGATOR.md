@@ -219,6 +219,38 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 05/12/2026 — investimentos por conta, atualização de valor e relatório (0020)
+`/investimentos` agora mostra **todas as contas com todas as aplicações**, cada uma com o
+campo **Atualizar valor** (1.000 → 1.002 vira +R$ 2,00 / 0,20% no mês), o **rendimento do
+mês** em percentual e o novo **Relatório de investimentos**.
+
+1. **Banco**: a versão do código passou a ser `0020`. O sistema aplica sozinho ao abrir
+   (com `AUTO_MIGRATE=true`); se preferir, rode
+   `database/sql/atualizar_0020_valores_investimentos.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0020 pelo navegador.
+   Arquivos da migration:
+   - `database/migrations/0020_investment_valuations.sql`
+   - `database/sql/atualizar_0020_valores_investimentos.sql` (idempotente, com conferência)
+   - `database/postgresql/0020_investment_valuations.pg.sql` (quem migrar para PostgreSQL)
+2. **O que a tabela guarda** — `investment_valuations`: valor anterior, valor novo,
+   diferença, percentual da diferença, rendimento e percentual do mês, mês/ano de
+   referência, origem (`manual`), observação e `investment_id` (nulo quando o ajuste é da
+   conta inteira, sem aplicação detalhada). A migration só cria a tabela: **nenhum dado
+   existente é alterado**.
+3. **Arquivos alterados principais**: `app/Core/Schema.php` (0020),
+   `public/_atualizar.php` (0020), `app/Models/InvestmentValuation.php` (novo),
+   `app/Models/Investment.php`, `app/Services/{InvestmentPortfolio,InvestmentValuationService}.php`
+   (novos), `app/Controllers/InvestmentController.php`, `routes/web.php`,
+   `app/Views/investments/{index,report,history}.php`,
+   `public/assets/css/app.css`, `tests/{InvestmentsTest,FeaturesTest}.php`,
+   `docs/MANUAL.md`, `README.md`, `DEPLOY_HOSTGATOR.md`.
+4. **Conferência**: abra `/investimentos`, confira os blocos por conta e o cartão
+   **Rendimento do mês**. Digite o valor de hoje de uma aplicação (ex.: 1.000 → 1.002) e
+   veja o aviso *"+R$ 2,00, 0,20% no mês"*. Depois abra `/investimentos/relatorio` e use
+   **Imprimir**. No banco, `SELECT COUNT(*) FROM investment_valuations;` deve crescer a
+   cada atualização.
+5. **Permissões**: nada novo em pastas; o relatório usa apenas CSS de impressão.
+
 ## Rodada 04/12/2026 — leitor gratuito com PaddleOCR (sem migration)
 O leitor padrão trocou de motor: **PaddleOCR PP-OCRv6 tiny** (`onnxruntime-web`) para o
 texto e **zxing-wasm** para QR Code, ITF e linha digitável. Não há migration — o schema

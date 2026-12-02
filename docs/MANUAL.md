@@ -348,11 +348,34 @@ conteúdo. O fluxo é: ler o extrato → revisar a grade → importar selecionad
   APIs (se uma falhar, a outra responde).
 
 ## 8. Investimentos
-
 `/investimentos` reúne as aplicações: CDB, CDI, Tesouro, fundos e o que você cadastrar
-em **Tipos de investimento**. Cada aplicação guarda valor investido, data, taxa
-contratada e período.
+em **Tipos de investimento**. A tela mostra **todas as contas de investimento, uma
+embaixo da outra, com todas as aplicações dentro de cada conta** — nada fica escondido.
+Cada aplicação guarda valor investido, data, taxa contratada e período.
 
+### Atualizar valor: 1.000 → 1.002 e o sistema se ajusta
+Cada aplicação tem o campo **Atualizar valor** já preenchido com o valor de hoje. Digite
+o valor que aparece no extrato ou no app do banco e clique em **Salvar**:
+
+1. o sistema calcula a diferença (`1.002,00 − 1.000,00 = +2,00`);
+2. grava a diferença como **rendimento do mês** (não como novo aporte);
+3. mostra no aviso: *R$ 1.000,00 → R$ 1.002,00 (+R$ 2,00, 0,20% no mês de dezembro)*;
+4. guarda uma linha no histórico com **valor anterior, valor novo, diferença,
+   percentual e observação** — dá para auditar depois.
+
+Digite do jeito que preferir: `1002`, `1.002,00` ou `1.002`. Dois ajustes no mesmo mês
+somam (1.000 → 1.002 → 1.005 fica **+5,00** no mês).
+
+- **Rendimento do mês**: o cartão do topo mostra quanto rendeu no mês e o **percentual**
+  sobre a posição do início do mês. Cada conta e cada aplicação também mostram o seu
+  percentual, para acompanhar mês a mês.
+- **Conta sem aplicação detalhada**: se você só usa a conta de investimento com saldo
+  (sem cadastrar CDB por CDB), o formulário aparece no bloco da própria conta e o saldo
+  é atualizado com a diferença. Se a conta **tem** aplicações, atualize em cada uma
+  delas — o sistema avisa em vez de duplicar.
+- **Aplicação em outra moeda** (dólar, euro, cripto): o valor de hoje é recalculado pela
+  cotação, então o campo manual fica bloqueado com a explicação. Para o que realmente
+  entrou, use **Registrar rendimento**.
 - **Rendimento**: lance o rendimento do mês; o sistema soma ao valor investido.
 - **Resgate**: informe o valor e a data; o dinheiro volta para a conta de origem.
 - **Lançar estimado**: com a taxa contratada, o sistema calcula a receita estimada do
@@ -363,6 +386,22 @@ contratada e período.
   **valor de hoje** sempre atualizado.
 - **Código do ativo e quantidade** são opcionais em renda fixa e obrigatórios para
   acompanhar cripto com precisão.
+
+### Relatório de investimentos
+O botão **Relatório** (ou `/investimentos/relatorio`) abre a visão da carteira para
+conferir e imprimir:
+
+- **filtros** de período (de/até, com atalhos de mês), conta e tipo de investimento;
+- **resumo**: valor investido, posição atual, rendimento acumulado e rendimento do
+  período com percentual;
+- **mês a mês**: rendimento lançado em cada mês, com percentual;
+- **por investimento**: posição, rendimento acumulado, rendimento do mês e taxa;
+- **avaliações**: as atualizações de valor feitas na tela, com antes, depois e diferença;
+- **Imprimir** gera a versão em papel/PDF só com o relatório.
+
+### Histórico de uma aplicação
+Em **Histórico** (`/investimentos/{id}/historico`) ficam os rendimentos lançados e
+também as **atualizações de valor**, com data, valor anterior, valor novo e diferença.
 
 ## 9. Patrimônio
 
@@ -718,6 +757,19 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
 ## 17. Histórico de versões
+- **0020 · ajuste de 05/12** — **Investimentos com todas as contas e valor atualizado à mão**.
+  `/investimentos` passou a listar **uma conta de investimento embaixo da outra**, com
+  todas as aplicações dentro de cada uma, e cada aplicação ganhou o campo **Atualizar
+  valor**: digitar o valor de hoje (`1.000 → 1.002`) grava a diferença como **rendimento
+  do mês** (`+R$ 2,00`, `0,20%`) em vez de criar um novo aporte. Conta de investimento
+  sem aplicação detalhada também pode ser atualizada pelo saldo (a diferença entra como
+  movimento do tipo investimento). O topo mostra o **rendimento do mês com percentual**
+  e cada conta/aplicação mostra o seu. Nova tela **Relatório de investimentos**
+  (`/investimentos/relatorio`) com filtros de período, conta e tipo, resumo, mês a mês,
+  posição por aplicação, avaliações e impressão. O **Histórico** da aplicação lista os
+  rendimentos e as atualizações de valor. Migration **0020**: tabela
+  `investment_valuations` (valor anterior, novo, diferença, percentual do mês, mês de
+  referência, origem e observação), com versão PostgreSQL e SQL avulso.
 - **0019 · ajuste de 04/12** — **Leitor gratuito trocado de motor**. O `Tesseract` saiu do
   caminho principal: a leitura de texto agora usa **PaddleOCR (PP-OCRv6 tiny)** com
   `onnxruntime-web`, e os códigos (QR Code, ITF do boleto, linha digitável) usam

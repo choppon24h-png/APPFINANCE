@@ -234,6 +234,16 @@ Esta rodada adiciona três frentes que conversam entre si:
 - `InvestmentProjection` calcula a receita estimada: CDI/Selic 10,65% a.a. e IPCA 4,50% a.a. como referências no model, prefixado e taxa mensal. Exemplo: CDB de 110% do CDI sobre R$ 10.000 → **R$ 92,74/mês**.
 - A tela de investimentos mostra "Receita estimada do mês", a coluna "Estimado/mês" e o botão **Lançar estimado**, que abre o rendimento já preenchido (`/investimentos/{id}/rendimento?estimado=1`). O usuário confirma o valor real do mês; a estimativa é apenas sugestão.
 
+### 4.1 Carteira por conta, "Atualizar valor" e rendimento mensal (migration 0020)
+- `/investimentos` passou a montar a **carteira agrupada por conta**: cada conta de investimento aparece como um bloco (posição, rendimento acumulado e rendimento do mês) com **todas as aplicações dentro dela**. `App\Services\InvestmentPortfolio` faz o agrupamento; conta com aplicações usa a soma delas, conta sem detalhe usa o próprio saldo — ninguém some da tela.
+- Cada aplicação tem o formulário **Atualizar valor**: digitar `1.002` para um CDB de `1.000` grava a diferença (`+R$ 2,00`, `0,20%` no mês) como **rendimento do mês**, em vez de criar aporte. `App\Services\InvestmentValuationService::updateInvestment()` recalcula o acumulado do mês (`investment_returns` com upsert por investimento/mês) e grava a linha de auditoria em `investment_valuations`.
+- Conta de investimento **sem** aplicação detalhada também aceita atualização (`updateAccount()`): a diferença entra como `account_movements` do tipo `investment`, então o saldo da conta acompanha. Conta que já tem aplicações recusa o atalho com mensagem clara.
+- Regras: valor igual ao de hoje é recusado, data futura é recusada e aplicação em moeda estrangeira não aceita valor manual (o valor de hoje vem da cotação).
+- O topo mostra **Rendimento do mês** com percentual; cada conta e cada cartão de aplicação mostram o seu percentual (`month_return`/`month_percentage` no `InvestmentPortfolio`).
+- Nova tela **Relatório de investimentos** (`/investimentos/relatorio`): filtros de período/conta/tipo, resumo, rendimento mês a mês, posição por aplicação, avaliações de valor e `@media print`.
+- Migration **0020** (`investment_valuations`): `previous_value`, `new_value`, `change_amount`, `change_percentage`, `month_return_amount`, `month_return_percentage`, `reference_month`, `reference_year`, `source` e `notes`, com `investment_id` nulo para ajustes de conta. Versão PostgreSQL em `database/postgresql/0020_investment_valuations.pg.sql` e SQL avulso `database/sql/atualizar_0020_valores_investimentos.sql`.
+- Testes: `tests/InvestmentsTest.php` (47 verificações, limpa tudo no fim) e as checagens da 0020 no `tests/FeaturesTest.php`.
+
 ### 5. Uma conta, várias modalidades (corrente, poupança e investimento)
 - `accounts.parent_id` (migration **0008**) permite que uma conta principal agrupe as modalidades do mesmo banco. A principal continua sendo uma conta normal; cada modalidade tem saldo, agência, número e tipo próprios.
 - Em `/contas`, o cartão da principal mostra o **total consolidado** (principal + modalidades) e a lista das modalidades com saldo e link de edição. O botão **+ Modalidade** abre um menu com Corrente, Poupança, Investimento e Outros, já levando o vínculo, o banco e o nome sugerido (`NUBANK POUPANÇA`).
@@ -433,7 +443,7 @@ modelos — tudo é servido pelo próprio site.
 5. **Testes** — `tests/DocumentsTest.php` (85 verificações) cobre `Rs`, `NOme`, dois-pontos
    colado, horário intacto, pagamentos em linhas separadas, nome-lixo, `Nome:` e chave
    cortada, além de conferir a presença dos arquivos do leitor.
-6. **Sem migration** — o schema continua em **0019**; o deploy só precisa enviar os assets.
+6. **Sem migration nesta rodada** — o deploy só precisa enviar os assets do leitor. O schema foi para **0020** na rodada de investimentos de 05/12.
 
 ## Módulo de eventos (02/12/2026 — rodada 12)
 `/eventos` agrupa as contas de um acontecimento com começo e fim — viagem, festa,
