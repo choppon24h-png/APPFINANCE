@@ -219,6 +219,33 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 01/12/2026 — filtro de período em Lançamentos (sem migration)
+O filtro de `/lancamentos` deixou de ter "de/até" fixos: agora é um **seletor de
+período** com **Este mês** (padrão, mostrando os débitos do mês), **Hoje**, **Esta
+semana**, **Últimos 3 meses**, **Personalizado** (revela De/Até) e **Todos os períodos**.
+**Esta rodada NÃO tem migration**: o schema continua em **0017** e não é preciso importar
+SQL.
+1. **Arquivos novos**:
+   - `app/Support/DatePeriod.php` (resolve período, normaliza datas e monta os rótulos)
+2. **Arquivos alterados principais**: `app/Controllers/TransactionController.php`
+   (`index()` resolve o período e passa `periodoInfo`),
+   `app/Views/transactions/index.php` (select `data-period-select`, bloco
+   `data-period-custom`, chip do período, "Limpar filtros" só quando há filtro ativo),
+   `public/assets/js/app.js` (`initPeriodFilter`),
+   `public/assets/css/app.css` (`.period-select`, `.period-custom` e o ajuste em 640px),
+   `app/Views/catalog/cost_centers.php` (link "Ver gastos" com `periodo=mes`),
+   `app/Views/dashboard/index.php` (link "Ver atrasados" com `periodo=todos`),
+   `docs/MANUAL.md`, `README.md`.
+3. **Depois de subir**: abra `/lancamentos` e confira que a tela já vem em **Este mês** e
+   **Despesas**; troque para **Hoje**, **Esta semana**, **Últimos 3 meses** e
+   **Todos os períodos**; em **Personalizado** os campos De/Até devem aparecer
+   preenchidos com o mês corrente.
+4. **Se o seletor não recarregar sozinho**: o navegador ficou com o `app.js` em cache.
+   Force a atualização (Ctrl+F5). Os campos De/Até continuam funcionando com o botão
+   **Filtrar** mesmo sem JavaScript.
+5. **Links antigos** com `date_from`/`date_to` (favoritos, relatórios, e-mails) continuam
+   válidos: o sistema abre o filtro como **Personalizado** com as datas informadas.
+
 ## Rodada 30/11/2026 — módulo de planos e voucher promocional (0017)
 O painel administrativo ganhou **Administração → Planos**: Plano Livre com todas as
 funcionalidades para todos os cadastrados (60 dias concedidos na atualização), planos

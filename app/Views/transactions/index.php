@@ -18,8 +18,8 @@ $saldoMes = $receitasMes - $despesasMes;
 $baseComparativo = max($receitasMes, $despesasMes, 0.01);
 $pctReceita = min(100, round(($receitasMes / $baseComparativo) * 100));
 $pctDespesa = min(100, round(($despesasMes / $baseComparativo) * 100));
-$periodoAtivo = ($filters['date_from'] ?? '') !== '' || ($filters['date_to'] ?? '') !== '';
-$rotuloPeriodo = $padraoDebitos ? 'Débitos de ' . $mesAtual : ($periodoAtivo ? 'Período filtrado' : 'Todos os períodos');
+$periodoInfo = $periodoInfo ?? \App\Support\DatePeriod::resolver();
+$rotuloPeriodo = $periodoInfo['label'] !== '' ? $periodoInfo['label'] : 'Todos os períodos';
 ?>
 <section class="hero-row compact-hero">
     <div>
@@ -94,14 +94,41 @@ $rotuloPeriodo = $padraoDebitos ? 'Débitos de ' . $mesAtual : ($periodoAtivo ? 
         <?php foreach ($patrimonyAssets as $bem): ?><option value="<?= (int) $bem->id ?>" <?= ((int) ($filters['patrimony_id'] ?? 0) === (int) $bem->id) ? 'selected' : '' ?>><?= htmlspecialchars($bem->name) ?></option><?php endforeach; ?>
     </select>
     <?php endif; ?>
-    <label class="date-field"><span>De</span><input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
-    <label class="date-field"><span>Até</span><input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
+    <?php
+    $periodoAtual = $periodoInfo['periodo'] ?? \App\Support\DatePeriod::MES;
+    $periodoLabel = $periodoInfo['label'] ?? '';
+    $periodoPadrao = \App\Support\DatePeriod::resolver(\App\Support\DatePeriod::MES);
+    ?>
+    <select name="periodo" data-period-select class="period-select" aria-label="Período do filtro">
+        <?php foreach (\App\Support\DatePeriod::OPCOES as $valor => $rotulo): ?>
+            <option value="<?= htmlspecialchars($valor) ?>" <?= $periodoAtual === $valor ? 'selected' : '' ?>><?= htmlspecialchars($rotulo) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <div class="period-custom" data-period-custom <?= $periodoAtual === \App\Support\DatePeriod::PERSONALIZADO ? '' : 'hidden' ?>
+         data-default-from="<?= htmlspecialchars((string) $periodoPadrao['from']) ?>"
+         data-default-to="<?= htmlspecialchars((string) $periodoPadrao['to']) ?>">
+        <label class="date-field"><span>De</span><input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>" data-period-from></label>
+        <label class="date-field"><span>Até</span><input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>" data-period-to></label>
+    </div>
     <button class="button button-secondary" type="submit">Filtrar</button>
-    <a class="clear-filter <?= ($filters['center_kind'] ?? '') === 'property' ? 'active' : '' ?>" href="/lancamentos?<?= $query(['center_kind' => ($filters['center_kind'] ?? '') === 'property' ? null : 'property', 'type' => 'expense', 'date_from' => date('Y-m-01'), 'date_to' => date('Y-m-t')]) ?>">🏠 Somente imóveis</a>
-    <?php if ($padraoDebitos): ?>
-        <span class="filter-chip">Mostrando apenas débitos de <?= htmlspecialchars($mesAtual) ?></span>
-        <a class="clear-filter" href="/lancamentos?filtro=1">Ver todos</a>
-    <?php elseif ($filters): ?>
+    <a class="clear-filter <?= ($filters['center_kind'] ?? '') === 'property' ? 'active' : '' ?>" href="/lancamentos?<?= $query(['center_kind' => ($filters['center_kind'] ?? '') === 'property' ? null : 'property', 'type' => 'expense', 'periodo' => \App\Support\DatePeriod::MES, 'date_from' => null, 'date_to' => null]) ?>">🏠 Somente imóveis</a>
+    <?php if ($periodoAtual !== \App\Support\DatePeriod::TODOS): ?>
+        <span class="filter-chip"><?= htmlspecialchars($periodoLabel) ?></span>
+    <?php endif; ?>
+    <?php
+    // "Limpar filtros" so aparece quando algo foge do padrao da tela
+    // (debitos do mes), para nao poluir o filtro no uso normal.
+    $temFiltroAtivo = !empty($filters['search'])
+        || !empty($filters['status'])
+        || !empty($filters['account_id'])
+        || !empty($filters['category_id'])
+        || !empty($filters['cost_center_id'])
+        || !empty($filters['patrimony_id'])
+        || ($filters['type'] ?? 'expense') !== 'expense'
+        || ($filters['center_kind'] ?? '') === 'property'
+        || $periodoAtual !== \App\Support\DatePeriod::MES;
+    ?>
+    <?php if ($temFiltroAtivo): ?>
         <a class="clear-filter" href="/lancamentos">Limpar filtros</a>
     <?php endif; ?>
 </form>

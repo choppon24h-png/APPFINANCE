@@ -13,6 +13,7 @@ use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Services\Documents\AttachmentStorage;
 use App\Services\FinanceService;
+use App\Support\DatePeriod;
 use App\Support\FinanceInput;
 use Throwable;
 
@@ -23,11 +24,11 @@ class TransactionController extends Controller
     public function index(): void
     {
         // Sem nenhum filtro na URL, abre nos DEBITOS DO MES (pedido do
-        // usuario). Qualquer parametro na query string desliga o padrao,
-        // inclusive o link "Ver todos" (/lancamentos?filtro=1).
+        // usuario). O periodo virou um seletor (mes, dia, semana, ultimos 3
+        // meses, personalizado ou todos) resolvido por DatePeriod.
         $semFiltro = empty($_GET);
         $filters = [];
-        foreach (['search','type','status','date_from','date_to','center_kind'] as $key) {
+        foreach (['search','type','status','date_from','date_to','center_kind','periodo'] as $key) {
             if (!empty($_GET[$key])) $filters[$key] = trim((string) $_GET[$key]);
         }
         foreach (['account_id','category_id','cost_center_id','patrimony_id'] as $key) {
@@ -35,9 +36,17 @@ class TransactionController extends Controller
         }
         if ($semFiltro) {
             $filters['type'] = 'expense';
-            $filters['date_from'] = date('Y-m-01');
-            $filters['date_to'] = date('Y-m-t');
         }
+
+        $periodo = DatePeriod::resolver(
+            $filters['periodo'] ?? null,
+            $filters['date_from'] ?? null,
+            $filters['date_to'] ?? null
+        );
+        $filters['periodo'] = $periodo['periodo'];
+        $filters['date_from'] = $periodo['from'] ?? '';
+        $filters['date_to'] = $periodo['to'] ?? '';
+
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $model = new Transaction();
         $perPage = 20;
@@ -53,6 +62,7 @@ class TransactionController extends Controller
             'resumoMes' => $model->summary($this->userId(), $inicioMes, $fimMes),
             'mesReferencia' => date('m/Y'),
             'padraoDebitos' => $semFiltro,
+            'periodoInfo' => $periodo,
             'paymentMethods' => (new PaymentMethod())->options($this->userId()),
             'patrimonyAssets' => (new \App\Models\Patrimony())->options($this->userId()),
         ]);

@@ -145,7 +145,7 @@ $mes = $mesReferencia ?? date('m/Y');
                         <?php endif; ?>
                         <p class="center-total">R$ <?= number_format((float) ($totais[(int) $center->id] ?? 0), 2, ',', '.') ?> <small>no mês</small></p>
                         <footer>
-                            <a class="button button-ghost button-small" href="/lancamentos?cost_center_id=<?= (int) $center->id ?>&date_from=<?= date('Y-m-01') ?>&date_to=<?= date('Y-m-t') ?>">Ver gastos</a>
+                            <a class="button button-ghost button-small" href="/lancamentos?cost_center_id=<?= (int) $center->id ?>&periodo=mes">Ver gastos</a>
                             <?php if ($center->user_id !== null): ?>
                                 <a class="button button-ghost button-small" href="/centros-custo?edit=<?= (int) $center->id ?>">Editar</a>
                                 <form method="post" action="/centros-custo/<?= (int) $center->id ?>/toggle"><input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>"><button class="button button-ghost button-small" type="submit"><?= $center->status === 'active' ? 'Desativar' : 'Ativar' ?></button></form>

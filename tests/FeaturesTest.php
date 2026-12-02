@@ -842,6 +842,62 @@ check(is_file(__DIR__ . '/../database/postgresql/0017_plans_vouchers.pg.sql'), '
 check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0017_plans_vouchers.sql'), 'atualizador web conhece a 0017');
 
 /* ------------------------------------------------------------------
+ | Filtro de periodo dos lancamentos (mes, dia, semana, 3 meses)
+ | ---------------------------------------------------------------- */
+grupo('Lancamentos: seletor de periodo');
+$hojeTeste = '2026-12-15';
+$mes = \App\Support\DatePeriod::resolver('mes', null, null, $hojeTeste);
+check($mes['from'] === '2026-12-01' && $mes['to'] === '2026-12-31', 'mes vai do dia 1 ao ultimo dia', '2026-12-01..2026-12-31', $mes['from'] . '..' . $mes['to']);
+check($mes['label'] === 'Débitos de dezembro de 2026', 'rotulo do mes por extenso', 'Débitos de dezembro de 2026', $mes['label']);
+
+$dia = \App\Support\DatePeriod::resolver('dia', null, null, $hojeTeste);
+check($dia['from'] === $hojeTeste && $dia['to'] === $hojeTeste, 'dia = hoje', $hojeTeste, $dia['from'] . '..' . $dia['to']);
+check(str_contains($dia['label'], 'Hoje'), 'rotulo do dia', 'Hoje · 15/12/2026', $dia['label']);
+
+$semana = \App\Support\DatePeriod::resolver('semana', null, null, $hojeTeste);
+check(date('N', strtotime((string) $semana['from'])) === '1', 'semana comeca na segunda-feira', '1', date('N', strtotime((string) $semana['from'])));
+check(date('N', strtotime((string) $semana['to'])) === '7', 'semana termina no domingo', '7', date('N', strtotime((string) $semana['to'])));
+check((strtotime((string) $semana['to']) - strtotime((string) $semana['from'])) === 6 * 86400, 'semana tem 7 dias');
+check(str_contains($semana['label'], 'Semana de'), 'rotulo da semana', 'Semana de ...', $semana['label']);
+
+$trimestre = \App\Support\DatePeriod::resolver('trimestre', null, null, $hojeTeste);
+check($trimestre['from'] === '2026-10-01' && $trimestre['to'] === '2026-12-31', 'ultimos 3 meses = mes atual + 2 anteriores', '2026-10-01..2026-12-31', $trimestre['from'] . '..' . $trimestre['to']);
+check(str_contains($trimestre['label'], 'Últimos 3 meses'), 'rotulo dos 3 meses', 'Últimos 3 meses...', $trimestre['label']);
+
+$personalizado = \App\Support\DatePeriod::resolver('personalizado', '2026-11-01', '2026-11-30', $hojeTeste);
+check($personalizado['from'] === '2026-11-01' && $personalizado['to'] === '2026-11-30', 'personalizado usa as datas informadas');
+check($personalizado['personalizado'] === true, 'personalizado marcado para abrir os campos De/Ate');
+check($personalizado['label'] === 'De 01/11/2026 a 30/11/2026', 'rotulo do periodo personalizado', 'De 01/11/2026 a 30/11/2026', $personalizado['label']);
+
+$invertido = \App\Support\DatePeriod::resolver('personalizado', '2026-11-30', '2026-11-01', $hojeTeste);
+check($invertido['from'] === '2026-11-01' && $invertido['to'] === '2026-11-30', 'datas invertidas sao corrigidas');
+$semDatas = \App\Support\DatePeriod::resolver('personalizado', null, null, $hojeTeste);
+check($semDatas['from'] === '2026-12-01' && $semDatas['to'] === '2026-12-31', 'personalizado sem datas abre no mes corrente');
+
+$todos = \App\Support\DatePeriod::resolver('todos', null, null, $hojeTeste);
+check($todos['from'] === null && $todos['to'] === null, 'todos os periodos nao filtra data');
+check($todos['label'] === 'Todos os períodos', 'rotulo de todos os periodos');
+
+$padrao = \App\Support\DatePeriod::resolver(null, null, null, $hojeTeste);
+check($padrao['periodo'] === 'mes', 'sem periodo informado abre no mes', 'mes', $padrao['periodo']);
+$linkAntigo = \App\Support\DatePeriod::resolver(null, '2026-11-01', '2026-11-30', $hojeTeste);
+check($linkAntigo['periodo'] === 'personalizado', 'link antigo com De/Ate vira personalizado', 'personalizado', $linkAntigo['periodo']);
+$desconhecido = \App\Support\DatePeriod::resolver('qualquer', null, null, $hojeTeste);
+check($desconhecido['periodo'] === 'mes', 'periodo invalido cai no mes', 'mes', $desconhecido['periodo']);
+check(\App\Support\DatePeriod::data('2026-02-30') === null, 'data invalida e recusada');
+check(count(\App\Support\DatePeriod::OPCOES) === 6, 'seletor tem 6 opcoes', 6, count(\App\Support\DatePeriod::OPCOES));
+
+$viewLanc = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/index.php');
+check(str_contains($viewLanc, 'data-period-select'), 'tela tem o seletor de periodo');
+check(str_contains($viewLanc, 'data-period-custom'), 'tela tem o bloco De/Ate do personalizado');
+check(str_contains($viewLanc, 'data-period-from') && str_contains($viewLanc, 'data-period-to'), 'De/Ate ficam dentro do bloco do personalizado');
+check(!str_contains($viewLanc, 'date_from" value="' . "'" . '></label>'), 'campos De/Ate nao existem fora do bloco personalizado');
+$ctrlLanc = (string) file_get_contents(__DIR__ . '/../app/Controllers/TransactionController.php');
+check(str_contains($ctrlLanc, 'DatePeriod::resolver'), 'controller resolve o periodo pelo DatePeriod');
+check(str_contains($appJs, 'initPeriodFilter'), 'JS liga o seletor de periodo');
+check(str_contains($appJs, "value === 'personalizado'"), 'JS mostra De/Ate so no personalizado');
+
+/* ------------------------------------------------------------------
  | Resultado
  | ---------------------------------------------------------------- */
 echo "\n" . str_repeat('-', 60) . "\n";

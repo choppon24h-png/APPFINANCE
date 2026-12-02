@@ -88,7 +88,7 @@ $chartAria = 'Gráfico de receitas e despesas dos últimos ' . (int) $period . '
             <strong>Você tem <?= (int) $overdueCount ?> lançamento<?= $overdueCount > 1 ? 's' : '' ?> em atraso</strong>
             <p>Regularize os vencimentos para manter o saldo das contas correto.</p>
         </div>
-        <a href="/lancamentos?status=overdue">Ver atrasados</a>
+        <a href="/lancamentos?status=overdue&periodo=todos">Ver atrasados</a>
     </div>
 <?php endif; ?>
 

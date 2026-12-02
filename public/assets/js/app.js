@@ -1270,6 +1270,49 @@
         });
     };
 
+    /* ---------- filtro de periodo dos lancamentos ---------- */
+    // O seletor mostra mes (padrao), dia, semana, ultimos 3 meses, personalizado
+    // e todos. Ao trocar, o formulario ja envia o filtro; "personalizado" abre
+    // os campos De/Ate e espera o usuario digitar as datas e clicar em Filtrar.
+    const initPeriodFilter = () => {
+        const seletor = document.querySelector('[data-period-select]');
+        if (!seletor) return;
+        const formulario = seletor.form;
+        const bloco = formulario ? formulario.querySelector('[data-period-custom]') : null;
+        const campoDe = formulario ? formulario.querySelector('[data-period-from]') : null;
+        const campoAte = formulario ? formulario.querySelector('[data-period-to]') : null;
+
+        const personalizado = () => seletor.value === 'personalizado';
+
+        const sincronizar = () => {
+            if (bloco) bloco.hidden = !personalizado();
+            if (!personalizado() || !formulario) return;
+            // Sem data preenchida, comeca no mes corrente (padrao do filtro).
+            const padraoDe = bloco ? bloco.getAttribute('data-default-from') : '';
+            const padraoAte = bloco ? bloco.getAttribute('data-default-to') : '';
+            if (campoDe && !campoDe.value && padraoDe) campoDe.value = padraoDe;
+            if (campoAte && !campoAte.value && padraoAte) campoAte.value = padraoAte;
+        };
+
+        seletor.addEventListener('change', () => {
+            sincronizar();
+            if (!formulario) return;
+            if (personalizado()) {
+                // Espera as datas: foca o primeiro campo para digitar.
+                if (campoDe) campoDe.focus();
+                return;
+            }
+            // Período pronto (mês, dia, semana, 3 meses, todos): as datas são
+            // calculadas no servidor, então não vão sujas na URL.
+            if (campoDe) campoDe.value = '';
+            if (campoAte) campoAte.value = '';
+            if (typeof formulario.requestSubmit === 'function') formulario.requestSubmit();
+            else formulario.submit();
+        });
+
+        sincronizar();
+    };
+
     /* ---------- barra de cotações do topo (0014) ---------- */
     // O HTML já vem com a última cotação do banco; aqui renovamos por
     // /api/ticker a cada 5 minutos (e quando a aba volta a ficar visível),
@@ -1373,6 +1416,7 @@
         initTransactionSelection();
         initPlanShare();
         initPlanCodeInputs();
+        initPeriodFilter();
 
         const charts = document.querySelectorAll('[data-chart="evolution"]');
         const donuts = document.querySelectorAll('[data-chart="donut"]');

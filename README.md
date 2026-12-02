@@ -344,6 +344,39 @@ php tests/CardInvoiceTest.php   # fatura do cartão continua passando
 bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
 ```
 
+## Filtro de período em Lançamentos (01/12/2026 — rodada 11)
+Os campos "de/até" do filtro de `/lancamentos` viraram um **seletor de período**
+(`App\Support\DatePeriod`), sem migration — o schema continua em **0017**:
+
+1. **Opções** — `mes` (padrão, abre nos débitos do mês), `dia`, `semana`, `trimestre`
+   (mês atual + 2 anteriores), `personalizado` e `todos`. `DatePeriod::resolver()`
+   recebe o período e as datas, corrige intervalo invertido e converte link antigo com
+   `date_from`/`date_to` (sem `periodo`) em **personalizado**.
+2. **Rótulos** — `DatePeriod::rotulo()`/`resumo()` geram "Débitos de dezembro de 2026",
+   "Hoje · 01/12/2026", "Semana de 30/11/2026 a 06/12/2026", "Últimos 3 meses ·
+   outubro a dezembro de 2026", "De 01/11/2026 a 30/11/2026" e "Todos os períodos".
+   O controller grava `periodo`, `date_from` e `date_to` em `$filters`, então paginação,
+   ordenação e links internos continuam coerentes.
+3. **Tela** — `<select name="periodo" data-period-select>` mais o bloco
+   `[data-period-custom]` (De/Até) que só aparece no personalizado. O chip do filtro
+   mostra apenas o rótulo do período, "Limpar filtros" só aparece quando algo foge do
+   padrão e "🏠 Somente imóveis" fixa `periodo=mes`.
+4. **JavaScript** — `initPeriodFilter()` em `public/assets/js/app.js`: trocar o select
+   esconde/mostra De/Até, limpa as datas nos períodos prontos (o servidor calcula) e
+   envia o formulário; no personalizado foca o campo **De** e espera as datas.
+5. **Links ajustados** — "Ver gastos" em centros de custo (`periodo=mes`) e "Ver
+   atrasados" no painel (`periodo=todos`).
+
+### Testes da rodada 11
+```bash
+php tests/FeaturesTest.php      # 569 verificações (inclui o bloco do seletor de periodo)
+php tests/SmokeTest.php         # planos, voucher e travas continuam passando
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+Deploy: só arquivos (PHP, JS e CSS) — **nenhuma migration nova**, não é preciso importar
+SQL.
+
 ## Módulo de planos e voucher promocional (30/11/2026 — rodada 10)
 O painel administrativo ganhou **Administração → Planos**, com o controle de acesso por
 plano (migration **0017**):

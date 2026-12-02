@@ -134,10 +134,33 @@ No canto direito do cabeçalho ficam três cápsulas com a cotação do dia:
   piscar.
 ## 3. Lançamentos
 
-`/lancamentos` lista tudo o que entra e sai. Por padrão abre nos **débitos do mês**;
-qualquer filtro na tela muda isso (tipo, status, conta, categoria, centro de custo e
-período). Acima da lista ficam os cartões do mês: despesas, receitas, pendentes e o
-resultado.
+`/lancamentos` lista tudo o que entra e sai. Por padrão abre nos **débitos do mês**; o
+seletor de **período** e os demais filtros (tipo, status, conta, categoria, centro de
+custo) mudam o que aparece. Acima da lista ficam os cartões do mês: despesas, receitas,
+pendentes e o resultado.
+
+### Filtro de período
+
+O filtro de datas é um **seletor de período**, sem precisar digitar "de" e "até" toda vez.
+Ao abrir a tela ele já vem em **Este mês** com o tipo em **Despesas**, então você vê
+direto as contas do mês. As opções são:
+
+| Opção | O que mostra |
+|---|---|
+| **Este mês** (padrão) | do dia 1º ao último dia do mês corrente |
+| **Hoje** | só os lançamentos do dia |
+| **Esta semana** | de segunda a domingo da semana corrente |
+| **Últimos 3 meses** | o mês atual e os dois anteriores |
+| **Personalizado** | revela os campos **De** e **Até** para escolher qualquer intervalo |
+| **Todos os períodos** | sem recorte de data (útil para ver atrasados antigos) |
+
+Escolher uma opção pronta (mês, dia, semana, 3 meses ou todos) já recarrega a lista; em
+**Personalizado** os campos **De/Até** aparecem preenchidos com o mês corrente — ajuste as
+duas datas e clique em **Filtrar**. O período escolhido aparece em um **chip** ao lado dos
+botões (por exemplo, "Débitos de dezembro de 2026" ou "De 01/11/2026 a 30/11/2026"), e a
+**paginação** mantém o período ao avançar ou voltar de página. **Limpar filtros** devolve a
+tela ao padrão (débitos do mês) e **🏠 Somente imóveis** volta ao mês filtrando só os
+centros de custo do tipo imóvel.
 
 ### Como lançar
 
@@ -488,6 +511,15 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
 ## 15. Histórico de versões
+- **0017 · ajuste de 01/12** — Filtro de período em **Lançamentos**: os campos "de/até"
+  foram trocados por um **seletor** com **Este mês** (padrão, abrindo nos débitos do mês),
+  **Hoje**, **Esta semana**, **Últimos 3 meses**, **Personalizado** (revela De/Até) e
+  **Todos os períodos**. O período é resolvido no servidor por `App\Support\DatePeriod`,
+  aparece em um chip com rótulo legível, sobrevive à paginação e a links antigos com
+  `date_from`/`date_to` (que passam a abrir como personalizado). **Limpar filtros** só
+  aparece quando algo foge do padrão, e os atalhos "Ver gastos" (centros de custo) e "Ver
+  atrasados" (painel) já apontam para o período certo. Sem migration: o schema permanece
+  em **0017**.
 - **0017** — Módulo **Planos** (Administração → Planos): o **Plano Livre** libera todas
   as funcionalidades para todos os cadastrados, com **60 dias corridos** concedidos na
   atualização; **planos personalizados** com nome, descrição, valor, periodicidade,
