@@ -149,6 +149,10 @@ Router::group([
     Router::get('/investimentos/{id}/rendimento', 'InvestmentController@returnForm');
     Router::post('/investimentos/{id}/rendimento', 'InvestmentController@addReturn');
     Router::get('/investimentos/{id}/historico', 'InvestmentController@history');
+    // Atualização manual do valor (0020) e relatório da carteira
+    Router::get('/investimentos/relatorio', 'InvestmentController@report');
+    Router::post('/investimentos/{id}/valor', 'InvestmentController@updateValue');
+    Router::post('/investimentos/contas/{id}/valor', 'InvestmentController@updateAccountValue');
 
     Router::get('/categorias', 'CatalogController@categories');
     Router::post('/categorias', 'CatalogController@categoryStore');
