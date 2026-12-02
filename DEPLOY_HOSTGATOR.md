@@ -219,6 +219,41 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 04/12/2026 — leitor gratuito com PaddleOCR (sem migration)
+O leitor padrão trocou de motor: **PaddleOCR PP-OCRv6 tiny** (`onnxruntime-web`) para o
+texto e **zxing-wasm** para QR Code, ITF e linha digitável. Não há migration — o schema
+continua em **0019**; a atualização é só de arquivos.
+
+1. **Assets novos (~20 MB)** — envie a pasta inteira para
+   `public/assets/ocr/v6-tiny/`:
+   - `PP-OCRv6_tiny_det.ort` (1,8 MB), `PP-OCRv6_tiny_rec.ort` (4,4 MB),
+     `ppocrv6_tiny_dict.txt`;
+   - `ort-wasm-simd-threaded.wasm` (12 MB) e `ort-wasm-simd-threaded.mjs`;
+   - `zxing_reader.wasm`, `pdf.min.js`, `pdf.worker.min.js` (pdf.js 3.11.174);
+   - `somase-leitor.js` (bundle `window.SomaseLeitor`).
+   No cPanel use **Gerenciador de Arquivos → Enviar** (ou FTP); o `.zip` do pacote
+   `somase_deploy_2026-12-04.zip` já traz a pasta pronta. **Não** renomeie os arquivos:
+   o bundle procura os nomes exatos e `ort.env.wasm.wasmPaths` aponta para
+   `/assets/ocr/v6-tiny/`.
+2. **`.htaccess`** — envie também `public/.htaccess` (ele declara
+   `AddType application/wasm .wasm`, `application/octet-stream .ort` e cache de um ano
+   para a pasta). Sem esses MIME, o Apache pode entregar o `.wasm` como texto e o leitor
+   não inicializa.
+3. **Arquivos alterados principais**: `public/assets/js/documents.js`,
+   `app/Services/Documents/{TextExtractor,DocumentAnalyzer}.php`,
+   `app/Controllers/DocumentController.php`, `tests/{DocumentsTest,FeaturesTest}.php`,
+   `docs/MANUAL.md`, `README.md`, `DEPLOY_HOSTGATOR.md`.
+4. **Não é preciso COOP/COEP** — o `onnxruntime-web` foi compilado para uma thread
+   (`numThreads = 1`, provider `wasm`), então o leitor funciona no Apache compartilhado
+   sem `Cross-Origin-Opener-Policy`/`Cross-Origin-Embedder-Policy`.
+5. **Conferência**: abra `/lancamentos/novo`, role até **Ler documento** e veja a barra de
+   progresso dos modelos. No console do navegador, `window.SomaseLeitor` deve existir e
+   nenhuma requisição deve sair para CDN (`jsdelivr`, `huggingface`) — só para
+   `/assets/ocr/v6-tiny/`. Teste com um cupom: valor, data, CNPJ, estabelecimento,
+   categoria e pagamentos devem preencher em menos de 15 s na primeira leitura.
+6. **Cache** — se o navegador já tinha o leitor antigo, force a atualização (Ctrl+F5) uma
+   vez; o `service worker` ignora a pasta `assets/ocr/`.
+
 ## Rodada 03/12/2026 — funcionalidades extras e leitura com IA (0019)
 O sistema ganhou a camada de **Funcionalidades** (`/admin/funcionalidades`) e a
 **Leitura de documentos com IA** (`/admin/ia`), com cota mensal, campanha por prazo,

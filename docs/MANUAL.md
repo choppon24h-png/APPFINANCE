@@ -581,6 +581,49 @@ serviço externo. Ele:
 - marca de onde veio cada campo (código, texto ou IA) no chip ao lado do valor;
 - deixa **vazio e destacado** o campo que não conseguiu reconhecer — nada é chutado.
 
+#### O motor de leitura
+
+| Etapa | O que acontece |
+| --- | --- |
+| PDF | primeiro tenta o **texto do PDF**; se for digitalizado, a 1ª página é desenhada em imagem |
+| Foto | é endireitada pela orientação da câmera e reduzida para ~1600 px no lado maior |
+| Código | **zxing-wasm** procura QR Code e código de barras na imagem inteira, na metade de cima e na metade de baixo |
+| Texto | **PaddleOCR (PP-OCRv6 tiny)** com `onnxruntime-web` devolve as linhas, a caixa e a confiança de cada uma |
+| Interpretação | o PHP recebe as linhas e monta valor, data, estabelecimento, CNPJ, pagamentos e chave |
+
+Os modelos (`PP-OCRv6_tiny_det.ort`, `PP-OCRv6_tiny_rec.ort`), o dicionário, o
+`ort-wasm-simd-threaded.wasm`, o leitor de códigos e o `pdf.js` ficam em
+`public/assets/ocr/v6-tiny/`, **servidos pelo próprio SOMASE** com cache de um ano.
+Não há download de modelos de CDN: depois da primeira leitura, tudo fica no cache do
+navegador e o leitor continua funcionando mesmo em rede restrita. O `Tesseract` deixou
+de ser o motor principal — fica apenas como **reserva** se o PaddleOCR não carregar.
+
+#### Como o cupom é interpretado
+
+- **Texto sujo** — `Rs`, `R$`, `R $` e `RS` viram `R$`; `NOme`, `N0me` e `Nome` viram
+  `Nome`; dois-pontos colado (`NOME:SUPERMERCADO`) é separado. Dentro de campos
+  numéricos, `O`, `l`, `I`, `S` e `B` viram `0`, `1`, `1`, `5` e `8`; fora deles, o
+  texto é preservado.
+- **Estabelecimento** — vem da linha `Nome:`; se não houver, da consulta de CNPJ; se
+  também não houver, da primeira linha plausível (duas ou mais palavras de 3+ letras).
+  Linhas de rodapé, endereço e "CNPJ" nunca viram nome.
+- **Data** — só é aceita dentro de ±400 dias; horário e número de cupom não são confundidos.
+- **Pagamentos** — cada forma e cada valor são lidos na própria linha ou na linha vizinha
+  (crédito em uma linha e valor na seguinte), sem duplicar a 2ª via e sem repetir o total.
+- **Total** — pelos rótulos (`TOTAL`, `VALOR A PAGAR`) ou pela soma dos pagamentos.
+- **Chave da NFC-e** — 44 dígitos com dígito verificador. Quando a foto corta a chave,
+  o trecho visível é registrado e aparece o aviso **Chave da NFC-e cortada na foto**;
+  o mesmo vale para QR Code ilegível.
+- **Linha digitável** — validada pelo dígito verificador antes de preencher o valor.
+
+#### Tempo da primeira leitura
+
+A primeira leitura baixa os modelos (~20 MB) e inicializa o `onnxruntime-web`; as
+seguintes usam o cache do navegador. Os modelos são **pré-carregados** quando o cartão
+do leitor aparece na tela, com barra de progresso. O tempo é guardado no navegador: se
+uma leitura passar de **12 segundos**, aparece o aviso de **aparelho lento**, com a dica
+de usar foto mais nítida e boa luz — o motor **não** é trocado sozinho.
+
 O **código** sempre vence o texto e a IA em valor e vencimento: se a foto diz R$ 1.000,00
 mas o código de barras diz R$ 1.295,62, vale o código.
 
@@ -675,6 +718,17 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
 ## 17. Histórico de versões
+- **0019 · ajuste de 04/12** — **Leitor gratuito trocado de motor**. O `Tesseract` saiu do
+  caminho principal: a leitura de texto agora usa **PaddleOCR (PP-OCRv6 tiny)** com
+  `onnxruntime-web`, e os códigos (QR Code, ITF do boleto, linha digitável) usam
+  **zxing-wasm**. Modelos, dicionário, `wasm` e `pdf.js` passam a ser **servidos pelo
+  próprio site** em `public/assets/ocr/v6-tiny/` (cache de um ano, sem CDN de modelos),
+  com pré-carga e barra de progresso ao abrir o cartão do leitor e aviso de **aparelho
+  lento** acima de 12 segundos. A interpretação no PHP ficou tolerante: `Rs` → `R$`,
+  `NOme` → `Nome`, dois-pontos colado, `O/l/I/S/B` só em campos numéricos, estabelecimento
+  pela linha `Nome:` ou por nome plausível, pagamentos pareados com a linha vizinha sem
+  duplicar a 2ª via, total por rótulo ou soma, e **aviso de chave da NFC-e cortada**.
+  Sem migration: o schema continua em **0019**.
 - **0019 · ajuste de 03/12** — **Funcionalidades extras** e **Leitura de documentos com IA**.
   Nova camada genérica, separada dos módulos: cada funcionalidade começa **desligada**,
   tem **cota mensal** e pode ser liberada por plano, por **campanha com prazo** (todos os

@@ -173,7 +173,9 @@ Esta rodada adiciona três frentes que conversam entre si:
 
 ### 1. Ler boleto, conta ou cupom em `/lancamentos/novo`
 - O card **Ler boleto, conta ou cupom** aceita PDF, foto (inclusive câmera do celular) ou o código digitado.
-- O OCR roda **no navegador**: `pdf.js 3.11.174` (texto do PDF e render da 1ª página), `@zxing/library 0.23.0` (QR Code e ITF do boleto) e `tesseract.js 5.1.1` (texto da imagem). As três bibliotecas só são baixadas quando o usuário escolhe um arquivo (jsDelivr com versão fixa).
+- O OCR roda **no navegador** e é **servido pelo próprio site** (sem CDN de modelos): `pdf.js 3.11.174` (texto do PDF e render da 1ª página), `zxing-wasm 3.1.8` (QR Code, ITF do boleto e linha digitável) e **PaddleOCR PP-OCRv6 tiny** via `onnxruntime-web 1.23.2` (texto da imagem, com caixa e confiança por linha). Tudo fica em `public/assets/ocr/v6-tiny/` (modelos `.ort`, dicionário, `ort-wasm-simd-threaded.wasm`, `zxing_reader.wasm`, `pdf.min.js`) e o bundle `somase-leitor.js` expõe `window.SomaseLeitor`. O `tesseract.js` saiu do caminho principal: só carrega como reserva se o PaddleOCR falhar.
+- Os modelos são **pré-carregados** quando o cartão do leitor aparece (barra de progresso) e o tempo da primeira leitura fica em `localStorage`; acima de 12 s aparece o aviso de aparelho lento, sem trocar de motor. O `public/.htaccess` declara os MIME `wasm`/`ort` e cache de um ano.
+- O navegador envia as **linhas do OCR** (`lines`, com texto, caixa e confiança) no `POST /lancamentos/ler-documento`, junto do código lido; a resposta traz também `ocr_confidence` e `ocr_lines`.
 - O texto/código é interpretado no servidor por `POST /lancamentos/ler-documento` (JSON), que devolve a sugestão de lançamento: valor, vencimento, beneficiário, CNPJ, categoria, imóvel, código e avisos.
 - Regras implementadas em `app/Services/Documents/`:
   - **Boleto bancário**: linha de 47 dígitos (mód. 10 por campo + mód. 11 geral) ou código de barras de 44; valor e fator de vencimento saem do código. Fator reiniciado em 1000 no dia 22/02/2025 (FEBRABAN) — a data escolhida é a mais próxima de hoje.
@@ -396,8 +398,42 @@ com IA** (`ai_ocr`), paga, com Claude e Gemini e reserva automática.
   valor e vencimento no campo livre, OCR em camadas, `fixNumeric`, pagamento dividido
   (crédito + PIX) e chip da origem de cada campo.
 - Testes: `tests/AiFeaturesTest.php` (54 verificações, banco em transação desfeita,
-  provedores falsos, nenhuma API real), `tests/DocumentsTest.php` (63) e
-  `tests/FeaturesTest.php` (764).
+  provedores falsos, nenhuma API real), `tests/DocumentsTest.php` (85) e
+  `tests/FeaturesTest.php` (766).
+
+## Leitor gratuito com PaddleOCR e zxing-wasm (04/12/2026 — rodada 14)
+
+O leitor padrão (sem IA, Plano Livre) trocou de motor: saiu o `tesseract.js`, entraram o
+**PaddleOCR PP-OCRv6 tiny** (`ppu-paddle-ocr` + `onnxruntime-web`) para o texto e o
+**zxing-wasm** para QR Code, ITF do boleto e linha digitável. Nada é baixado de CDN de
+modelos — tudo é servido pelo próprio site.
+1. **Bundle** — fonte em `entry.js` (build `esbuild`, IIFE `window.SomaseLeitor` com
+   `iniciar/ler/codigos/destruir/aoProgredir`), gerado com
+   `--alias:onnxruntime-web=onnxruntime-web/wasm` (uma única instância do ORT, sem `jsep`),
+   `executionProviders:['wasm']`, `ort.env.wasm.wasmPaths='/assets/ocr/v6-tiny/'` e
+   `numThreads=1` — por isso o servidor **não** precisa de COOP/COEP.
+2. **Assets** — `public/assets/ocr/v6-tiny/` (~20 MB): `PP-OCRv6_tiny_det.ort` (1,8 MB),
+   `PP-OCRv6_tiny_rec.ort` (4,4 MB), `ppocrv6_tiny_dict.txt`, `ort-wasm-simd-threaded.wasm`
+   (12 MB) e `.mjs`, `zxing_reader.wasm`, `pdf.min.js`/`pdf.worker.min.js` (3.11.174) e
+   `somase-leitor.js`. `public/.htaccess` declara `application/wasm`, `application/octet-stream`
+   para `.ort` e cache de um ano.
+3. **Fluxo no navegador** (`public/assets/js/documents.js`) — PDF com texto via pdf.js →
+   PDF escaneado/foto em canvas com correção de EXIF e lado maior ~1600 px → zxing-wasm na
+   imagem inteira, metade de cima e metade de baixo → PaddleOCR (segunda tentativa em cinza)
+   → `POST /lancamentos/ler-documento` com `reader=padrao`, `code` e `lines` (texto, caixa e
+   confiança por linha). O chip mostra `OCR 95% · 30 linhas`; o tempo da leitura fica em
+   `localStorage` (`somase.leitor.ms`) e acima de 12 s aparece o aviso de aparelho lento.
+   Os modelos são pré-carregados por `IntersectionObserver` quando o cartão aparece.
+4. **Interpretação no PHP** — `TextExtractor::prepare()` normaliza `Rs`→`R$`, `NOme`→`Nome`,
+   acentos, maiúsculas e dois-pontos colado; `O/l/I/S/B` só viram números em campos
+   numéricos. `payee()` usa a linha `Nome:` e `nomePlausivel()` (2+ palavras de 4+ letras)
+   como último recurso; `payments()` pareia forma e valor em linhas vizinhas sem duplicar a
+   2ª via; `DocumentAnalyzer::chaveCortada()` registra o trecho visível da chave e emite o
+   aviso "Chave da NFC-e cortada na foto".
+5. **Testes** — `tests/DocumentsTest.php` (85 verificações) cobre `Rs`, `NOme`, dois-pontos
+   colado, horário intacto, pagamentos em linhas separadas, nome-lixo, `Nome:` e chave
+   cortada, além de conferir a presença dos arquivos do leitor.
+6. **Sem migration** — o schema continua em **0019**; o deploy só precisa enviar os assets.
 
 ## Módulo de eventos (02/12/2026 — rodada 12)
 `/eventos` agrupa as contas de um acontecimento com começo e fim — viagem, festa,
