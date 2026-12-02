@@ -188,4 +188,101 @@ class Investment extends Model
         $stmt->execute(['user_id' => $userId]);
         return $stmt->fetchAll();
     }
+    /**
+     * Contas que aparecem no módulo: as do tipo investimento e as que já
+     * receberam alguma aplicação detalhada.
+     */
+    public function accountsForPortfolio(int $userId): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT * FROM accounts
+             WHERE user_id = :user_id
+               AND (account_type = 'investment'
+                    OR id IN (SELECT account_id FROM investments WHERE user_id = :user_id_inv))
+             ORDER BY name ASC"
+        );
+        $stmt->execute(['user_id' => $userId, 'user_id_inv' => $userId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Rendimento registrado no mês, por investimento.
+     *
+     * @return array<int,float> investment_id => valor
+     */
+    public function monthReturns(int $userId, int $year, int $month): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT r.investment_id, SUM(r.return_amount) AS total
+             FROM investment_returns r
+             JOIN investments i ON i.id = r.investment_id
+             WHERE i.user_id = :user_id AND r.reference_year = :ano AND r.reference_month = :mes
+             GROUP BY r.investment_id'
+        );
+        $stmt->execute(['user_id' => $userId, 'ano' => $year, 'mes' => $month]);
+        $saida = [];
+        foreach ($stmt->fetchAll() as $linha) {
+            $saida[(int) $linha->investment_id] = (float) $linha->total;
+        }
+        return $saida;
+    }
+
+    /** Valor de hoje de um investimento (principal + movimentos + rendimentos). */
+    public function currentValue(int $investmentId, int $userId): float
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT i.amount_invested
+                + COALESCE((SELECT SUM(CASE WHEN m.type IN ('income','adjustment') THEN m.amount
+                                            WHEN m.type = 'redemption' THEN -m.amount ELSE 0 END)
+                            FROM investment_movements m WHERE m.investment_id = i.id), 0)
+                + COALESCE((SELECT SUM(r.return_amount) FROM investment_returns r WHERE r.investment_id = i.id), 0)
+             FROM investments i WHERE i.id = :id AND i.user_id = :user_id"
+        );
+        $stmt->execute(['id' => $investmentId, 'user_id' => $userId]);
+        return round((float) $stmt->fetchColumn(), 2);
+    }
+
+    /**
+     * Rendimentos lançados entre dois meses (inclusive), com o nome da
+     * aplicação e da conta, para o relatório.
+     *
+     * @return array<int,object>
+     */
+    public function returnsBetween(int $userId, int $fromYear, int $fromMonth, int $toYear, int $toMonth): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT r.*, i.name AS investment_name, i.institution, i.account_id, a.name AS account_name
+             FROM investment_returns r
+             JOIN investments i ON i.id = r.investment_id
+             JOIN accounts a ON a.id = i.account_id
+             WHERE i.user_id = :user_id
+               AND ((r.reference_year * 100 + r.reference_month) BETWEEN :de AND :ate)
+             ORDER BY r.reference_year ASC, r.reference_month ASC, i.name ASC'
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'de' => $fromYear * 100 + $fromMonth,
+            'ate' => $toYear * 100 + $toMonth,
+        ]);
+        return $stmt->fetchAll();
+    }
+
+    /** Rendimento já lançado no mês (investment_returns) para um investimento. */
+    public function monthReturnOf(int $investmentId, int $year, int $month): float
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COALESCE(SUM(return_amount), 0) FROM investment_returns
+             WHERE investment_id = :id AND reference_year = :ano AND reference_month = :mes'
+        );
+        $stmt->execute(['id' => $investmentId, 'ano' => $year, 'mes' => $month]);
+        return (float) $stmt->fetchColumn();
+    }
+
+    /** Existe alguma aplicação detalhada nesta conta? */
+    public function countForAccount(int $accountId, int $userId): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM investments WHERE account_id = :account_id AND user_id = :user_id');
+        $stmt->execute(['account_id' => $accountId, 'user_id' => $userId]);
+        return (int) $stmt->fetchColumn();
+    }
 }
