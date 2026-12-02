@@ -159,6 +159,11 @@ class Schema
             ],
             'min_rows' => ['ai_providers' => 2],
         ],
+        [
+            'file'  => '0020_investment_valuations.sql',
+            'label' => '0020 (atualização manual do valor dos investimentos e relatório da carteira)',
+            'tables' => ['investment_valuations'],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -187,6 +192,7 @@ class Schema
         'feature_overrides'            => '0019_features_ai.sql',
         'feature_usage'                => '0019_features_ai.sql',
         'feature_usage_log'            => '0019_features_ai.sql',
+        'investment_valuations'        => '0020_investment_valuations.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */

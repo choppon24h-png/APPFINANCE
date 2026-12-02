@@ -199,6 +199,10 @@ const MIGRACOES = [
             'users' => ['ai_opt_out'],
         ],
     ],
+    '0020_investment_valuations.sql' => [
+        'label'   => '0020 — atualização manual do valor dos investimentos e relatório',
+        'tables'  => ['investment_valuations'],
+    ],
 ];
 
 /**
