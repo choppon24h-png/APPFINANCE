@@ -60,6 +60,7 @@ $menu = [
     ['/dashboard', 'Visão geral', 'home'],
     ['/lancamentos/novo', 'Novo lançamento', 'plus'],
     ['/lancamentos', 'Lançamentos', 'list'],
+    ['/eventos', 'Eventos', 'layers', true],
     ['/contas', 'Contas', 'wallet'],
     ['/investimentos', 'Investimentos', 'trend'],
     ['/investimentos/tipos', 'Tipos de investimento', 'trend', true],
@@ -230,7 +231,16 @@ foreach (array_column(array_merge($menu, $menuAdmin), 0) as $hrefMenu) {
                 <?php if (Auth::canAccessAdmin() && str_starts_with($uriAtual, '/admin')): ?>
                     <a class="quick-add" href="/admin/usuarios" aria-label="Ver usuários"><span aria-hidden="true">◎</span><b>Usuários</b></a>
                 <?php else: ?>
-                    <a class="quick-add" href="/lancamentos/novo" aria-label="Novo lançamento"><span aria-hidden="true">+</span><b>Novo</b></a>
+                    <div class="topbar-popover" data-quick-root>
+                        <button type="button" class="quick-add" data-quick-toggle aria-expanded="false" aria-label="Criar novo lançamento ou evento"><span aria-hidden="true">+</span><b>Novo</b></button>
+                        <div class="topbar-panel quick-panel" data-quick-panel hidden>
+                            <span class="quick-panel-label">Criar</span>
+                            <a href="/lancamentos/novo"><span class="nav-icon" data-icon="plus" aria-hidden="true"></span>Novo lançamento</a>
+                            <a href="/eventos/novo"><span class="nav-icon" data-icon="layers" aria-hidden="true"></span>Novo evento <small>viagem, festa, obra…</small></a>
+                            <a href="/contas/nova"><span class="nav-icon" data-icon="wallet" aria-hidden="true"></span>Nova conta</a>
+                            <a href="/patrimonio/novo"><span class="nav-icon" data-icon="layers" aria-hidden="true"></span>Novo patrimônio</a>
+                        </div>
+                    </div>
                 <?php endif; ?>
                 <div class="topbar-popover" data-user-root>
                     <button type="button" class="user-chip" data-user-toggle aria-label="Meu painel" aria-expanded="false">

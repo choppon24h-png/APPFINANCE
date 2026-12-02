@@ -65,6 +65,7 @@ class FinanceService
                 'notes' => $data['notes'], 'recurrence_id' => $recurrenceId,
                 'recurrence_key' => $recurrenceId ? $recurrenceId . ':' . $data['transaction_date'] : null, 'transfer_id' => null,
                 'patrimony_id' => $data['patrimony_id'], 'patrimony_role' => $data['patrimony_role'],
+                'event_id' => $data['event_id'],
                 'document_code' => $data['document_code'] ?: null, 'import_ref' => null, 'attachment_path' => null,
             ];
             $transactionId = $this->transactions->create($transactionData);
@@ -97,6 +98,11 @@ class FinanceService
                 'status' => $data['status'], 'payment_method' => $data['payment_method'], 'notes' => $data['notes'],
                 'patrimony_id' => $data['patrimony_id'], 'patrimony_role' => $data['patrimony_role'],
             ];
+            // O evento só é regravado quando o formulário trouxe o campo: uma
+            // baixa de status ou edição rápida não desamarra o evento.
+            if (array_key_exists('event_id', $input)) {
+                $atualizacao['event_id'] = $data['event_id'];
+            }
             // So grava document_code quando o campo veio no POST (evita apagar
             // o codigo lido do boleto em uma edicao que nao exibe o campo).
             if (array_key_exists('document_code', $input)) {
@@ -139,6 +145,7 @@ class FinanceService
             'category_id' => $old->category_id, 'cost_center_id' => $old->cost_center_id, 'account_id' => $old->account_id,
             'transaction_date' => date('Y-m-d'), 'due_date' => date('Y-m-d'), 'status' => $old->type === 'income' ? 'received' : 'paid',
             'payment_method' => $old->payment_method, 'notes' => $old->notes, 'frequency' => 'none',
+            'event_id' => $old->event_id ?? null,
         ]);
     }
 
@@ -249,6 +256,8 @@ class FinanceService
             'notes' => $observacao, 'frequency' => $frequency, 'end_date' => $endDate,
             'document_code' => FinanceInput::text($input['document_code'] ?? null, 'Código do documento', 64, false),
             'patrimony_id' => $patrimonioId, 'patrimony_role' => $papelPatrimonio,
+            // Evento (0018): agrupamento opcional (viagem, festa, obra...).
+            'event_id' => FinanceInput::intId($input['event_id'] ?? null, 'Evento'),
         ];
     }
 
@@ -276,6 +285,9 @@ class FinanceService
         if ($data['cost_center_id'] && !$this->costCenters->findForUser((int) $data['cost_center_id'], $userId)) throw new InvalidArgumentException('Centro de custo inválido.');
         if (!empty($data['patrimony_id']) && !(new \App\Models\Patrimony())->findForUser((int) $data['patrimony_id'], $userId)) {
             throw new InvalidArgumentException('Patrimônio inválido.');
+        }
+        if (!empty($data['event_id']) && !(new \App\Models\Event())->findForUser((int) $data['event_id'], $userId)) {
+            throw new InvalidArgumentException('Evento inválido.');
         }
     }
 

@@ -377,6 +377,44 @@ bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL ú
 Deploy: só arquivos (PHP, JS e CSS) — **nenhuma migration nova**, não é preciso importar
 SQL.
 
+## Módulo de eventos (02/12/2026 — rodada 12)
+`/eventos` agrupa as contas de um acontecimento com começo e fim — viagem, festa,
+casamento, obra, curso, evento corporativo ou projeto pessoal — sem tirar nada do fluxo
+normal: o lançamento continua indo para conta, categoria e centro de custo, e o evento é
+uma camada de acompanhamento (gasto, pendente, orçamento e gastos por categoria).
+Migration **0018**:
+
+1. **Modelo** — `app/Models/Event.php` com `TIPOS` (8), `SITUACOES` (planned, active, done,
+   canceled), `ICONES`, `forUser()`, `ativos()`, `findForUser()`, `options()`,
+   `create/update/delete` (excluir desvincula os lançamentos), `totals()`, `porCategoria()`,
+   `textoPeriodo()` e `textoContagem()`. Os agregados vêm por subquery (`spent`, `paid`,
+   `pending`, `income`, `entries`), então a lista mostra os totais sem N+1.
+2. **Telas** — `events/index.php` (cartões com orçamento, barra de uso, "excedeu" em
+   vermelho e abas por situação), `events/form.php` (nome, tipo, período, orçamento,
+   situação, observação, excluir) e `events/show.php` (métricas, barra de uso, contas do
+   evento, gastos por categoria e encerrar/reabrir).
+3. **Lançamentos** — `?evento=ID` filtra a lista (`filters['event_id']`), a faixa
+   `.events-strip` traz uma pill por evento ativo, o seletor `name="evento"` e o chip
+   `.filter-chip.is-event` completam o filtro, e cada linha mostra a etiqueta
+   `.transaction-event`. O formulário ganhou `select[name=event_id]` e o aviso
+   "Lançando dentro do evento" quando aberto com `?evento=`.
+4. **Acesso** — item **Eventos** no menu lateral e o botão **+ Novo** transformado em menu
+   de atalhos (`data-quick-root`): novo lançamento, novo evento, nova conta e novo
+   patrimônio. O módulo `events` entrou em `App\Support\PlanModules` (10 módulos).
+5. **Migration 0018** — `database/migrations/0018_events.sql` cria `events` e acrescenta
+   `transactions.event_id` com o índice `idx_transactions_event`; SQL avulso idempotente em
+   `database/sql/atualizar_0018_eventos.sql` e versão PostgreSQL em
+   `database/postgresql/0018_events.pg.sql`.
+
+### Testes da rodada 12
+```bash
+php tests/FeaturesTest.php      # 669 verificações (inclui o bloco de eventos)
+php tests/SmokeTest.php         # planos, voucher e travas continuam passando
+php tests/CardInvoiceTest.php   # fatura do cartão continua passando
+bash tools/validar_tudo.sh      # PHP, JS, paridade PostgreSQL e pacote MySQL único
+```
+Deploy: arquivos + **migration 0018** (importe o SQL avulso ou abra `/_atualizar.php`).
+
 ## Módulo de planos e voucher promocional (30/11/2026 — rodada 10)
 O painel administrativo ganhou **Administração → Planos**, com o controle de acesso por
 plano (migration **0017**):

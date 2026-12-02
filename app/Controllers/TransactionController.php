@@ -9,6 +9,7 @@ use App\Core\Logger;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Services\Documents\AttachmentStorage;
@@ -31,8 +32,12 @@ class TransactionController extends Controller
         foreach (['search','type','status','date_from','date_to','center_kind','periodo'] as $key) {
             if (!empty($_GET[$key])) $filters[$key] = trim((string) $_GET[$key]);
         }
-        foreach (['account_id','category_id','cost_center_id','patrimony_id'] as $key) {
+        foreach (['account_id','category_id','cost_center_id','patrimony_id','event_id'] as $key) {
             if (!empty($_GET[$key]) && ctype_digit((string) $_GET[$key])) $filters[$key] = (int) $_GET[$key];
+        }
+        // O evento chega como ?evento=ID (link amigável) e vira event_id.
+        if (!empty($_GET['evento']) && ctype_digit((string) $_GET['evento'])) {
+            $filters['event_id'] = (int) $_GET['evento'];
         }
         if ($semFiltro) {
             $filters['type'] = 'expense';
@@ -68,6 +73,11 @@ class TransactionController extends Controller
             'periodoInfo' => $periodo,
             'paymentMethods' => (new PaymentMethod())->options($this->userId()),
             'patrimonyAssets' => (new \App\Models\Patrimony())->options($this->userId()),
+            'events' => (new Event())->options($this->userId(), $filters['event_id'] ?? null),
+            'eventosAtivos' => (new Event())->ativos($this->userId(), 8),
+            'eventoFiltro' => !empty($filters['event_id'])
+                ? (new Event())->findForUser((int) $filters['event_id'], $this->userId())
+                : null,
         ]);
     }
 
@@ -204,6 +214,8 @@ class TransactionController extends Controller
             'costCenters' => (new CostCenter())->forUser($this->userId(), true),
             'paymentMethods' => (new PaymentMethod())->options($this->userId(), $transaction->payment_method ?? null),
             'patrimonyAssets' => (new \App\Models\Patrimony())->options($this->userId()),
+            'events' => (new Event())->options($this->userId(), $transaction->event_id ?? null),
+            'selectedEvent' => (int) ($transaction->event_id ?? ($_GET['evento'] ?? 0)),
         ];
     }
 

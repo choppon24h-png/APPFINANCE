@@ -219,6 +219,47 @@ Vá em `https://seu-dominio.com.br/login`.
 - Se não for usar multi-tenant, você pode remover `tenants`/`user_tenants`
   e as rotas de "selecionar empresa" (veja o `README.md`).
 
+## Rodada 02/12/2026 — módulo de eventos (0018)
+O sistema ganhou **Eventos** (`/eventos`): agrupar as contas de uma viagem, festa,
+casamento, obra, curso ou projeto, com período, orçamento opcional e situação. O
+lançamento continua indo para conta, categoria e centro de custo normalmente; o evento só
+acrescenta o acompanhamento de gasto, pendente, disponível e gastos por categoria. O
+acesso é pelo menu lateral **Eventos**, pelo botão **+ Novo** (agora um menu com novo
+lançamento, novo evento, nova conta e novo patrimônio) e pela faixa **Eventos** em
+Lançamentos. **Esta rodada tem migration.**
+1. **Banco primeiro** (pode rodar duas vezes): envie e execute
+   `database/sql/atualizar_0018_eventos.sql` no phpMyAdmin, ou abra
+   `https://finance.minasbyte.com/_atualizar.php?sql=1`, que aplica a 0018 pelo
+   `Schema::boot()`. A conferência final deve mostrar **`tabela_events = 1`** e
+   **`coluna_event_id = 1`**.
+2. **Arquivos novos**:
+   - `database/migrations/0018_events.sql`
+   - `database/sql/atualizar_0018_eventos.sql`
+   - `database/postgresql/0018_events.pg.sql`
+   - `app/Models/Event.php`
+   - `app/Controllers/EventController.php`
+   - `app/Views/events/index.php`, `app/Views/events/form.php`,
+     `app/Views/events/show.php`
+3. **Arquivos alterados principais**: `routes/web.php` (rotas `/eventos`),
+   `app/Core/Schema.php` (0018), `public/_atualizar.php` (0018),
+   `app/Support/PlanModules.php` (módulo `events` e rota `/eventos`),
+   `app/Views/layout/app_header.php` (menu Eventos e menu **+ Novo**),
+   `app/Controllers/TransactionController.php` (`?evento=ID`),
+   `app/Views/transactions/index.php` (faixa de eventos, seletor e etiqueta),
+   `app/Views/transactions/form.php` (campo **Evento** e aviso do evento),
+   `app/Models/Transaction.php` (filtro/gravação de `event_id`),
+   `app/Services/FinanceService.php` (grava e valida o evento),
+   `public/assets/js/app.js` (popover do **+ Novo**),
+   `public/assets/css/panel.css` (bloco "Eventos (0018)"),
+   `docs/MANUAL.md`, `README.md`.
+4. **Depois de subir**: abra `/eventos` → **+ Novo evento**, crie "VIAGEM A PARIS" com
+   orçamento; use **+ Conta deste evento** para lançar uma despesa; volte em
+   `/lancamentos` e confira a faixa **Eventos** filtrando a lista e a etiqueta na linha.
+5. **Se aparecer "Banco de dados precisa ser atualizado"**: a 0018 não rodou. Execute o
+   SQL avulso e recarregue — o script só cria a tabela `events` e a coluna
+   `transactions.event_id`, sem apagar nada.
+6. **Menu + Novo sem reação**: `app.js` em cache. Force a atualização (Ctrl+F5).
+
 ## Rodada 01/12/2026 — filtro de período em Lançamentos (sem migration)
 O filtro de `/lancamentos` deixou de ter "de/até" fixos: agora é um **seletor de
 período** com **Este mês** (padrão, mostrando os débitos do mês), **Hoje**, **Esta

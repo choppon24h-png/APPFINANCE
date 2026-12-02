@@ -23,6 +23,11 @@ class PlanModules
             'desc'  => 'Receitas, despesas, transferências, parcelas, faturas de cartão e importação de extrato.',
             'icon'  => 'list',
         ],
+        'events' => [
+            'label' => 'Eventos',
+            'desc'  => 'Agrupa as contas de uma viagem, festa, obra ou projeto, com orçamento e totais.',
+            'icon'  => 'layers',
+        ],
         'accounts' => [
             'label' => 'Contas e cartões',
             'desc'  => 'Contas correntes, poupança, investimento, cartão de crédito e modalidades.',
@@ -68,6 +73,7 @@ class PlanModules
         '/lancamentos'      => 'transactions',
         '/cartoes'          => 'transactions',
         '/transferencias'   => 'transactions',
+        '/eventos'          => 'events',
         '/contas'           => 'accounts',
         '/investimentos'    => 'investments',
         '/patrimonio'       => 'patrimony',

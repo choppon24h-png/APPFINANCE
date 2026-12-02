@@ -1049,14 +1049,14 @@
 
     /* ---------- sino de notificações + menu do usuário (topo) ---------- */
     const initTopbarPanels = () => {
-        const raizes = document.querySelectorAll('[data-notif-root], [data-user-root]');
+        const raizes = document.querySelectorAll('[data-notif-root], [data-user-root], [data-quick-root]');
         if (!raizes.length) return;
 
         const fecharTodos = (exceto) => {
             raizes.forEach((raiz) => {
                 if (raiz === exceto) return;
-                const painel = raiz.querySelector('[data-notif-panel], [data-user-panel]');
-                const botao = raiz.querySelector('[data-notif-toggle], [data-user-toggle]');
+                const painel = raiz.querySelector('[data-notif-panel], [data-user-panel], [data-quick-panel]');
+                const botao = raiz.querySelector('[data-notif-toggle], [data-user-toggle], [data-quick-toggle]');
                 if (painel) painel.hidden = true;
                 if (botao) botao.setAttribute('aria-expanded', 'false');
                 raiz.classList.remove('is-open');
@@ -1189,6 +1189,18 @@
                 alternar(userRoot, userPainel, userBotao);
             });
             userPainel.addEventListener('click', (evento) => evento.stopPropagation());
+        }
+
+        /* ----- menu "+ Novo" (lançamento, evento, conta, patrimônio) ----- */
+        const quickRoot = document.querySelector('[data-quick-root]');
+        const quickPainel = quickRoot && quickRoot.querySelector('[data-quick-panel]');
+        const quickBotao = quickRoot && quickRoot.querySelector('[data-quick-toggle]');
+        if (quickBotao && quickPainel) {
+            quickBotao.addEventListener('click', (evento) => {
+                evento.stopPropagation();
+                alternar(quickRoot, quickPainel, quickBotao);
+            });
+            quickPainel.addEventListener('click', (evento) => evento.stopPropagation());
         }
 
         /* copiar a chave do 2FA */

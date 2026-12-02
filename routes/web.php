@@ -106,6 +106,16 @@ Router::group([
     Router::get('/transferencias/nova', 'TransactionController@transferForm');
     Router::post('/transferencias', 'TransactionController@transfer');
 
+    // Eventos (0018): agrupar lançamentos de uma viagem, festa, obra...
+    Router::get('/eventos', 'EventController@index');
+    Router::get('/eventos/novo', 'EventController@create');
+    Router::post('/eventos', 'EventController@store');
+    Router::get('/eventos/{id}', 'EventController@show');
+    Router::get('/eventos/{id}/editar', 'EventController@edit');
+    Router::post('/eventos/{id}/atualizar', 'EventController@update');
+    Router::post('/eventos/{id}/situacao', 'EventController@status');
+    Router::post('/eventos/{id}/excluir', 'EventController@destroy');
+
     Router::get('/contas', 'AccountController@index');
     Router::get('/contas/nova', 'AccountController@create');
     Router::post('/contas', 'AccountController@store');

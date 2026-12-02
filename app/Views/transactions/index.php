@@ -2,7 +2,16 @@
 $money = static fn($value) => 'R$ ' . number_format((float) $value, 2, ',', '.');
 $statusLabels = ['pending'=>'Pendente','paid'=>'Paga','overdue'=>'Vencida','cancelled'=>'Cancelada','expected'=>'Prevista','received'=>'Recebida','late'=>'Atrasada'];
 $typeLabels = ['income'=>'Receita','expense'=>'Despesa','transfer'=>'Transferência'];
-$query = static fn(array $extra = []) => http_build_query(array_filter(array_merge($filters, $extra), static fn($v) => $v !== '' && $v !== null));
+// Links internos (paginação, atalhos) mantêm o filtro atual; o evento continua
+// saindo como ?evento=ID, o mesmo endereço amigável usado na faixa de eventos.
+$query = static function (array $extra = []) use ($filters): string {
+    $params = array_merge($filters, $extra);
+    if (!empty($params['event_id'])) {
+        $params['evento'] = (int) $params['event_id'];
+    }
+    unset($params['event_id']);
+    return http_build_query(array_filter($params, static fn($v) => $v !== '' && $v !== null));
+};
 $returnTo = htmlspecialchars($_SERVER['REQUEST_URI'] ?? '/lancamentos', ENT_QUOTES, 'UTF-8');
 $meses = ['01'=>'janeiro','02'=>'fevereiro','03'=>'março','04'=>'abril','05'=>'maio','06'=>'junho','07'=>'julho','08'=>'agosto','09'=>'setembro','10'=>'outubro','11'=>'novembro','12'=>'dezembro'];
 $mesAtual = $meses[date('m')] . ' de ' . date('Y');
@@ -66,6 +75,36 @@ $rotuloPeriodo = $periodoInfo['label'] !== '' ? $periodoInfo['label'] : 'Todos o
     </article>
 </section>
 
+<?php
+// Faixa de eventos (0018): atalho para lançar e filtrar sem passar pelo menu.
+$listaEventos = $eventosAtivos ?? [];
+$eventoFiltro = $eventoFiltro ?? null;
+if ($eventoFiltro && !array_filter($listaEventos, static fn($e) => (int) $e->id === (int) $eventoFiltro->id)) {
+    array_unshift($listaEventos, $eventoFiltro);
+}
+$moneyEvento = static fn($value) => 'R$ ' . number_format((float) $value, 2, ',', '.');
+?>
+<?php if ($listaEventos): ?>
+<section class="events-strip" aria-label="Eventos em andamento">
+    <div class="events-strip-head">
+        <span class="eyebrow">Eventos</span>
+        <a href="/eventos">Gerenciar eventos →</a>
+    </div>
+    <div class="events-strip-chips">
+        <a class="event-pill<?= !$eventoFiltro ? ' is-active' : '' ?>" href="/lancamentos">Todos os lançamentos</a>
+        <?php foreach ($listaEventos as $evento): ?>
+            <?php $ativo = $eventoFiltro && (int) $eventoFiltro->id === (int) $evento->id; ?>
+            <a class="event-pill<?= $ativo ? ' is-active' : '' ?>" href="/lancamentos?evento=<?= (int) $evento->id ?>&periodo=todos" title="<?= htmlspecialchars(\App\Models\Event::textoPeriodo($evento)) ?>">
+                <span aria-hidden="true"><?= \App\Models\Event::icone((string) $evento->kind) ?></span>
+                <b><?= htmlspecialchars((string) $evento->name) ?></b>
+                <small><?= $moneyEvento($evento->spent) ?><?= (float) $evento->budget > 0 ? ' de ' . $moneyEvento($evento->budget) : '' ?></small>
+            </a>
+        <?php endforeach; ?>
+        <a class="event-pill event-pill-new" href="/eventos/novo"><span aria-hidden="true">+</span> Novo evento</a>
+    </div>
+</section>
+<?php endif; ?>
+
 <form method="get" class="filter-card">
     <input type="hidden" name="filtro" value="1">
     <?php if (!empty($filters['center_kind'])): ?><input type="hidden" name="center_kind" value="<?= htmlspecialchars($filters['center_kind']) ?>"><?php endif; ?>
@@ -110,10 +149,21 @@ $rotuloPeriodo = $periodoInfo['label'] !== '' ? $periodoInfo['label'] : 'Todos o
         <label class="date-field"><span>De</span><input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>" data-period-from></label>
         <label class="date-field"><span>Até</span><input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>" data-period-to></label>
     </div>
+    <?php if (!empty($events)): ?>
+    <select name="evento" class="event-select" aria-label="Filtrar por evento">
+        <option value="">Todos os eventos</option>
+        <?php foreach ($events as $eventoId => $eventoNome): ?>
+            <option value="<?= (int) $eventoId ?>" <?= (int) ($filters['event_id'] ?? 0) === (int) $eventoId ? 'selected' : '' ?>><?= htmlspecialchars($eventoNome) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <?php endif; ?>
     <button class="button button-secondary" type="submit">Filtrar</button>
     <a class="clear-filter <?= ($filters['center_kind'] ?? '') === 'property' ? 'active' : '' ?>" href="/lancamentos?<?= $query(['center_kind' => ($filters['center_kind'] ?? '') === 'property' ? null : 'property', 'type' => 'expense', 'periodo' => \App\Support\DatePeriod::MES, 'date_from' => null, 'date_to' => null]) ?>">🏠 Somente imóveis</a>
     <?php if ($periodoAtual !== \App\Support\DatePeriod::TODOS): ?>
         <span class="filter-chip"><?= htmlspecialchars($periodoLabel) ?></span>
+    <?php endif; ?>
+    <?php if (!empty($eventoFiltro)): ?>
+        <span class="filter-chip is-event"><?= \App\Models\Event::icone((string) $eventoFiltro->kind) ?> <?= htmlspecialchars((string) $eventoFiltro->name) ?> · <?= htmlspecialchars(\App\Models\Event::textoPeriodo($eventoFiltro)) ?></span>
     <?php endif; ?>
     <?php
     // "Limpar filtros" so aparece quando algo foge do padrao da tela
@@ -124,6 +174,7 @@ $rotuloPeriodo = $periodoInfo['label'] !== '' ? $periodoInfo['label'] : 'Todos o
         || !empty($filters['category_id'])
         || !empty($filters['cost_center_id'])
         || !empty($filters['patrimony_id'])
+        || !empty($filters['event_id'])
         || ($filters['type'] ?? 'expense') !== 'expense'
         || ($filters['center_kind'] ?? '') === 'property'
         || $periodoAtual !== \App\Support\DatePeriod::MES;
@@ -197,6 +248,7 @@ $rotuloPeriodo = $periodoInfo['label'] !== '' ? $periodoInfo['label'] : 'Todos o
                                 <?php if ($item->type === 'transfer'): ?><small>Movimentação interna</small><?php endif; ?>
                                 <?php if (!empty($item->cost_center_name)): ?><small class="transaction-center"><?= ($item->cost_center_kind ?? '') === 'property' ? '🏠' : '🏷️' ?> <?= htmlspecialchars($item->cost_center_name) ?></small><?php endif; ?>
                                 <?php if (!empty($item->patrimony_name)): ?><a class="transaction-patrimony" href="/patrimonio/<?= (int) $item->patrimony_id ?>" title="Ver o patrimônio">🏛️ <?= htmlspecialchars($item->patrimony_name) ?><?php if (($item->patrimony_role ?? '') === 'aquisicao'): ?> · parcela<?php endif; ?></a><?php endif; ?>
+                                <?php if (!empty($item->event_name)): ?><a class="transaction-event" href="/lancamentos?evento=<?= (int) $item->event_id ?>&periodo=todos" title="Ver as contas deste evento"><?= \App\Models\Event::icone((string) ($item->event_kind ?? 'outro')) ?> <?= htmlspecialchars((string) $item->event_name) ?></a><?php endif; ?>
                                 <?php if (!empty($item->attachment_path)): ?><a class="attach-link" href="/lancamentos/<?= (int) $item->id ?>/anexo" target="_blank" rel="noopener" title="Ver anexo">📎</a><?php endif; ?>
                             </div>
                         </td>

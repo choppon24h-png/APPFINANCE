@@ -41,7 +41,7 @@ CREATE TABLE `account_movements` (
   KEY `idx_account_movements_transfer` (`transfer_id`),
   CONSTRAINT `fk_account_movements_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_account_movements_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=684 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=766 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `account_movements` WRITE;
@@ -102,7 +102,7 @@ CREATE TABLE `accounts` (
   KEY `idx_accounts_parent` (`parent_id`),
   CONSTRAINT `fk_accounts_parent` FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_accounts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=426 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=480 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `accounts` WRITE;
@@ -138,7 +138,7 @@ CREATE TABLE `audit_logs` (
   KEY `idx_tenant` (`tenant_id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_action` (`action`)
-) ENGINE=InnoDB AUTO_INCREMENT=458 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=496 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `audit_logs` WRITE;
@@ -592,7 +592,45 @@ INSERT INTO `audit_logs` VALUES
 (454,NULL,54,'plan_redeem','voucher',NULL,'{\"codigo\":\"ABC123\",\"plano\":\"Plano Livre\",\"dias\":90}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:02:42'),
 (455,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:02:44'),
 (456,NULL,44,'plan_assign_user','user',54,'{\"plano\":\"Teste Restrito\",\"dias\":30}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:02:46'),
-(457,NULL,54,'login','user',54,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:02:47');
+(457,NULL,54,'login','user',54,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:02:47'),
+(458,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:04:38'),
+(459,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:06:11'),
+(460,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-11-30 11:06:58'),
+(461,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:19:42'),
+(462,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:20:26'),
+(463,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:20:51'),
+(464,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:21:18'),
+(465,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:21:55'),
+(466,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:23:38'),
+(467,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:24:27'),
+(468,NULL,1,'login','user',1,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:25:06'),
+(469,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:27:43'),
+(470,NULL,2,'logout','user',2,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:27:49'),
+(471,NULL,1,'login','user',1,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:27:51'),
+(472,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:29:31'),
+(473,NULL,1,'login','user',1,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:29:39'),
+(474,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:30:14'),
+(475,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:30:29'),
+(476,NULL,1,'login','user',1,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:30:37'),
+(477,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:31:24'),
+(478,NULL,1,'login','user',1,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 01:31:31'),
+(479,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:01:28'),
+(480,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:02:16'),
+(481,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:02:51'),
+(482,NULL,2,'create','event',1,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:02:55'),
+(483,NULL,2,'create','transaction',1591,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:02:57'),
+(484,NULL,2,'update','event',1,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:01'),
+(485,NULL,2,'status','event',1,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:01'),
+(486,NULL,2,'create','event',2,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:03'),
+(487,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:12'),
+(488,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:30'),
+(489,NULL,2,'create','event',3,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:34'),
+(490,NULL,2,'create','transaction',1592,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:36'),
+(491,NULL,2,'update','event',3,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:40'),
+(492,NULL,2,'status','event',3,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:41'),
+(493,NULL,2,'create','event',4,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:42'),
+(494,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:04:23'),
+(495,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:05:04');
 /*!40000 ALTER TABLE `audit_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `auth_attempts`;
@@ -608,7 +646,7 @@ CREATE TABLE `auth_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempts_lookup` (`action`,`ip`,`email`,`created_at`),
   KEY `idx_attempts_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=324 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=351 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `auth_attempts` WRITE;
@@ -925,7 +963,34 @@ INSERT INTO `auth_attempts` VALUES
 (315,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 10:57:48'),
 (317,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 10:57:58'),
 (320,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:02:34'),
-(322,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:02:44');
+(322,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:02:44'),
+(324,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:04:38'),
+(325,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:06:11'),
+(326,'127.0.0.1','admin@admin.com','login',1,'2026-11-30 11:06:58'),
+(327,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 01:19:42'),
+(328,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 01:20:26'),
+(329,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 01:20:51'),
+(330,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:21:18'),
+(331,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:21:55'),
+(332,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:23:38'),
+(333,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:24:27'),
+(334,'127.0.0.1','admin@example.com','login',1,'2026-12-02 01:25:06'),
+(335,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:27:43'),
+(336,'127.0.0.1','admin@example.com','login',1,'2026-12-02 01:27:51'),
+(337,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:29:31'),
+(338,'127.0.0.1','admin@example.com','login',1,'2026-12-02 01:29:39'),
+(339,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:30:14'),
+(340,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:30:29'),
+(341,'127.0.0.1','admin@example.com','login',1,'2026-12-02 01:30:37'),
+(342,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 01:31:24'),
+(343,'127.0.0.1','admin@example.com','login',1,'2026-12-02 01:31:31'),
+(344,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:01:28'),
+(345,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:02:16'),
+(346,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:02:51'),
+(347,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:03:12'),
+(348,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:03:30'),
+(349,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:04:23'),
+(350,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:05:04');
 /*!40000 ALTER TABLE `auth_attempts` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `banks`;
@@ -1433,7 +1498,7 @@ CREATE TABLE `card_invoice_payment_items` (
   KEY `idx_card_payment_items_tx` (`transaction_id`),
   CONSTRAINT `fk_card_payment_items_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_items_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=187 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payment_items` WRITE;
@@ -1455,7 +1520,7 @@ CREATE TABLE `card_invoice_payment_sources` (
   KEY `fk_card_payment_sources_account` (`account_id`),
   CONSTRAINT `fk_card_payment_sources_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_sources_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=197 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=225 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payment_sources` WRITE;
@@ -1479,7 +1544,7 @@ CREATE TABLE `card_invoice_payments` (
   KEY `idx_card_payments_card` (`card_account_id`,`paid_on`),
   CONSTRAINT `fk_card_payments_account` FOREIGN KEY (`card_account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=126 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=144 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payments` WRITE;
@@ -1614,6 +1679,34 @@ INSERT INTO `cost_centers` VALUES
 (8,1,'Imovel Teste CEP','property','Praça Sete de Setembro, 1000 - Sala 5 — Centro, Belo Horizonte/MG','30130-010','Praça Sete de Setembro','1000','Sala 5','Centro','Belo Horizonte','MG','11223344',NULL,NULL,'active','2026-11-28 11:26:53','2026-11-28 11:26:53');
 /*!40000 ALTER TABLE `cost_centers` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `events` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `name` varchar(120) NOT NULL,
+  `kind` enum('viagem','festa','casamento','obra','curso','corporativo','projeto','outro') NOT NULL DEFAULT 'outro',
+  `description` varchar(255) DEFAULT NULL,
+  `start_date` date DEFAULT NULL,
+  `end_date` date DEFAULT NULL,
+  `budget` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `status` enum('planned','active','done','canceled') NOT NULL DEFAULT 'active',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_events_user` (`user_id`,`status`,`start_date`),
+  KEY `idx_events_kind` (`user_id`,`kind`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `events` WRITE;
+/*!40000 ALTER TABLE `events` DISABLE KEYS */;
+INSERT INTO `events` VALUES
+(3,2,'VIAGEM A PARIS','viagem','PASSAGENS, HOTEL E PASSEIOS DE 10 DIAS','2027-03-12','2027-03-22',1000.00,'done','2026-12-02 10:03:34','2026-12-02 10:03:41'),
+(4,2,'REFORMA DA COZINHA','obra',NULL,'2027-01-10',NULL,8000.00,'planned','2026-12-02 10:03:42','2026-12-02 10:03:42');
+/*!40000 ALTER TABLE `events` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `exchange_rates`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1632,30 +1725,30 @@ CREATE TABLE `exchange_rates` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_exchange_rate` (`base`,`quote`)
-) ENGINE=InnoDB AUTO_INCREMENT=147 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=189 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `exchange_rates` WRITE;
 /*!40000 ALTER TABLE `exchange_rates` DISABLE KEYS */;
 INSERT INTO `exchange_rates` VALUES
-(2,'EUR','BRL',6.08930000,'AwesomeAPI',6.07740000,'2026-11-30',6.07740000,0.1958,'2026-11-30 10:53:45','2026-11-29 10:37:54','2026-11-30 10:53:45'),
-(3,'BTC','BRL',332345.00000000,'CoinGecko',332345.00000000,'2026-11-30',332860.00000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(4,'ETH','BRL',9258.45000000,'CoinGecko',9258.45000000,'2026-11-30',9199.87000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(5,'SOL','BRL',399.66000000,'CoinGecko',399.66000000,'2026-11-30',396.03000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(6,'XRP','BRL',5.24000000,'CoinGecko',5.24000000,'2026-11-30',5.21000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(7,'USDT','BRL',5.58000000,'CoinGecko',5.58000000,'2026-11-30',5.56000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(8,'USDC','BRL',5.58000000,'CoinGecko',5.58000000,'2026-11-30',5.56000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(9,'BNB','BRL',3086.64000000,'CoinGecko',3086.64000000,'2026-11-30',3082.05000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(10,'ADA','BRL',0.80645700,'CoinGecko',0.80645700,'2026-11-30',0.79876700,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(11,'DOGE','BRL',0.32472700,'CoinGecko',0.32472700,'2026-11-30',0.31875700,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(12,'LTC','BRL',242.76000000,'CoinGecko',242.76000000,'2026-11-30',242.46000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(13,'BCH','BRL',1179.93000000,'CoinGecko',1179.93000000,'2026-11-30',1166.72000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(14,'AVAX','BRL',35.84000000,'CoinGecko',35.84000000,'2026-11-30',35.42000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(15,'DOT','BRL',3.58000000,'CoinGecko',3.58000000,'2026-11-30',3.50000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(16,'LINK','BRL',50.63000000,'CoinGecko',50.63000000,'2026-11-30',50.70000000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(17,'MATIC','BRL',0.70408900,'CoinGecko',0.70408900,'2026-11-30',0.70164000,0.0000,'2026-11-30 10:18:49','2026-11-29 10:37:57','2026-11-30 10:18:49'),
-(20,'GBP','BRL',7.28332000,'AwesomeAPI',7.28157000,'2026-11-30',7.28157000,0.0240,'2026-11-30 10:53:45','2026-11-29 10:38:32','2026-11-30 10:53:45'),
-(23,'USD','BRL',5.55820000,'AwesomeAPI',5.55820000,'2026-11-30',5.55820000,0.0000,'2026-11-30 11:02:23','2026-11-29 10:47:48','2026-11-30 11:02:23');
+(2,'EUR','BRL',6.08730000,'AwesomeAPI',6.08730000,'2026-12-02',6.07350000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:37:54','2026-12-02 10:01:30'),
+(3,'BTC','BRL',334330.00000000,'CoinGecko',334330.00000000,'2026-12-02',333733.00000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(4,'ETH','BRL',9340.96000000,'CoinGecko',9340.96000000,'2026-12-02',9280.72000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(5,'SOL','BRL',405.22000000,'CoinGecko',405.22000000,'2026-12-02',404.08000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(6,'XRP','BRL',5.26000000,'CoinGecko',5.26000000,'2026-12-02',5.28000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(7,'USDT','BRL',5.60000000,'CoinGecko',5.60000000,'2026-12-02',5.59000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(8,'USDC','BRL',5.60000000,'CoinGecko',5.60000000,'2026-12-02',5.59000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(9,'BNB','BRL',3161.05000000,'CoinGecko',3161.05000000,'2026-12-02',3160.43000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(10,'ADA','BRL',0.82909500,'CoinGecko',0.82909500,'2026-12-02',0.82400200,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(11,'DOGE','BRL',0.33071500,'CoinGecko',0.33071500,'2026-12-02',0.32718500,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(12,'LTC','BRL',237.49000000,'CoinGecko',237.49000000,'2026-12-02',239.86000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(13,'BCH','BRL',1189.09000000,'CoinGecko',1189.09000000,'2026-12-02',1187.21000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(14,'AVAX','BRL',36.28000000,'CoinGecko',36.28000000,'2026-12-02',36.13000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(15,'DOT','BRL',3.71000000,'CoinGecko',3.71000000,'2026-12-02',3.71000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(16,'LINK','BRL',49.96000000,'CoinGecko',49.96000000,'2026-12-02',49.73000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(17,'MATIC','BRL',0.70721700,'CoinGecko',0.70721700,'2026-12-02',0.70560200,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
+(20,'GBP','BRL',7.28588000,'AwesomeAPI',7.28588000,'2026-12-02',7.27745000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:38:32','2026-12-02 10:01:30'),
+(23,'USD','BRL',5.59220000,'AwesomeAPI',5.59220000,'2026-12-02',5.59220000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:47:48','2026-12-02 10:01:30');
 /*!40000 ALTER TABLE `exchange_rates` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `import_rules`;
@@ -2495,7 +2588,7 @@ CREATE TABLE `investment_movements` (
   PRIMARY KEY (`id`),
   KEY `idx_investment_movements` (`investment_id`,`movement_date`),
   CONSTRAINT `fk_investment_movements_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=174 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=192 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investment_movements` WRITE;
@@ -2523,7 +2616,7 @@ CREATE TABLE `investment_returns` (
   UNIQUE KEY `uq_investment_return_period` (`investment_id`,`reference_month`,`reference_year`),
   KEY `idx_investment_returns_period` (`reference_year`,`reference_month`),
   CONSTRAINT `fk_investment_returns_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=77 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investment_returns` WRITE;
@@ -2615,7 +2708,7 @@ CREATE TABLE `investments` (
   KEY `idx_investments_type` (`user_id`,`investment_type_id`),
   CONSTRAINT `fk_investments_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`),
   CONSTRAINT `fk_investments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=108 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investments` WRITE;
@@ -2645,7 +2738,7 @@ CREATE TABLE `notifications` (
   UNIQUE KEY `uq_notification_dedupe` (`user_id`,`dedupe_key`),
   KEY `idx_notification_user_read` (`user_id`,`read_at`),
   KEY `idx_notification_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=1103 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1342 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `notifications` WRITE;
@@ -2754,7 +2847,41 @@ INSERT INTO `notifications` VALUES
 (1086,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261130080223 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1358:2026-11-30',NULL,'2026-11-30 11:02:23'),
 (1087,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261130080223 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1361:2026-11-30',NULL,'2026-11-30 11:02:23'),
 (1090,1,'investimento','success','Investimento em alta','Smoke 20261130080223 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:106:2026-11-30',NULL,'2026-11-30 11:02:23'),
-(1098,54,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5582 · Euro: R$ 6,0893. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-11-30',NULL,'2026-11-30 11:02:32');
+(1098,54,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5582 · Euro: R$ 6,0893. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-11-30',NULL,'2026-11-30 11:02:32'),
+(1111,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261130080818 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1399:2026-11-30',NULL,'2026-11-30 11:08:18'),
+(1112,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261130080818 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1402:2026-11-30',NULL,'2026-11-30 11:08:18'),
+(1115,1,'investimento','success','Investimento em alta','Smoke 20261130080818 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:108:2026-11-30',NULL,'2026-11-30 11:08:18'),
+(1123,44,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5582 · Euro: R$ 6,0893. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-01',NULL,'2026-12-02 01:19:42'),
+(1126,2,'pendencia','critical','Atenção: você tem contas em atraso','Nos próximos 2 dias: R$ 819,90 a pagar em 3 contas. 2 itens já estão atrasados. Abra Lançamentos para dar baixa e manter o saldo correto.','/lancamentos?status=pending','pendencias:2026-12-01',NULL,'2026-12-02 01:21:18'),
+(1127,2,'vencimento','critical','Conta vencida','INTERNET FIBRA — R$ 129,90 venceu há 11 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:293:2026-12-01',NULL,'2026-12-02 01:21:18'),
+(1128,2,'vencimento','critical','Conta vencida','CONDOMINIO DEZEMBRO — R$ 480,00 venceu há 3 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:294:2026-12-01',NULL,'2026-12-02 01:21:18'),
+(1129,2,'vencimento','warning','Conta a pagar chegando','SEGURO DO CARRO — R$ 210,00 vence em 2 dias (03/12/2026).','/lancamentos?status=pending','venc-aviso:295:2026-12-03',NULL,'2026-12-02 01:21:18'),
+(1130,2,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5922 · Euro: R$ 6,0735. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-01',NULL,'2026-12-02 01:21:18'),
+(1131,2,'patrimonio','warning','Teto do patrimônio atingido: LOTE NO JARDIM DAS ACÁCIAS','O total investido em LOTE NO JARDIM DAS ACÁCIAS chegou a R$ 14.000,00, no limite de R$ 11.000,00 que você definiu. Revise os gastos vinculados ao bem antes de continuar investindo.','/patrimonio/6','patrimonio-teto:6:2026-12-01',NULL,'2026-12-02 01:21:18'),
+(1142,1,'vencimento','critical','Conta vencida','Aluguel — R$ 2.400,00 venceu há 21 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2:2026-12-01',NULL,'2026-12-02 01:22:53'),
+(1143,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222251 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1427:2026-12-01',NULL,'2026-12-02 01:22:53'),
+(1144,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222251 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1430:2026-12-01',NULL,'2026-12-02 01:22:53'),
+(1145,1,'vencimento','warning','Conta a pagar chegando','Aluguel do proximo mes — R$ 2.400,00 vence em 2 dias (03/12/2026).','/lancamentos?status=pending','venc-aviso:128:2026-12-03',NULL,'2026-12-02 01:22:53'),
+(1147,1,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,0000 · Euro: R$ 6,0735. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-01',NULL,'2026-12-02 01:22:53'),
+(1148,1,'investimento','success','Investimento em alta','Smoke 20261201222251 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:110:2026-12-01',NULL,'2026-12-02 01:22:53'),
+(1162,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222259 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1468:2026-12-01',NULL,'2026-12-02 01:22:59'),
+(1163,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222259 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1471:2026-12-01',NULL,'2026-12-02 01:22:59'),
+(1167,1,'investimento','success','Investimento em alta','Smoke 20261201222259 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:112:2026-12-01',NULL,'2026-12-02 01:22:59'),
+(1191,1,'dolar','warning','Dólar acima do seu teto','O dólar está em R$ 5,5922, acima do teto de R$ 5,5000. Bom momento para revisar compras e investimentos no exterior.','/contas','usd-alto:2026-12-01',NULL,'2026-12-02 01:25:06'),
+(1198,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222635 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1496:2026-12-01',NULL,'2026-12-02 01:26:35'),
+(1199,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201222635 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1499:2026-12-01',NULL,'2026-12-02 01:26:35'),
+(1203,1,'investimento','success','Investimento em alta','Smoke 20261201222635 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:114:2026-12-01',NULL,'2026-12-02 01:26:35'),
+(1267,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201223243 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1524:2026-12-01',NULL,'2026-12-02 01:32:43'),
+(1268,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201223243 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1527:2026-12-01',NULL,'2026-12-02 01:32:43'),
+(1272,1,'investimento','success','Investimento em alta','Smoke 20261201223243 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:116:2026-12-01',NULL,'2026-12-02 01:32:43'),
+(1286,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201223247 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1565:2026-12-01',NULL,'2026-12-02 01:32:47'),
+(1287,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261201223247 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1568:2026-12-01',NULL,'2026-12-02 01:32:47'),
+(1291,1,'investimento','success','Investimento em alta','Smoke 20261201223247 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:118:2026-12-01',NULL,'2026-12-02 01:32:47'),
+(1300,2,'pendencia','critical','Atenção: você tem contas em atraso','Nos próximos 2 dias: R$ 819,90 a pagar em 3 contas. 2 itens já estão atrasados. Abra Lançamentos para dar baixa e manter o saldo correto.','/lancamentos?status=pending','pendencias:2026-12-02',NULL,'2026-12-02 10:01:28'),
+(1301,2,'vencimento','critical','Conta vencida','INTERNET FIBRA — R$ 129,90 venceu há 12 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:293:2026-12-02',NULL,'2026-12-02 10:01:28'),
+(1302,2,'vencimento','critical','Conta vencida','CONDOMINIO DEZEMBRO — R$ 480,00 venceu há 4 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:294:2026-12-02',NULL,'2026-12-02 10:01:28'),
+(1304,2,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5922 · Euro: R$ 6,0735. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-02',NULL,'2026-12-02 10:01:28'),
+(1305,2,'patrimonio','warning','Teto do patrimônio atingido: LOTE NO JARDIM DAS ACÁCIAS','O total investido em LOTE NO JARDIM DAS ACÁCIAS chegou a R$ 14.000,00, no limite de R$ 11.000,00 que você definiu. Revise os gastos vinculados ao bem antes de continuar investindo.','/patrimonio/6','patrimonio-teto:6:2026-12-02',NULL,'2026-12-02 10:01:28');
 /*!40000 ALTER TABLE `notifications` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `patrimony_assets`;
@@ -2788,7 +2915,7 @@ CREATE TABLE `patrimony_assets` (
   PRIMARY KEY (`id`),
   KEY `idx_patrimony_user` (`user_id`,`status`),
   KEY `idx_patrimony_kind` (`user_id`,`kind`)
-) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `patrimony_assets` WRITE;
@@ -2875,7 +3002,7 @@ CREATE TABLE `plan_settings` (
 LOCK TABLES `plan_settings` WRITE;
 /*!40000 ALTER TABLE `plan_settings` DISABLE KEYS */;
 INSERT INTO `plan_settings` VALUES
-(1,1,0,NULL,NULL,1,'2026-11-30 11:03:02');
+(1,1,0,NULL,NULL,1,'2026-12-02 01:32:47');
 /*!40000 ALTER TABLE `plan_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `plans`;
@@ -2938,7 +3065,7 @@ CREATE TABLE `recurring_transactions` (
   CONSTRAINT `fk_recurring_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `recurring_transactions` WRITE;
@@ -3021,6 +3148,7 @@ CREATE TABLE `transactions` (
   `cost_center_id` int(10) unsigned DEFAULT NULL,
   `patrimony_id` int(11) DEFAULT NULL,
   `patrimony_role` enum('aquisicao','custo','receita') DEFAULT NULL,
+  `event_id` int(10) unsigned DEFAULT NULL,
   `type` enum('income','expense','transfer') NOT NULL,
   `description` varchar(180) NOT NULL,
   `amount` decimal(15,2) NOT NULL,
@@ -3051,132 +3179,134 @@ CREATE TABLE `transactions` (
   KEY `idx_transactions_import` (`user_id`,`account_id`,`import_ref`),
   KEY `idx_transactions_card_invoice` (`account_id`,`type`,`status`),
   KEY `idx_transactions_patrimony` (`user_id`,`patrimony_id`),
+  KEY `idx_transactions_event` (`user_id`,`event_id`),
   CONSTRAINT `fk_transactions_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`),
   CONSTRAINT `fk_transactions_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_recurrence` FOREIGN KEY (`recurrence_id`) REFERENCES `recurring_transactions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1397 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1593 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `transactions` WRITE;
 /*!40000 ALTER TABLE `transactions` DISABLE KEYS */;
 INSERT INTO `transactions` VALUES
-(1,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',720.00,'2026-11-08','2026-11-13','2026-11-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(2,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-11-05','2026-11-10',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(3,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',215.00,'2026-11-15','2026-11-20','2026-11-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(4,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-11-20','2026-11-25','2026-11-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(5,1,1,4,NULL,NULL,NULL,'expense','Combustivel',380.00,'2026-11-22','2026-11-27','2026-11-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(6,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-11-12','2026-11-17','2026-11-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(7,1,1,11,NULL,NULL,NULL,'income','Salario mensal',7800.00,'2026-11-05','2026-11-10','2026-11-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(8,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',1350.00,'2026-11-18','2026-11-23','2026-11-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(9,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',752.00,'2026-10-08','2026-10-13','2026-10-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(10,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-10-05','2026-10-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(11,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',227.00,'2026-10-15','2026-10-20','2026-10-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(12,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-10-20','2026-10-25','2026-10-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(13,1,1,4,NULL,NULL,NULL,'expense','Combustivel',406.00,'2026-10-22','2026-10-27','2026-10-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(14,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-10-12','2026-10-17','2026-10-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(15,1,1,11,NULL,NULL,NULL,'income','Salario mensal',7920.00,'2026-10-05','2026-10-10','2026-10-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(16,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',1530.00,'2026-10-18','2026-10-23','2026-10-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(17,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',784.00,'2026-09-08','2026-09-13','2026-09-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(18,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-09-05','2026-09-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(19,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',239.00,'2026-09-15','2026-09-20','2026-09-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(20,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-09-20','2026-09-25','2026-09-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(21,1,1,4,NULL,NULL,NULL,'expense','Combustivel',432.00,'2026-09-22','2026-09-27','2026-09-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(22,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-09-12','2026-09-17','2026-09-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(23,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8040.00,'2026-09-05','2026-09-10','2026-09-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(24,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',1710.00,'2026-09-18','2026-09-23','2026-09-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(25,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',816.00,'2026-08-08','2026-08-13','2026-08-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(26,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-08-05','2026-08-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(27,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',251.00,'2026-08-15','2026-08-20','2026-08-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(28,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-08-20','2026-08-25','2026-08-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(29,1,1,4,NULL,NULL,NULL,'expense','Combustivel',458.00,'2026-08-22','2026-08-27','2026-08-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(30,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-08-12','2026-08-17','2026-08-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(31,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8160.00,'2026-08-05','2026-08-10','2026-08-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(32,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',1890.00,'2026-08-18','2026-08-23','2026-08-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(33,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',848.00,'2026-07-08','2026-07-13','2026-07-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(34,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-07-05','2026-07-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(35,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',263.00,'2026-07-15','2026-07-20','2026-07-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(36,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-07-20','2026-07-25','2026-07-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(37,1,1,4,NULL,NULL,NULL,'expense','Combustivel',484.00,'2026-07-22','2026-07-27','2026-07-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(38,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-07-12','2026-07-17','2026-07-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(39,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8280.00,'2026-07-05','2026-07-10','2026-07-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(40,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2070.00,'2026-07-18','2026-07-23','2026-07-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(41,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',880.00,'2026-06-08','2026-06-13','2026-06-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(42,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-06-05','2026-06-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(43,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',275.00,'2026-06-15','2026-06-20','2026-06-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(44,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-06-20','2026-06-25','2026-06-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(45,1,1,4,NULL,NULL,NULL,'expense','Combustivel',510.00,'2026-06-22','2026-06-27','2026-06-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(46,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-06-12','2026-06-17','2026-06-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(47,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8400.00,'2026-06-05','2026-06-10','2026-06-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(48,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2250.00,'2026-06-18','2026-06-23','2026-06-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(49,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',912.00,'2026-05-08','2026-05-13','2026-05-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(50,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-05-05','2026-05-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(51,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',287.00,'2026-05-15','2026-05-20','2026-05-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(52,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-05-20','2026-05-25','2026-05-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(53,1,1,4,NULL,NULL,NULL,'expense','Combustivel',536.00,'2026-05-22','2026-05-27','2026-05-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(54,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-05-12','2026-05-17','2026-05-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(55,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8520.00,'2026-05-05','2026-05-10','2026-05-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(56,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2430.00,'2026-05-18','2026-05-23','2026-05-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(57,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',944.00,'2026-04-08','2026-04-13','2026-04-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(58,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-04-05','2026-04-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(59,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',299.00,'2026-04-15','2026-04-20','2026-04-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(60,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-04-20','2026-04-25','2026-04-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(61,1,1,4,NULL,NULL,NULL,'expense','Combustivel',562.00,'2026-04-22','2026-04-27','2026-04-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(62,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-04-12','2026-04-17','2026-04-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(63,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8640.00,'2026-04-05','2026-04-10','2026-04-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(64,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2610.00,'2026-04-18','2026-04-23','2026-04-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(65,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',976.00,'2026-03-08','2026-03-13','2026-03-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(66,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-03-05','2026-03-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(67,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',311.00,'2026-03-15','2026-03-20','2026-03-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(68,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-03-20','2026-03-25','2026-03-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(69,1,1,4,NULL,NULL,NULL,'expense','Combustivel',588.00,'2026-03-22','2026-03-27','2026-03-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(70,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-03-12','2026-03-17','2026-03-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(71,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8760.00,'2026-03-05','2026-03-10','2026-03-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(72,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2790.00,'2026-03-18','2026-03-23','2026-03-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(73,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',1008.00,'2026-02-08','2026-02-13','2026-02-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(74,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-02-05','2026-02-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(75,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',323.00,'2026-02-15','2026-02-20','2026-02-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(76,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-02-20','2026-02-25','2026-02-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(77,1,1,4,NULL,NULL,NULL,'expense','Combustivel',614.00,'2026-02-22','2026-02-27','2026-02-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(78,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-02-12','2026-02-17','2026-02-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(79,1,1,11,NULL,NULL,NULL,'income','Salario mensal',8880.00,'2026-02-05','2026-02-10','2026-02-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(80,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',2970.00,'2026-02-18','2026-02-23','2026-02-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(81,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',1040.00,'2026-01-08','2026-01-13','2026-01-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(82,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-01-05','2026-01-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(83,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',335.00,'2026-01-15','2026-01-20','2026-01-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(84,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-01-20','2026-01-25','2026-01-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(85,1,1,4,NULL,NULL,NULL,'expense','Combustivel',640.00,'2026-01-22','2026-01-27','2026-01-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(86,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-01-12','2026-01-17','2026-01-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(87,1,1,11,NULL,NULL,NULL,'income','Salario mensal',9000.00,'2026-01-05','2026-01-10','2026-01-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(88,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',3150.00,'2026-01-18','2026-01-23','2026-01-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(89,1,1,2,NULL,NULL,NULL,'expense','Supermercado do mes',1072.00,'2025-12-08','2025-12-13','2025-12-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(90,1,1,3,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2025-12-05','2025-12-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(91,1,1,3,NULL,NULL,NULL,'expense','Energia eletrica',347.00,'2025-12-15','2025-12-20','2025-12-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(92,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2025-12-20','2025-12-25','2025-12-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(93,1,1,4,NULL,NULL,NULL,'expense','Combustivel',666.00,'2025-12-22','2025-12-27','2025-12-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(94,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2025-12-12','2025-12-17','2025-12-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(95,1,1,11,NULL,NULL,NULL,'income','Salario mensal',9120.00,'2025-12-05','2025-12-10','2025-12-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(96,1,1,13,NULL,NULL,NULL,'income','Projeto freelance',3330.00,'2025-12-18','2025-12-23','2025-12-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(128,1,1,3,NULL,NULL,NULL,'expense','Aluguel do proximo mes',2400.00,'2026-11-27','2026-12-03',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(129,1,1,10,NULL,NULL,NULL,'expense','Fatura do cartao',1380.45,'2026-11-27','2026-12-09',NULL,'pending','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(130,1,1,5,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-11-27','2026-12-15',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(131,1,1,13,NULL,NULL,NULL,'income','Projeto freelance (2a parcela)',1350.00,'2026-11-27','2026-12-18',NULL,'expected','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(132,1,1,7,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-11-27','2026-12-22',NULL,'pending','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(183,2,18,NULL,NULL,NULL,NULL,'expense','Conta de luz - ENEL',195.79,'2026-11-05','2026-11-05','2026-11-05','paid','transfer','Importado de extrato em 27/11/2026 21:46',NULL,'csv:e691a809bef9bca2ea961d27c80455783b66cbb2',NULL,NULL,NULL,NULL,'2026-11-28 00:46:53','2026-11-28 00:46:53'),
-(184,2,18,NULL,NULL,NULL,NULL,'income','PIX recebido cliente ABC',2500.00,'2026-11-10','2026-11-10','2026-11-10','received','transfer','Importado de extrato em 27/11/2026 21:46',NULL,'csv:52916331a37041fe1e18a12008c2ef124a28b525',NULL,NULL,NULL,NULL,'2026-11-28 00:46:53','2026-11-28 00:46:53'),
-(185,2,18,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/dc246a97821d700a3bcb4020.pdf',NULL,NULL,NULL,'2026-11-28 00:48:03','2026-11-28 00:48:03'),
-(186,2,18,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/b9bb855f2fe4eff0bb247d04.pdf',NULL,NULL,NULL,'2026-11-28 00:48:37','2026-11-28 00:48:37'),
-(203,1,1,NULL,NULL,NULL,NULL,'expense','CONTA DE TESTE MINUSCULA',123.45,'2026-11-28',NULL,NULL,'paid','debito_conta',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 11:26:37','2026-11-28 11:26:37'),
-(293,2,18,NULL,NULL,NULL,NULL,'expense','INTERNET FIBRA',129.90,'2026-11-20','2026-11-20',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:06:23'),
-(294,2,18,NULL,NULL,NULL,NULL,'expense','CONDOMINIO DEZEMBRO',480.00,'2026-11-28','2026-11-28',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:11:26'),
-(295,2,18,NULL,NULL,NULL,NULL,'expense','SEGURO DO CARRO',210.00,'2026-11-25','2026-12-03',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:12:47'),
-(296,2,18,NULL,NULL,NULL,NULL,'income','REEMBOLSO PLANO',95.00,'2026-11-28','2026-11-28',NULL,'expected',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:11:26'),
-(1013,2,57,NULL,NULL,6,'custo','expense','MURO DO LOTE',4000.00,'2026-11-29',NULL,NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:45:09','2026-11-29 19:45:09'),
-(1018,2,57,NULL,NULL,7,'aquisicao','expense','CARRO COMPRA A PRAZO - PARCELA 1/4',3000.00,'2026-12-29','2026-12-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
-(1019,2,57,NULL,NULL,7,'aquisicao','expense','CARRO COMPRA A PRAZO - PARCELA 2/4',3000.00,'2027-01-29','2027-01-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
-(1020,2,57,NULL,NULL,7,'aquisicao','expense','CARRO COMPRA A PRAZO - PARCELA 3/4',3000.00,'2027-02-28','2027-02-28',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
-(1021,2,57,NULL,NULL,7,'aquisicao','expense','CARRO COMPRA A PRAZO - PARCELA 4/4',3000.00,'2027-03-29','2027-03-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25');
+(1,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',720.00,'2026-11-08','2026-11-13','2026-11-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(2,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-11-05','2026-11-10',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(3,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',215.00,'2026-11-15','2026-11-20','2026-11-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(4,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-11-20','2026-11-25','2026-11-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(5,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',380.00,'2026-11-22','2026-11-27','2026-11-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(6,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-11-12','2026-11-17','2026-11-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(7,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',7800.00,'2026-11-05','2026-11-10','2026-11-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(8,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',1350.00,'2026-11-18','2026-11-23','2026-11-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(9,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',752.00,'2026-10-08','2026-10-13','2026-10-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(10,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-10-05','2026-10-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(11,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',227.00,'2026-10-15','2026-10-20','2026-10-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(12,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-10-20','2026-10-25','2026-10-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(13,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',406.00,'2026-10-22','2026-10-27','2026-10-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(14,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-10-12','2026-10-17','2026-10-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(15,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',7920.00,'2026-10-05','2026-10-10','2026-10-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(16,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',1530.00,'2026-10-18','2026-10-23','2026-10-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(17,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',784.00,'2026-09-08','2026-09-13','2026-09-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(18,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-09-05','2026-09-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(19,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',239.00,'2026-09-15','2026-09-20','2026-09-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(20,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-09-20','2026-09-25','2026-09-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(21,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',432.00,'2026-09-22','2026-09-27','2026-09-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(22,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-09-12','2026-09-17','2026-09-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(23,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8040.00,'2026-09-05','2026-09-10','2026-09-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(24,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',1710.00,'2026-09-18','2026-09-23','2026-09-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(25,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',816.00,'2026-08-08','2026-08-13','2026-08-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(26,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-08-05','2026-08-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(27,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',251.00,'2026-08-15','2026-08-20','2026-08-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(28,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-08-20','2026-08-25','2026-08-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(29,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',458.00,'2026-08-22','2026-08-27','2026-08-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(30,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-08-12','2026-08-17','2026-08-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(31,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8160.00,'2026-08-05','2026-08-10','2026-08-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(32,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',1890.00,'2026-08-18','2026-08-23','2026-08-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(33,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',848.00,'2026-07-08','2026-07-13','2026-07-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(34,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-07-05','2026-07-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(35,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',263.00,'2026-07-15','2026-07-20','2026-07-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(36,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-07-20','2026-07-25','2026-07-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(37,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',484.00,'2026-07-22','2026-07-27','2026-07-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(38,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-07-12','2026-07-17','2026-07-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(39,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8280.00,'2026-07-05','2026-07-10','2026-07-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(40,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2070.00,'2026-07-18','2026-07-23','2026-07-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(41,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',880.00,'2026-06-08','2026-06-13','2026-06-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(42,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-06-05','2026-06-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(43,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',275.00,'2026-06-15','2026-06-20','2026-06-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(44,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-06-20','2026-06-25','2026-06-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(45,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',510.00,'2026-06-22','2026-06-27','2026-06-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(46,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-06-12','2026-06-17','2026-06-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(47,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8400.00,'2026-06-05','2026-06-10','2026-06-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(48,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2250.00,'2026-06-18','2026-06-23','2026-06-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(49,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',912.00,'2026-05-08','2026-05-13','2026-05-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(50,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-05-05','2026-05-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(51,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',287.00,'2026-05-15','2026-05-20','2026-05-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(52,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-05-20','2026-05-25','2026-05-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(53,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',536.00,'2026-05-22','2026-05-27','2026-05-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(54,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-05-12','2026-05-17','2026-05-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(55,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8520.00,'2026-05-05','2026-05-10','2026-05-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(56,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2430.00,'2026-05-18','2026-05-23','2026-05-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(57,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',944.00,'2026-04-08','2026-04-13','2026-04-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(58,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-04-05','2026-04-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(59,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',299.00,'2026-04-15','2026-04-20','2026-04-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(60,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-04-20','2026-04-25','2026-04-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(61,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',562.00,'2026-04-22','2026-04-27','2026-04-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(62,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-04-12','2026-04-17','2026-04-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(63,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8640.00,'2026-04-05','2026-04-10','2026-04-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(64,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2610.00,'2026-04-18','2026-04-23','2026-04-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(65,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',976.00,'2026-03-08','2026-03-13','2026-03-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(66,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-03-05','2026-03-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(67,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',311.00,'2026-03-15','2026-03-20','2026-03-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(68,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-03-20','2026-03-25','2026-03-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(69,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',588.00,'2026-03-22','2026-03-27','2026-03-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(70,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-03-12','2026-03-17','2026-03-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(71,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8760.00,'2026-03-05','2026-03-10','2026-03-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(72,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2790.00,'2026-03-18','2026-03-23','2026-03-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(73,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',1008.00,'2026-02-08','2026-02-13','2026-02-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(74,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-02-05','2026-02-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(75,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',323.00,'2026-02-15','2026-02-20','2026-02-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(76,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-02-20','2026-02-25','2026-02-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(77,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',614.00,'2026-02-22','2026-02-27','2026-02-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(78,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-02-12','2026-02-17','2026-02-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(79,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',8880.00,'2026-02-05','2026-02-10','2026-02-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(80,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',2970.00,'2026-02-18','2026-02-23','2026-02-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(81,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',1040.00,'2026-01-08','2026-01-13','2026-01-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(82,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2026-01-05','2026-01-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(83,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',335.00,'2026-01-15','2026-01-20','2026-01-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(84,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-01-20','2026-01-25','2026-01-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(85,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',640.00,'2026-01-22','2026-01-27','2026-01-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(86,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-01-12','2026-01-17','2026-01-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(87,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',9000.00,'2026-01-05','2026-01-10','2026-01-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(88,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',3150.00,'2026-01-18','2026-01-23','2026-01-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(89,1,1,2,NULL,NULL,NULL,NULL,'expense','Supermercado do mes',1072.00,'2025-12-08','2025-12-13','2025-12-08','paid','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(90,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel',2400.00,'2025-12-05','2025-12-10',NULL,'paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(91,1,1,3,NULL,NULL,NULL,NULL,'expense','Energia eletrica',347.00,'2025-12-15','2025-12-20','2025-12-15','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(92,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2025-12-20','2025-12-25','2025-12-20','paid','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(93,1,1,4,NULL,NULL,NULL,NULL,'expense','Combustivel',666.00,'2025-12-22','2025-12-27','2025-12-22','paid','debit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(94,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2025-12-12','2025-12-17','2025-12-12','paid','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(95,1,1,11,NULL,NULL,NULL,NULL,'income','Salario mensal',9120.00,'2025-12-05','2025-12-10','2025-12-05','received','transfer','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(96,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance',3330.00,'2025-12-18','2025-12-23','2025-12-18','received','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(128,1,1,3,NULL,NULL,NULL,NULL,'expense','Aluguel do proximo mes',2400.00,'2026-11-27','2026-12-03',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(129,1,1,10,NULL,NULL,NULL,NULL,'expense','Fatura do cartao',1380.45,'2026-11-27','2026-12-09',NULL,'pending','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(130,1,1,5,NULL,NULL,NULL,NULL,'expense','Plano de saude',640.00,'2026-11-27','2026-12-15',NULL,'pending','boleto','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(131,1,1,13,NULL,NULL,NULL,NULL,'income','Projeto freelance (2a parcela)',1350.00,'2026-11-27','2026-12-18',NULL,'expected','pix','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(132,1,1,7,NULL,NULL,NULL,NULL,'expense','Assinaturas digitais',89.90,'2026-11-27','2026-12-22',NULL,'pending','credit','SOMASE demo',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
+(183,2,18,NULL,NULL,NULL,NULL,NULL,'expense','Conta de luz - ENEL',195.79,'2026-11-05','2026-11-05','2026-11-05','paid','transfer','Importado de extrato em 27/11/2026 21:46',NULL,'csv:e691a809bef9bca2ea961d27c80455783b66cbb2',NULL,NULL,NULL,NULL,'2026-11-28 00:46:53','2026-11-28 00:46:53'),
+(184,2,18,NULL,NULL,NULL,NULL,NULL,'income','PIX recebido cliente ABC',2500.00,'2026-11-10','2026-11-10','2026-11-10','received','transfer','Importado de extrato em 27/11/2026 21:46',NULL,'csv:52916331a37041fe1e18a12008c2ef124a28b525',NULL,NULL,NULL,NULL,'2026-11-28 00:46:53','2026-11-28 00:46:53'),
+(185,2,18,NULL,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/dc246a97821d700a3bcb4020.pdf',NULL,NULL,NULL,'2026-11-28 00:48:03','2026-11-28 00:48:03'),
+(186,2,18,NULL,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/b9bb855f2fe4eff0bb247d04.pdf',NULL,NULL,NULL,'2026-11-28 00:48:37','2026-11-28 00:48:37'),
+(203,1,1,NULL,NULL,NULL,NULL,NULL,'expense','CONTA DE TESTE MINUSCULA',123.45,'2026-11-28',NULL,NULL,'paid','debito_conta',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 11:26:37','2026-11-28 11:26:37'),
+(293,2,18,NULL,NULL,NULL,NULL,NULL,'expense','INTERNET FIBRA',129.90,'2026-11-20','2026-11-20',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:06:23'),
+(294,2,18,NULL,NULL,NULL,NULL,NULL,'expense','CONDOMINIO DEZEMBRO',480.00,'2026-11-28','2026-11-28',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:11:26'),
+(295,2,18,NULL,NULL,NULL,NULL,NULL,'expense','SEGURO DO CARRO',210.00,'2026-11-25','2026-12-03',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:12:47'),
+(296,2,18,NULL,NULL,NULL,NULL,NULL,'income','REEMBOLSO PLANO',95.00,'2026-11-28','2026-11-28',NULL,'expected',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:11:26'),
+(1013,2,57,NULL,NULL,6,'custo',NULL,'expense','MURO DO LOTE',4000.00,'2026-11-29',NULL,NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:45:09','2026-11-29 19:45:09'),
+(1018,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 1/4',3000.00,'2026-12-29','2026-12-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
+(1019,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 2/4',3000.00,'2027-01-29','2027-01-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
+(1020,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 3/4',3000.00,'2027-02-28','2027-02-28',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
+(1021,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 4/4',3000.00,'2027-03-29','2027-03-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
+(1592,2,57,NULL,NULL,NULL,NULL,3,'expense','PASSAGEM AÉREA SÃO PAULO - PARIS',2500.00,'2027-03-12','2027-03-12',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-02 10:03:36','2026-12-02 10:03:36');
 /*!40000 ALTER TABLE `transactions` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_identities`;
@@ -3258,7 +3388,7 @@ CREATE TABLE `user_plans` (
   KEY `idx_user_plans_user` (`user_id`,`status`),
   KEY `idx_user_plans_plan` (`plan_id`,`status`),
   KEY `idx_user_plans_expira` (`status`,`expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `user_plans` WRITE;
@@ -3328,17 +3458,17 @@ CREATE TABLE `users` (
   KEY `idx_users_provider` (`auth_provider`),
   KEY `idx_users_created` (`created_at`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=55 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,'Administrador','admin@example.com','$2b$10$vWAdPPDyhPW0u/UeSpdf1eLsXidEiwemycK/I9x7I1DcVjCLSTJii',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,NULL,NULL,NULL,'2026-11-28 11:32:01',NULL,'2026-11-27 16:31:16','2026-11-30 11:02:23'),
-(2,'Administrador SOMASE','admin@somase.com','$2y$10$CLh5deExaEM80yzUleFVs.HBUfoLoeXRKr3TU4ACciq6a92wFoj/C',1,'active','1985-03-12','local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-27 19:36:04','2026-11-27 19:47:49',NULL,'2026-11-30 00:26:36',NULL,'2026-11-27 19:36:04','2026-11-30 00:26:36'),
+(1,'Administrador','admin@example.com','$2y$10$V6bp80ftFofh3NiWojKaoePq0WQ/tERv8FF8mVx/aaY2nuW.zX9za',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,NULL,NULL,NULL,'2026-12-02 01:31:31',NULL,'2026-11-27 16:31:16','2026-12-02 01:32:47'),
+(2,'Administrador SOMASE','admin@somase.com','$2y$10$CLh5deExaEM80yzUleFVs.HBUfoLoeXRKr3TU4ACciq6a92wFoj/C',1,'active','1985-03-12','local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-27 19:36:04','2026-11-27 19:47:49',NULL,'2026-12-02 10:05:04',NULL,'2026-11-27 19:36:04','2026-12-02 10:05:04'),
 (3,'Maria Oliveira Souza','maria.teste@example.com','$2y$10$XfOy0Vu5/hp6noKYQRtnJ.A/o21Jl4j8XRsOoYlIgrjgnTZW5Wy4S',3,'active','1992-07-15','local',NULL,0,NULL,NULL,'upper',NULL,NULL,'2026-11-27 19:45:29','127.0.0.1','2026-11-27 19:45:50',NULL,'2026-11-27 19:45:29','2026-11-27 19:46:16'),
 (4,'Lucas Ferreira','lucas.oauth@example.com','$2y$10$UU7wwHE6Lk7YpQuTmk2nLeIv/Srqc.1G/G34.KIzinlCmBYRq7uWS',3,'active','1995-04-02','google',NULL,0,NULL,NULL,'upper',NULL,'2026-11-27 19:46:59','2026-11-27 19:53:45',NULL,'2026-11-27 19:55:14',NULL,'2026-11-27 19:46:59','2026-11-27 19:55:14'),
-(44,'Administrador','admin@admin.com','$2y$10$9n6/XJay72tdDJqH1L5fYON8/LpfmNi.XfeqFheYSNe2J2ErQF4ae',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-30 10:18:18','2026-11-30 10:18:18',NULL,'2026-11-30 11:02:44',NULL,'2026-11-30 10:18:18','2026-11-30 11:02:44');
+(44,'Administrador','admin@admin.com','$2y$10$9n6/XJay72tdDJqH1L5fYON8/LpfmNi.XfeqFheYSNe2J2ErQF4ae',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-30 10:18:18','2026-11-30 10:18:18',NULL,'2026-12-02 01:20:51',NULL,'2026-11-30 10:18:18','2026-12-02 01:20:51');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `voucher_redemptions`;
@@ -3355,7 +3485,7 @@ CREATE TABLE `voucher_redemptions` (
   PRIMARY KEY (`id`),
   KEY `idx_voucher_redemptions_voucher` (`voucher_id`),
   KEY `idx_voucher_redemptions_user` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `voucher_redemptions` WRITE;
@@ -3385,7 +3515,7 @@ CREATE TABLE `vouchers` (
   UNIQUE KEY `uk_vouchers_code` (`code`),
   KEY `idx_vouchers_plan` (`plan_id`,`status`),
   KEY `idx_vouchers_user` (`user_id`,`status`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `vouchers` WRITE;

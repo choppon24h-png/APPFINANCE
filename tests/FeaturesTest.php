@@ -193,7 +193,7 @@ check(class_exists(Migrator::class), 'existe o motor de migrations (App\Core\Mig
 check(method_exists(Migrator::class, 'autoApply'), 'Migrator::autoApply existe');
 check(method_exists(Migrator::class, 'applyPending'), 'Migrator::applyPending existe');
 check(method_exists(Migrator::class, 'pendingSql'), 'Migrator::pendingSql existe');
-check(Schema::version() === '0017', 'versao de schema esperada pelo codigo', '0017', Schema::version());
+check(Schema::version() === '0018', 'versao de schema esperada pelo codigo', '0018', Schema::version());
 check(method_exists(Schema::class, 'boot'), 'Schema::boot existe');
 check(method_exists(Schema::class, 'markBootCache'), 'Schema::markBootCache existe');
 
@@ -278,9 +278,11 @@ grupo('Manual do sistema');
 $manual = __DIR__ . '/../docs/MANUAL.md';
 check(is_file($manual), 'docs/MANUAL.md existe');
 $textoManual = is_file($manual) ? (string) file_get_contents($manual) : '';
-foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Cartão de crédito e fatura',
-          '## 5. Importação em lote', '## 8. Patrimônio', '## 9. Relatórios', '## 11. Painel do usuário, notificações e 2FA',
-          '## 12. Planos e código promocional', '## 15. Histórico de versões', '## 16. Como manter este manual'] as $secao) {
+foreach (['## 1. Primeiros passos', '## 2. Contas', '## 3. Lançamentos', '## 4. Eventos',
+          '## 5. Cartão de crédito e fatura', '## 6. Importação em lote', '## 9. Patrimônio',
+          '## 10. Relatórios', '## 12. Painel do usuário, notificações e 2FA',
+          '## 13. Planos e código promocional', '## 16. Histórico de versões',
+          '## 17. Como manter este manual'] as $secao) {
     check(str_contains($textoManual, $secao), 'manual tem a secao "' . $secao . '"');
 }
 check(str_contains($textoManual, '**0011**'), 'historico do manual cita a versao 0011');
@@ -707,7 +709,7 @@ check(str_contains($notificacoes, 'alertasDePatrimonio'), 'notificacoes avisam o
 $dashboard = (string) file_get_contents(__DIR__ . '/../app/Views/dashboard/index.php');
 check(str_contains($dashboard, 'Resultado dos bens'), 'painel mostra o resultado do patrimonio');
 $manualPatrimonio = (string) file_get_contents(__DIR__ . '/../docs/MANUAL.md');
-check(str_contains($manualPatrimonio, '## 8. Patrimônio'), 'manual tem a secao de patrimonio');
+check(str_contains($manualPatrimonio, '## 9. Patrimônio'), 'manual tem a secao de patrimonio');
 check(str_contains($manualPatrimonio, '**0015**'), 'historico do manual cita a 0015');
 
 // Regra do valor investido: bem + custos - receitas, sem contar as parcelas.
@@ -781,7 +783,7 @@ grupo('Planos (0017): catalogo de modulos');
 check(in_array('0017_plans_vouchers.sql', $migracoes, true), 'migration 0017 registrada no Schema', '0017', implode(',', array_slice($migracoes, -2)));
 check(Schema::migrationForTable('plans') === '0017_plans_vouchers.sql', 'plans pertence a 0017', '0017', (string) Schema::migrationForTable('plans'));
 check(Schema::migrationForTable('vouchers') === '0017_plans_vouchers.sql', 'vouchers pertence a 0017', '0017', (string) Schema::migrationForTable('vouchers'));
-check(count(\App\Support\PlanModules::MODULOS) === 9, 'catalogo tem 9 modulos', 9, count(\App\Support\PlanModules::MODULOS));
+check(count(\App\Support\PlanModules::MODULOS) === 10, 'catalogo tem 10 modulos', 10, count(\App\Support\PlanModules::MODULOS));
 check(\App\Support\PlanModules::moduloDaRota('/contas') === 'accounts', 'rota /contas e do modulo accounts', 'accounts', \App\Support\PlanModules::moduloDaRota('/contas'));
 check(\App\Support\PlanModules::moduloDaRota('/lancamentos/novo') === 'transactions', 'rota filha herda o modulo', 'transactions', \App\Support\PlanModules::moduloDaRota('/lancamentos/novo'));
 check(\App\Support\PlanModules::moduloDaRota('/perfil') === null, 'perfil nao pertence a modulo pago');
@@ -902,6 +904,114 @@ $ctrlLanc = (string) file_get_contents(__DIR__ . '/../app/Controllers/Transactio
 check(str_contains($ctrlLanc, 'DatePeriod::resolver'), 'controller resolve o periodo pelo DatePeriod');
 check(str_contains($appJs, 'initPeriodFilter'), 'JS liga o seletor de periodo');
 check(str_contains($appJs, "value === 'personalizado'"), 'JS mostra De/Ate so no personalizado');
+
+/* ------------------------------------------------------------------
+ | Eventos: agrupar lancamentos de uma viagem, festa ou obra (0018)
+ | ---------------------------------------------------------------- */
+grupo('Eventos (0018): modelo e rotulos');
+check(count(\App\Models\Event::TIPOS) === 8, 'modelo tem 8 tipos de evento', 8, count(\App\Models\Event::TIPOS));
+foreach (['viagem', 'festa', 'casamento', 'obra', 'curso', 'corporativo', 'projeto', 'outro'] as $tipo) {
+    check(isset(\App\Models\Event::TIPOS[$tipo]), "tipo {$tipo} disponivel");
+}
+check(\App\Models\Event::tipoLabel('viagem') === 'Viagem', 'rotulo do tipo viagem', 'Viagem', \App\Models\Event::tipoLabel('viagem'));
+check(\App\Models\Event::tipoLabel('inexistente') === 'Outro', 'tipo desconhecido cai em Outro', 'Outro', \App\Models\Event::tipoLabel('inexistente'));
+check(\App\Models\Event::icone('obra') === '🏗️', 'obra tem icone de construcao', '🏗️', \App\Models\Event::icone('obra'));
+check(count(\App\Models\Event::ICONES) === count(\App\Models\Event::TIPOS), 'todo tipo tem icone');
+check(count(\App\Models\Event::SITUACOES) === 4, 'quatro situacoes (planejado, andamento, encerrado, cancelado)', 4, count(\App\Models\Event::SITUACOES));
+check(\App\Models\Event::situacaoLabel('done') === 'Encerrado', 'rotulo de encerrado', 'Encerrado', \App\Models\Event::situacaoLabel('done'));
+check(\App\Models\Event::situacaoLabel('qualquer') === 'Em andamento', 'situacao desconhecida cai em andamento', 'Em andamento', \App\Models\Event::situacaoLabel('qualquer'));
+
+$eventoTeste = (object) ['start_date' => '2027-03-12', 'end_date' => '2027-03-22', 'status' => 'active'];
+check(\App\Models\Event::textoPeriodo($eventoTeste) === '12/03/2027 a 22/03/2027', 'periodo do evento em dd/mm/aaaa', '12/03/2027 a 22/03/2027', \App\Models\Event::textoPeriodo($eventoTeste));
+check(\App\Models\Event::textoPeriodo((object) ['start_date' => '2027-03-12', 'end_date' => null]) === 'a partir de 12/03/2027', 'evento sem data final', 'a partir de 12/03/2027', \App\Models\Event::textoPeriodo((object) ['start_date' => '2027-03-12', 'end_date' => null]));
+check(\App\Models\Event::textoPeriodo((object) ['start_date' => null, 'end_date' => null]) === 'sem data definida', 'evento sem datas', 'sem data definida', \App\Models\Event::textoPeriodo((object) []));
+check(\App\Models\Event::textoContagem((object) ['status' => 'done']) === 'encerrado', 'evento encerrado nao conta dias');
+check(\App\Models\Event::textoContagem((object) ['status' => 'active', 'start_date' => date('Y-m-d', strtotime('+3 days')), 'end_date' => null]) === 'começa em 3 dias', 'contagem de dias para o inicio');
+check(\App\Models\Event::textoContagem((object) ['status' => 'active', 'start_date' => null, 'end_date' => null]) === 'em andamento', 'evento sem datas fica em andamento');
+$modeloEvento = (string) file_get_contents(__DIR__ . '/../app/Models/Event.php');
+foreach (['public function forUser', 'public function ativos', 'public function findForUser', 'public function options', 'public function totals', 'public function porCategoria'] as $metodo) {
+    check(str_contains($modeloEvento, $metodo), "Event tem {$metodo}()");
+}
+check(str_contains($modeloEvento, 'UPDATE transactions SET event_id = NULL'), 'excluir evento desvincula os lancamentos');
+
+grupo('Eventos (0018): rotas, telas e lancamentos');
+$rotasEventos = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+foreach (['/eventos', '/eventos/novo', '/eventos/{id}', '/situacao', '/excluir'] as $rota) {
+    check(str_contains($rotasEventos, $rota), "rota {$rota} registrada");
+}
+check(str_contains($rotasEventos, 'EventController'), 'rotas apontam para o EventController');
+foreach (['events/index.php', 'events/form.php', 'events/show.php'] as $view) {
+    check(is_file(__DIR__ . '/../app/Views/' . $view), "view {$view} existe");
+}
+$ctrlEventos = (string) file_get_contents(__DIR__ . '/../app/Controllers/EventController.php');
+foreach (['public function index', 'public function store', 'public function show', 'public function update', 'public function status', 'public function destroy'] as $metodo) {
+    check(str_contains($ctrlEventos, $metodo), "EventController tem {$metodo}()");
+}
+check(str_contains($ctrlEventos, "'situacao'"), 'lista de eventos filtra por situacao');
+check(str_contains($ctrlEventos, 'porCategoria'), 'tela do evento traz gastos por categoria');
+
+$viewEvento = (string) file_get_contents(__DIR__ . '/../app/Views/events/show.php');
+check(str_contains($viewEvento, '/lancamentos/novo?evento='), 'tela do evento leva ao lancamento ja marcado');
+check(str_contains($viewEvento, 'Encerrar evento'), 'tela do evento permite encerrar');
+$viewListaEventos = (string) file_get_contents(__DIR__ . '/../app/Views/events/index.php');
+check(str_contains($viewListaEventos, 'event-card'), 'lista de eventos em cartoes');
+check(str_contains($viewListaEventos, 'event-bar'), 'cartao mostra barra de uso do orcamento');
+$viewFormEvento = (string) file_get_contents(__DIR__ . '/../app/Views/events/form.php');
+foreach (['name="name"', 'name="kind"', 'name="status"', 'name="budget"', 'name="start_date"'] as $campo) {
+    check(str_contains($viewFormEvento, $campo), "formulario de evento tem {$campo}");
+}
+
+$ctrlLanc2 = (string) file_get_contents(__DIR__ . '/../app/Controllers/TransactionController.php');
+check(str_contains($ctrlLanc2, "'evento'"), 'lancamentos aceitam ?evento=ID');
+check(str_contains($ctrlLanc2, 'eventosAtivos'), 'lancamentos carregam os eventos ativos para a faixa');
+$viewLanc2 = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/index.php');
+check(str_contains($viewLanc2, 'events-strip'), 'faixa de atalhos dos eventos em Lancamentos');
+check(str_contains($viewLanc2, 'event-pill'), 'faixa usa pills por evento');
+check(str_contains($viewLanc2, 'name="evento"'), 'filtro de evento no formulario de filtros');
+check(str_contains($viewLanc2, 'filter-chip is-event'), 'chip do evento aplicado aparece no filtro');
+check(str_contains($viewLanc2, 'transaction-event'), 'linha do lancamento mostra a etiqueta do evento');
+$viewFormLanc = (string) file_get_contents(__DIR__ . '/../app/Views/transactions/form.php');
+check(str_contains($viewFormLanc, 'name="event_id"'), 'formulario de lancamento tem o select de evento');
+check(str_contains($viewFormLanc, 'event-chip'), 'formulario avisa que esta lancando dentro do evento');
+
+$modeloLanc = (string) file_get_contents(__DIR__ . '/../app/Models/Transaction.php');
+check(str_contains($modeloLanc, "'event_id'"), 'modelo de lancamento filtra por event_id');
+check(str_contains($modeloLanc, 'LEFT JOIN events ev'), 'lista de lancamentos traz o nome do evento');
+$servicoFin = (string) file_get_contents(__DIR__ . '/../app/Services/FinanceService.php');
+check(str_contains($servicoFin, 'event_id'), 'FinanceService grava o evento no lancamento');
+check(str_contains($servicoFin, 'assertReferences'), 'FinanceService valida as referencias do lancamento');
+
+grupo('Eventos (0018): menu, atalho + Novo, plano e SQL');
+$header = (string) file_get_contents(__DIR__ . '/../app/Views/layout/app_header.php');
+check(str_contains($header, "'/eventos', 'Eventos'"), 'menu lateral tem Eventos');
+check(str_contains($header, 'data-quick-root'), 'botao + Novo virou menu de atalhos');
+check(str_contains($header, 'Novo evento'), 'menu + Novo tem Novo evento');
+check(str_contains($appJs, 'data-quick-panel'), 'JS controla o menu + Novo');
+check(str_contains($appJs, 'data-quick-toggle'), 'JS liga o botao do menu + Novo');
+$cssEventos = (string) file_get_contents(__DIR__ . '/../public/assets/css/panel.css');
+foreach (['.events-grid', '.event-card', '.event-status', '.event-bar', '.events-strip', '.event-pill', '.transaction-event', '.event-chip', '.quick-panel'] as $classe) {
+    check(str_contains($cssEventos, $classe), "CSS tem {$classe}");
+}
+$planModules = (string) file_get_contents(__DIR__ . '/../app/Support/PlanModules.php');
+check(str_contains($planModules, "'events' =>"), 'modulo events cadastrado nos planos');
+check(str_contains($planModules, "'/eventos'"), 'rota /eventos mapeada no controle de modulos');
+$migracao0018 = (string) file_get_contents(__DIR__ . '/../database/migrations/0018_events.sql');
+check(str_contains($migracao0018, 'CREATE TABLE IF NOT EXISTS `events`'), 'migration 0018 cria a tabela events');
+check(str_contains($migracao0018, 'event_id'), 'migration 0018 adiciona transactions.event_id');
+check(str_contains($migracao0018, 'idx_transactions_event'), 'migration 0018 cria o indice por evento');
+$schemaPhp = (string) file_get_contents(__DIR__ . '/../app/Core/Schema.php');
+check(str_contains($schemaPhp, '0018_events.sql'), 'Schema conhece a 0018');
+check(Schema::migrationForTable('events') === '0018_events.sql', 'tabela events mapeada para a 0018', '0018', (string) Schema::migrationForTable('events'));
+$sqlAvulso0018 = __DIR__ . '/../database/sql/atualizar_0018_eventos.sql';
+check(is_file($sqlAvulso0018), 'SQL avulso da 0018 disponivel para o phpMyAdmin');
+if (is_file($sqlAvulso0018)) {
+    $conteudo0018 = (string) file_get_contents($sqlAvulso0018);
+    check(substr_count($conteudo0018, 'CREATE TABLE IF NOT EXISTS') === 1, 'SQL avulso idempotente com a tabela events');
+    check(str_contains($conteudo0018, 'ADD COLUMN'), 'SQL avulso acrescenta a coluna sem recriar a tabela');
+    check(str_contains($conteudo0018, 'conferencia') || str_contains($conteudo0018, 'SELECT'), 'SQL avulso traz a conferencia final');
+}
+check(is_file(__DIR__ . '/../database/postgresql/0018_events.pg.sql'), 'versao PostgreSQL da 0018 gerada');
+check(str_contains((string) file_get_contents(__DIR__ . '/../public/_atualizar.php'), '0018_events.sql'), 'atualizador web conhece a 0018');
 
 /* ------------------------------------------------------------------
  | Resultado

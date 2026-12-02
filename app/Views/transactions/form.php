@@ -9,8 +9,16 @@ $statusAtual = $transaction->status ?? ($type === 'income' ? 'expected' : 'pendi
 $statusOptions = $type === 'income'
     ? ['expected' => 'Prevista', 'received' => 'Recebida', 'late' => 'Atrasada', 'cancelled' => 'Cancelada']
     : ['pending' => 'Pendente', 'paid' => 'Paga', 'overdue' => 'Vencida', 'cancelled' => 'Cancelada'];
+// Evento (0018): opcional, vem pre-selecionado quando o usuário clica em
+// "+ Conta deste evento" na tela do evento.
+$eventos = $events ?? [];
+$eventoAtual = (int) ($transaction->event_id ?? ($selectedEvent ?? 0));
 ?>
-<section class="form-intro"><a class="back-link" href="/lancamentos">‹ Voltar para lançamentos</a><span class="eyebrow">Movimentação financeira</span><a class="button button-ghost button-small" href="/lancamentos/importar">Lançar em lote (OFX/CSV)</a><h2 class="page-heading"><?= $editing ? 'Ajuste seu lançamento' : 'O que aconteceu?' ?></h2><p class="page-subtitle">Registre uma receita ou despesa sem perder tempo.</p></section>
+<section class="form-intro"><a class="back-link" href="/lancamentos">‹ Voltar para lançamentos</a><span class="eyebrow">Movimentação financeira</span><a class="button button-ghost button-small" href="/lancamentos/importar">Lançar em lote (OFX/CSV)</a><h2 class="page-heading"><?= $editing ? 'Ajuste seu lançamento' : 'O que aconteceu?' ?></h2><p class="page-subtitle">Registre uma receita ou despesa sem perder tempo.</p>
+    <?php if ($eventoAtual > 0 && isset($eventos[$eventoAtual])): ?>
+        <p class="event-chip"><?= \App\Models\Event::icone('outro') ?> Lançando dentro do evento <b><?= htmlspecialchars($eventos[$eventoAtual]) ?></b> · <a href="/eventos/<?= $eventoAtual ?>">ver evento</a></p>
+    <?php endif; ?>
+</section>
 <form method="post" action="<?= $editing ? '/lancamentos/' . (int) $transaction->id . '/atualizar' : '/lancamentos' ?>" class="form-card" data-transaction-form enctype="multipart/form-data">
     <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '') ?>">
     <input type="hidden" name="document_code" value="<?= $value('document_code') ?>" data-doc-code-field>
@@ -25,6 +33,7 @@ $statusOptions = $type === 'income'
         <label class="field"><span>Categoria</span><select name="category_id" data-category-select><option value="">Sem categoria</option><?php foreach ($categories as $category): ?><option value="<?= (int) $category->id ?>" data-category-type="<?= htmlspecialchars($category->type) ?>" <?= ((int) ($transaction->category_id ?? 0) === (int) $category->id) ? 'selected' : '' ?>><?= htmlspecialchars($category->name) ?></option><?php endforeach; ?></select></label>
         <label class="field"><span>Centro de custo / imóvel <em>opcional</em></span><select name="cost_center_id"><?php $selected = (int) ($transaction->cost_center_id ?? 0); require __DIR__ . '/_cost_center_options.php'; ?></select></label>
         <label class="field"><span>Patrimônio <em>opcional</em></span><select name="patrimony_id"><option value="">Sem vínculo</option><?php foreach (($patrimonyAssets ?? []) as $bem): ?><option value="<?= (int) $bem->id ?>" <?= ((int) ($transaction->patrimony_id ?? 0) === (int) $bem->id) ? 'selected' : '' ?>><?= htmlspecialchars($bem->name) ?> · <?= htmlspecialchars($bem->asset_type) ?></option><?php endforeach; ?></select><small class="field-note"><?= empty($patrimonyAssets) ? '<a href="/patrimonio/novo">Cadastre um bem</a> para somar gastos e receitas ao patrimônio.' : 'Despesa vinculada soma no valor do bem; receita abate.' ?></small></label>
+        <label class="field"><span>Evento <em>opcional</em></span><select name="event_id"><option value="">Sem evento</option><?php foreach ($eventos as $eventoId => $eventoNome): ?><option value="<?= (int) $eventoId ?>" <?= $eventoAtual === (int) $eventoId ? 'selected' : '' ?>><?= htmlspecialchars($eventoNome) ?></option><?php endforeach; ?></select><small class="field-note"><?= empty($eventos) ? '<a href="/eventos/novo">Crie um evento</a> para agrupar as contas de uma viagem, festa ou obra.' : 'Agrupa as contas de uma viagem, festa ou obra. <a href="/eventos">Ver eventos</a>' ?></small></label>
         <label class="field"><span>Vencimento</span><input type="date" name="due_date" value="<?= $value('due_date') ?>"><small class="field-note">Quando este valor precisa ser pago ou recebido.</small></label>
         <label class="field"><span>Forma de pagamento</span><select name="payment_method"><option value="">Não informado</option><?php $formas = $paymentMethods ?? []; foreach ($formas as $key => $label): ?><option value="<?= htmlspecialchars($key) ?>" <?= ($transaction->payment_method ?? '') === $key ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option><?php endforeach; ?></select><small class="field-note"><a href="/formas-pagamento">Cadastrar nova forma</a></small></label>
         <label class="field"><span>Data do lançamento</span><input type="date" name="transaction_date" value="<?= $value('transaction_date', date('Y-m-d')) ?>" required><small class="field-note">Data em que o gasto ou a entrada aconteceu.</small></label>

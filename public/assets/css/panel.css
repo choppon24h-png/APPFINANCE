@@ -773,3 +773,161 @@
     .plan-summary-grid { grid-template-columns: 1fr; }
     .plan-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ============================================================
+   Eventos (0018) — viagens, festas, obras e projetos
+   ============================================================ */
+.events-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.events-filter {
+    padding: 6px 12px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .1));
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 650;
+    text-decoration: none;
+}
+.events-filter:hover { color: var(--text, #fff); border-color: var(--brand-blue-2, #4f8ef7); }
+.events-filter.is-active { color: #04121f; background: linear-gradient(145deg, var(--brand-lime, #a6f06a), var(--brand-green, #4fd18b)); border-color: transparent; }
+
+.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.event-card {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 16px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .08));
+    border-radius: 14px;
+    background: var(--surface-1, rgba(255, 255, 255, .02));
+}
+.event-card.is-over { border-color: rgba(255, 93, 115, .45); box-shadow: inset 3px 0 0 #ff5d73; }
+.event-card-head { display: flex; align-items: flex-start; gap: 10px; }
+.event-icon {
+    flex: 0 0 auto;
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 18px;
+    background: rgba(79, 142, 247, .14);
+    border: 1px solid rgba(79, 142, 247, .28);
+}
+.event-title { min-width: 0; flex: 1; }
+.event-title h3 { margin: 2px 0 2px; font-size: 15px; line-height: 1.25; }
+.event-title h3 a { color: inherit; text-decoration: none; }
+.event-title h3 a:hover { text-decoration: underline; }
+.event-title small { display: block; color: var(--muted); font-size: 10.5px; }
+.event-kind { color: var(--muted); font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.event-status {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .12));
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.event-status.is-active { color: #a8f0b2; background: var(--positive-soft, rgba(46, 204, 145, .12)); border-color: var(--positive-line, rgba(46, 204, 145, .35)); }
+.event-status.is-planned { color: #b9d4ff; background: rgba(90, 150, 255, .14); border-color: rgba(90, 150, 255, .35); }
+.event-status.is-done { color: var(--muted); background: rgba(255, 255, 255, .04); }
+.event-status.is-canceled { color: #ffb3bd; background: rgba(255, 93, 115, .12); border-color: rgba(255, 93, 115, .3); }
+.event-values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.event-values div { padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.event-values span { display: block; color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.event-values strong { display: block; margin-top: 2px; font-size: 13.5px; }
+.event-budget { display: flex; flex-direction: column; gap: 5px; }
+.event-budget small { color: var(--muted); font-size: 10.5px; }
+.event-budget-wide { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line, rgba(255, 255, 255, .08)); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.event-bar { height: 7px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.event-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2ecc91, #57d6a7); }
+.event-bar.is-over span { background: linear-gradient(90deg, #ff5d73, #ff8a6a); }
+.event-card.is-over .event-bar span { background: linear-gradient(90deg, #ff5d73, #ff8a6a); }
+.event-note { margin: 0; color: var(--muted); font-size: 10.5px; }
+.event-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line, rgba(255, 255, 255, .06)); }
+.event-count { color: var(--muted); font-size: 10.5px; }
+.event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.event-link { color: var(--brand-blue-2, #6ea8ff); font-size: 11px; font-weight: 650; text-decoration: none; }
+.event-link:hover { text-decoration: underline; }
+
+/* faixa de atalhos dentro de Lançamentos */
+.events-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .08));
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(31, 53, 96, .4), rgba(17, 30, 56, .4));
+}
+.events-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.events-strip-head a { color: var(--brand-blue-2, #6ea8ff); font-size: 11px; font-weight: 650; text-decoration: none; }
+.events-strip-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.event-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .1));
+    border-radius: 999px;
+    color: var(--text, #fff);
+    font-size: 11.5px;
+    text-decoration: none;
+    background: rgba(255, 255, 255, .02);
+}
+.event-pill b { font-weight: 650; }
+.event-pill small { color: var(--muted); font-size: 10px; }
+.event-pill:hover { border-color: var(--brand-blue-2, #4f8ef7); }
+.event-pill.is-active { border-color: transparent; background: linear-gradient(145deg, rgba(166, 240, 106, .2), rgba(79, 209, 139, .16)); box-shadow: inset 0 0 0 1px rgba(166, 240, 106, .45); }
+.event-pill-new { color: var(--muted); border-style: dashed; }
+.event-pill-new span { font-size: 14px; line-height: 1; }
+
+/* etiqueta do evento na linha de lançamentos */
+.transaction-event {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(166, 240, 106, .35);
+    background: rgba(166, 240, 106, .1);
+    color: #d8ffc0;
+    font-size: 10px;
+    font-weight: 650;
+    text-decoration: none;
+    width: fit-content;
+}
+.transaction-event:hover { background: rgba(166, 240, 106, .18); }
+.filter-chip.is-event { border-color: rgba(166, 240, 106, .35); background: rgba(166, 240, 106, .1); color: #d8ffc0; }
+
+/* chip do formulário de lançamento */
+.event-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 6px 12px;
+    border: 1px solid rgba(166, 240, 106, .35);
+    border-radius: 999px;
+    background: rgba(166, 240, 106, .1);
+    font-size: 11.5px;
+}
+.event-chip a { color: inherit; text-decoration: underline; }
+
+/* tela do evento */
+.event-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.event-panel-actions form { margin: 0; }
+.event-breakdown { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.event-breakdown li { display: flex; flex-direction: column; gap: 5px; }
+.event-breakdown-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
+.event-breakdown small { color: var(--muted); font-size: 10.5px; }
+
+/* menu "+ Novo" do topo */
+.quick-panel { min-width: 232px; display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.quick-panel-label { padding: 2px 8px 6px; color: var(--muted); font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.quick-panel a { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 9px; color: var(--text, #fff); font-size: 12px; text-decoration: none; }
+.quick-panel a:hover { background: rgba(255, 255, 255, .06); }
+.quick-panel a small { margin-left: auto; color: var(--muted); font-size: 10px; }

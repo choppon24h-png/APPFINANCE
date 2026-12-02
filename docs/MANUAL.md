@@ -166,6 +166,16 @@ No mês o chip acompanha o tipo escolhido: **Despesas** mostra "Débitos de deze
 2026", **Receitas** mostra "Créditos de dezembro de 2026" e **Todos os tipos** mostra "Mês
 de dezembro de 2026".
 
+### Faixa de eventos
+
+Logo abaixo dos cartões do mês fica a faixa **Eventos**, com uma "pill" para cada evento
+em andamento (nome, gasto e orçamento) e a opção **Todos os lançamentos**. Clicar em uma
+pill filtra a lista por aquele evento — útil durante uma viagem ou obra, quando você lança
+as contas sem parar. A faixa também traz **+ Novo evento** e o atalho **Gerenciar
+eventos**. O evento escolhido aparece no seletor de evento dos filtros e em um chip que
+sai em **Limpar filtros**; cada linha mostra a etiqueta do evento. Os detalhes do módulo
+estão na seção **4. Eventos**.
+
 ### Como lançar
 
 Em `/lancamentos/novo`:
@@ -213,7 +223,74 @@ cartão**.
 No menu **•••** de cada linha: **Editar**, **Duplicar** (repete o lançamento para
 ajustar data e valor), **Excluir**. Exclusão pede confirmação e devolve o saldo.
 
-## 4. Cartão de crédito e fatura
+## 4. Eventos
+
+**Eventos** agrupam as contas de um acontecimento com começo e fim: uma viagem, uma
+festa, um casamento, uma reforma, um curso, um evento da empresa ou um projeto pessoal.
+O evento **não muda nada** no fluxo financeiro — cada conta continua indo para a conta,
+a categoria e o centro de custo de sempre, e aparece em Lançamentos como qualquer outra.
+Ele só acrescenta uma camada de acompanhamento: **quanto já foi gasto**, **quanto ainda
+está pendente** e **quanto falta do orçamento** que você previu.
+
+### Como criar um evento
+
+Há três caminhos, todos para a mesma tela (`/eventos/novo`):
+
+- menu lateral → **Eventos** → **+ Novo evento**;
+- botão **+ Novo** no topo → **Novo evento**;
+- em **Lançamentos**, na faixa **Eventos** acima dos filtros, no botão **+ Novo evento**.
+
+No formulário você informa:
+
+| Campo | Para que serve |
+|---|---|
+| **Nome** | o que identifica o evento, por exemplo "VIAGEM A PARIS" (segue a preferência de maiúsculas/minúsculas do seu perfil) |
+| **Tipo** | viagem, festa/comemoração, casamento, obra/reforma, curso/estudo, corporativo, projeto pessoal ou outro — define o ícone dos cartões |
+| **Situação** | Planejado (ainda vai começar), Em andamento (padrão), Encerrado ou Cancelado |
+| **Início / Fim** | o período do evento; o sistema mostra "começa em X dias", "termina em X dias" ou "encerrado" |
+| **Orçamento** | quanto você pretende gastar no total (opcional; sem ele o evento acompanha só o gasto) |
+| **Observação** | uma linha livre, por exemplo "passagens, hotel e passeios" |
+
+### Lançar uma conta dentro do evento
+
+Na tela do evento, o botão **+ Conta deste evento** abre o formulário de lançamento já
+com o evento marcado — aparece o aviso verde "Lançando dentro do evento". Basta
+preencher descrição, valor, conta, categoria e salvar: o lançamento entra normalmente em
+**Lançamentos** e nas contas, e já fica vinculado ao evento.
+
+Você também pode marcar o evento em qualquer lançamento comum: no formulário existe o
+campo **Evento** (opcional). E, na tela do evento, o atalho **Ver em Lançamentos** abre a
+lista já filtrada.
+
+### Acompanhar
+
+A tela **Eventos** mostra um cartão por evento com gasto, orçamento, disponível (ou
+"excedeu", em vermelho quando passa do orçamento), a barra de uso do orçamento e quantos
+lançamentos estão vinculados. No topo, os totais: eventos ativos, orçamento previsto, já
+gasto e ainda disponível. As abas **Todos / Em andamento / Planejados / Encerrados /
+Cancelados** filtram a lista.
+
+Dentro do evento você vê as métricas (gasto, orçamento, disponível e nº de lançamentos),
+a **barra de uso**, a tabela das contas com data, vencimento, categoria, conta, status e
+valor, e o bloco **Gastos por categoria** com a fatia de cada categoria no total.
+
+### Filtro de evento em Lançamentos
+
+Acima dos filtros de Lançamentos existe a faixa **Eventos**, com uma "pill" para cada
+evento ativo (nome, gasto e orçamento) e a opção **Todos os lançamentos**. Clicar em um
+evento filtra a lista inteira por ele; o evento escolhido também aparece no seletor
+**evento** do formulário de filtros e em um chip ao lado dos demais filtros, que pode ser
+removido em **Limpar filtros**. Cada linha mostra a etiqueta do evento ao lado da
+descrição, então dá para ver de qual viagem/obra aquela conta é.
+
+### Encerrar, reabrir e excluir
+
+Quando o evento termina, use **Encerrar evento** na tela dele: ele sai da faixa de
+Lançamentos (que só mostra os ativos), fica na aba **Encerrados** e continua consultável.
+**Reabrir evento** devolve para "Em andamento". **Excluir** apaga apenas o evento: os
+lançamentos continuam existindo, apenas deixam de estar vinculados.
+
+## 5. Cartão de crédito e fatura
 
 Compra no cartão nasce **Pendente** e não mexe em nenhum saldo bancário: ela só ocupa
 o limite. A **fatura em aberto** é a soma das compras ainda não liquidadas — não é o
@@ -246,7 +323,7 @@ como **Pendentes**, com a forma de pagamento **Cartão de crédito** e o vencime
 fatura. O vencimento considera o fechamento (7 dias antes do vencimento): compra feita
 depois do fechamento cai na fatura do mês seguinte.
 
-## 5. Importação em lote
+## 6. Importação em lote
 
 `/lancamentos/importar` aceita **OFX** ou **CSV** (até 8 MB), por arquivo ou colando o
 conteúdo. O fluxo é: ler o extrato → revisar a grade → importar selecionados.
@@ -260,7 +337,7 @@ conteúdo. O fluxo é: ler o extrato → revisar a grade → importar selecionad
 - Extrato de conta bancária entra como pago/recebido; extrato de cartão entra como
   pendente.
 
-## 6. Categorias, formas de pagamento e centros de custo
+## 7. Categorias, formas de pagamento e centros de custo
 
 - **Categorias** (`/categorias`): agrupam receitas e despesas. Podem ser desativadas
   sem perder o histórico.
@@ -270,7 +347,7 @@ conteúdo. O fluxo é: ler o extrato → revisar a grade → importar selecionad
   empresa ou projeto. O endereço pode ser preenchido pelo **CEP**, com busca em duas
   APIs (se uma falhar, a outra responde).
 
-## 7. Investimentos
+## 8. Investimentos
 
 `/investimentos` reúne as aplicações: CDB, CDI, Tesouro, fundos e o que você cadastrar
 em **Tipos de investimento**. Cada aplicação guarda valor investido, data, taxa
@@ -287,7 +364,7 @@ contratada e período.
 - **Código do ativo e quantidade** são opcionais em renda fixa e obrigatórios para
   acompanhar cripto com precisão.
 
-## 8. Patrimônio
+## 9. Patrimônio
 
 `/patrimonio` fica no menu **Investimentos**, abaixo de *Tipos de investimento*, e
 acompanha os bens que não são aplicação financeira: casa, apartamento, terreno, lote,
@@ -341,18 +418,18 @@ receitas, total investido, retorno esperado (% ao ano), valorização anual, pro
 **No painel.** O dashboard ganhou o bloco **Patrimônio — resultado dos bens** com total
 investido, gastos, receitas e projeção de 12 meses, para acompanhamento rápido.
 
-## 9. Relatórios
+## 10. Relatórios
 
 `/relatorios` monta o resumo por período com filtros de conta, categoria e centro de
 custo, e permite exportar em **CSV** para abrir no Excel.
 
-## 10. Transferências
+## 11. Transferências
 
 `/transferencias/nova` move dinheiro entre contas do próprio usuário (ex.: conta
 corrente → poupança). Gera dois lançamentos internos ligados pelo mesmo identificador
 e **não** conta como receita nem despesa.
 
-## 11. Painel do usuário, notificações e 2FA
+## 12. Painel do usuário, notificações e 2FA
 
 No canto direito do topo ficam duas peças novas: o **sino de notificações** e o
 **chip do usuário** (a inicial em círculo com o seu nome). O bloco de usuário que
@@ -427,7 +504,7 @@ informe sua senha atual — assim ninguém desliga a proteção sabendo só a se
 sessão aberta. O menu do usuário mostra o selo **ativo** ao lado de "Verificação em
 duas etapas" quando ela está ligada.
 
-## 12. Planos e código promocional
+## 13. Planos e código promocional
 
 Todo cadastro entra no **Plano Livre**: todas as funcionalidades liberadas, sem custo,
 com **60 dias corridos** de uso. Quem se cadastra depois entra do mesmo jeito. O prazo
@@ -485,13 +562,13 @@ Em **Administração → Planos**:
 Administração nunca é limitada por plano: superadministrador e quem tem acesso ao painel
 administrativo continuam vendo tudo, independentemente do prazo.
 
-## 13. Suporte, manual e privacidade
+## 14. Suporte, manual e privacidade
 
 - **Manual**: esta página, sempre atualizada junto com o sistema.
 - **Suporte técnico**: abre o canal de atendimento (`/_suporte.php`).
 - Seus dados ficam isolados por usuário; ninguém vê lançamentos de outra conta.
 
-## 14. Perguntas frequentes
+## 15. Perguntas frequentes
 
 **Por que meu lançamento não mudou o saldo?** Porque está **Pendente**. Dê baixa
 (botão ✓) ou pague pela fatura, no caso de cartão.
@@ -514,7 +591,19 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 **Perdi o celular do 2FA.** Peça ao administrador para desativar o segundo fator em
 `/admin/usuarios`; depois entre com a senha e configure de novo.
 
-## 15. Histórico de versões
+## 16. Histórico de versões
+- **0018 · ajuste de 02/12** — Módulo **Eventos**: agrupar as contas de uma viagem, festa,
+  casamento, obra, curso, evento corporativo ou projeto, com período, **orçamento**,
+  situação (planejado, em andamento, encerrado, cancelado) e observação. O lançamento
+  continua entrando normalmente em contas, categorias e centros de custo — o evento é uma
+  camada de acompanhamento com **gasto**, **pendente**, **disponível**, **barra de uso do
+  orçamento** e **gastos por categoria**. Acesso pelo menu lateral **Eventos**, pelo botão
+  **+ Novo** (que virou um menu de atalhos: novo lançamento, novo evento, nova conta, novo
+  patrimônio) e pela faixa **Eventos** na tela de Lançamentos, que filtra a lista por
+  `?evento=ID`, mostra o chip do evento e a etiqueta em cada linha. O formulário de
+  lançamento ganhou o campo opcional **Evento** e o aviso "Lançando dentro do evento"
+  quando aberto por `?evento=`. Migration **0018**: tabela `events` e coluna
+  `transactions.event_id` (com índice); excluir um evento desvincula os lançamentos.
 - **0017 · ajuste de 01/12** — Filtro de período em **Lançamentos**: os campos "de/até"
   foram trocados por um **seletor** com **Este mês** (padrão, abrindo nos débitos do mês),
   **Hoje**, **Esta semana**, **Últimos 3 meses**, **Personalizado** (revela De/Até) e
@@ -594,7 +683,7 @@ em **Personalizar** e use **Enviar aviso de teste** para conferir que o painel f
 - **0005** — Catálogo de bancos brasileiros (COMPE).
 - **0004** — Cadastro, login social e painel administrativo.
 
-## 16. Como manter este manual
+## 17. Como manter este manual
 
 Quem altera o sistema (pessoa ou agente) segue esta ordem:
 

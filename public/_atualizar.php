@@ -184,6 +184,13 @@ const MIGRACOES = [
         'label'   => '0017 — planos, voucher promocional e controle de acesso por módulo',
         'tables'  => ['plans', 'user_plans', 'vouchers', 'voucher_redemptions', 'plan_settings'],
     ],
+    '0018_events.sql' => [
+        'label'   => '0018 — eventos (viagens, festas, obras e projetos)',
+        'tables'  => ['events'],
+        'columns' => [
+            'transactions' => ['event_id'],
+        ],
+    ],
 ];
 
 /**

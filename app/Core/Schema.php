@@ -141,6 +141,14 @@ class Schema
             'tables' => ['plans', 'user_plans', 'vouchers', 'voucher_redemptions', 'plan_settings'],
             'min_rows' => ['plans' => 1],
         ],
+        [
+            'file'  => '0018_events.sql',
+            'label' => '0018 (eventos: viagens, festas, obras e projetos)',
+            'tables' => ['events'],
+            'columns' => [
+                'transactions' => ['event_id'],
+            ],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -162,6 +170,7 @@ class Schema
         'vouchers'                     => '0017_plans_vouchers.sql',
         'voucher_redemptions'          => '0017_plans_vouchers.sql',
         'plan_settings'                => '0017_plans_vouchers.sql',
+        'events'                       => '0018_events.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */
