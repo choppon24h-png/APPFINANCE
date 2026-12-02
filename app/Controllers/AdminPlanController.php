@@ -8,9 +8,12 @@ use App\Core\Database;
 use App\Core\Flash;
 use App\Core\Logger;
 use App\Models\Plan;
+use App\Models\PlanFeature;
 use App\Models\UserPlan;
 use App\Models\Voucher;
+use App\Services\FeatureService;
 use App\Services\PlanService;
+use App\Support\Features;
 use App\Support\PlanModules;
 use Throwable;
 
@@ -29,6 +32,7 @@ class AdminPlanController extends Controller
     {
         $planos = new Plan();
         $lista = $planos->todos();
+        $planFeatures = new PlanFeature();
 
         $cards = [];
         foreach ($lista as $plano) {
@@ -36,6 +40,7 @@ class AdminPlanController extends Controller
             $cards[] = (object) [
                 'plano'    => $plano,
                 'modulos'  => $modulos,
+                'features' => $planFeatures->forPlan((int) $plano->id),
                 'usuarios' => $planos->usuariosAtivos((int) $plano->id),
             ];
         }
@@ -53,6 +58,7 @@ class AdminPlanController extends Controller
             'totalAtivos'=> (new UserPlan())->totalAtivos(),
             'csrf'       => $this->csrfToken(),
             'modulos'    => PlanModules::MODULOS,
+            'funcionalidades' => Features::todas(),
         ]);
     }
 
@@ -64,6 +70,8 @@ class AdminPlanController extends Controller
             'title'   => 'Novo plano',
             'plano'   => null,
             'modulos' => PlanModules::MODULOS,
+            'funcionalidades' => Features::todas(),
+            'features' => [],
             'usuarios'=> [],
             'vouchers'=> [],
             'config'  => PlanService::settings(),
@@ -76,6 +84,8 @@ class AdminPlanController extends Controller
         try {
             $dados = $this->dadosDoFormulario(null);
             $id = (new Plan())->criar($dados);
+            (new PlanFeature())->sync($id, $this->funcionalidadesDoFormulario());
+            FeatureService::limparCache();
             if ((int) $dados['is_default'] === 1) {
                 (new Plan())->definirPadrao($id);
             }
@@ -83,6 +93,7 @@ class AdminPlanController extends Controller
                 'nome'    => $dados['name'],
                 'preco'   => $dados['price_cents'],
                 'modulos' => $dados['modules'] ?? 'todos',
+                'funcionalidades' => array_keys($this->funcionalidadesDoFormulario()),
             ]);
             Flash::success('Plano criado.');
             $this->redirect('/admin/planos/' . $id);
@@ -109,6 +120,8 @@ class AdminPlanController extends Controller
             'plano'    => $plano,
             'modulos'  => PlanModules::MODULOS,
             'selecionados' => $planos->modulos($plano),
+            'funcionalidades' => Features::todas(),
+            'features' => (new PlanFeature())->forPlan((int) $plano->id),
             'usuarios' => $planos->usuariosDoPlano((int) $plano->id),
             'vouchers' => (new Voucher())->doPlano((int) $plano->id),
             'config'   => PlanService::settings(),
@@ -127,6 +140,9 @@ class AdminPlanController extends Controller
         try {
             $dados = $this->dadosDoFormulario($plano);
             $planos->atualizar($id, $dados);
+            $features = $this->funcionalidadesDoFormulario();
+            (new PlanFeature())->sync($id, $features);
+            FeatureService::limparCache();
             if ((int) $dados['is_default'] === 1) {
                 $planos->definirPadrao($id);
             }
@@ -135,6 +151,7 @@ class AdminPlanController extends Controller
                 'nome'    => $dados['name'],
                 'preco'   => $dados['price_cents'],
                 'modulos' => $dados['modules'] ?? 'todos',
+                'funcionalidades' => array_keys($features),
             ]);
             Flash::success('Plano atualizado.');
         } catch (Throwable $e) {
@@ -422,6 +439,26 @@ class AdminPlanController extends Controller
             'status'         => ($_POST['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active',
             'sort_order'     => (int) ($_POST['sort_order'] ?? 0),
         ];
+    }
+
+    /**
+     * Funcionalidades marcadas no formulário do plano.
+     * Cada uma traz a própria cota mensal (vazio = sem limite).
+     * @return array<string,int|null>
+     */
+    private function funcionalidadesDoFormulario(): array
+    {
+        $marcadas = (array) ($_POST['features'] ?? []);
+        $cotas = (array) ($_POST['feature_quota'] ?? []);
+        $out = [];
+        foreach (Features::chaves() as $chave) {
+            if (!in_array($chave, $marcadas, true)) {
+                continue;
+            }
+            $cota = trim((string) ($cotas[$chave] ?? ''));
+            $out[$chave] = ($cota === '' || (int) $cota <= 0) ? null : (int) $cota;
+        }
+        return $out;
     }
 
     /** "1.234,56" / "99,90" / "99.90" => centavos */

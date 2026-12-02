@@ -74,6 +74,8 @@ $menuAdmin = Auth::canAccessAdmin() ? [
     ['/admin', 'Visão geral', 'shield'],
     ['/admin/usuarios', 'Usuários', 'users'],
     ['/admin/planos', 'Planos', 'credit'],
+    ['/admin/funcionalidades', 'Funcionalidades', 'sparkles'],
+    ['/admin/ia', 'Leitura com IA', 'sparkles'],
     ['/admin/auditoria', 'Auditoria', 'clipboard'],
 ] : [];
 

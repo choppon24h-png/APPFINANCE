@@ -60,6 +60,16 @@ $rotuloOrigem = static fn(?string $o): string => PlanService::rotuloOrigem($o);
                 <?php endif; ?>
             </div>
 
+            <?php if (!empty($card->features)): ?>
+                <div class="plan-feature-list">
+                    <?php foreach ($card->features as $fchave => $fcota): ?>
+                        <span class="chip plan-feature-chip">✦ <?= htmlspecialchars(\App\Support\Features::selo((string) $fchave, $fcota === null ? null : (int) $fcota)) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p class="field-hint">Sem funcionalidades extras. Libere em <a href="/admin/funcionalidades">Funcionalidades</a>.</p>
+            <?php endif; ?>
+
             <footer class="plan-card-actions">
                 <a class="button button-secondary" href="/admin/planos/<?= (int) $p->id ?>">Abrir</a>
                 <?php if ((int) $p->is_free !== 1): ?>

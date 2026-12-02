@@ -72,6 +72,7 @@ Router::group([
     Router::post('/perfil/notificacoes', 'ProfileController@saveNotifications');
     // Preferências do painel (caixa do texto: MAIÚSCULAS ou minúsculas)
     Router::post('/perfil/configuracoes', 'ProfileController@savePreferences');
+    Router::post('/perfil/ia', 'ProfileController@saveAiOptOut');
     // Plano de acesso: tela de vencimento, módulo bloqueado e resgate do voucher
     Router::get('/plano/expirado', 'PlanController@expirado');
     Router::get('/plano/sem-acesso', 'PlanController@semAcesso');
@@ -218,5 +219,20 @@ Router::group([
         Router::post('/admin/planos/{id}/prazo', 'AdminPlanController@prazoTodos');
         Router::post('/admin/vouchers/{id}/cancelar', 'AdminPlanController@cancelarVoucher');
         Router::post('/admin/usuarios/{id}/plano', 'AdminPlanController@atribuir');
+
+        /* Funcionalidades extras: liberação por plano, campanha e por usuário */
+        Router::get('/admin/funcionalidades', 'AdminFeatureController@index');
+        Router::get('/admin/funcionalidades/{key}', 'AdminFeatureController@show');
+        Router::post('/admin/funcionalidades/{key}/kill', 'AdminFeatureController@killSwitch');
+        Router::post('/admin/funcionalidades/{key}/campanha', 'AdminFeatureController@campanha');
+        Router::post('/admin/funcionalidades/{key}/campanha/{id}/encerrar', 'AdminFeatureController@encerrarCampanha');
+        Router::post('/admin/funcionalidades/{key}/usuario', 'AdminFeatureController@usuario');
+        Router::post('/admin/funcionalidades/{key}/usuario/{id}/remover', 'AdminFeatureController@removerUsuario');
+
+        /* Leitura de documentos com IA: provedores, chaves, preços e orçamento */
+        Router::get('/admin/ia', 'AdminAiController@index');
+        Router::post('/admin/ia', 'AdminAiController@salvar');
+        Router::post('/admin/ia/config', 'AdminAiController@config');
+        Router::post('/admin/ia/{provider}/testar', 'AdminAiController@testar');
     });
 });

@@ -164,6 +164,20 @@ unset($_SESSION['_senha_temporaria']);
         <p class="muted-text">Este usuário ainda não tem plano ativo — o plano livre é aplicado no próximo acesso.</p>
     <?php endif; ?>
 
+    <?php $featuresUsuario = \App\Services\FeatureService::doUsuario((int) $usuario->id); ?>
+    <div class="feature-tags">
+        <?php foreach ($featuresUsuario as $fchave => $f): ?>
+            <a class="chip<?= $f['enabled'] ? '' : ' is-off' ?>"
+               href="/admin/funcionalidades/<?= htmlspecialchars((string) $fchave) ?>#usuarios"
+               title="<?= htmlspecialchars((string) $f['source_label']) ?>">
+                ✦ <?= htmlspecialchars(\App\Support\Features::curto((string) $fchave)) ?>
+                <?= $f['enabled']
+                    ? '· ' . ($f['remaining'] === null ? 'sem limite' : (int) $f['remaining'] . '/' . (int) $f['quota'])
+                    : '· não incluída' ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
     <form method="post" action="/admin/usuarios/<?= (int) $usuario->id ?>/plano" class="form-grid admin-form"
           data-confirm="Aplicar este plano ao usuário? A assinatura atual será encerrada.">
         <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($csrf) ?>">

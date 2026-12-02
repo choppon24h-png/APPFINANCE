@@ -156,6 +156,37 @@ if ($editando && $vouchers) {
             <?php endforeach; ?>
         </div>
 
+        <h4 class="form-section-title">Funcionalidades extras</h4>
+        <p class="field-hint field-wide">
+            Recursos opcionais, separados dos módulos e desligados por padrão. O que não estiver
+            marcado aqui não aparece para o usuário. O Plano Livre pode receber a liberação
+            temporária em <a href="/admin/funcionalidades">Funcionalidades</a>.
+        </p>
+        <?php foreach (($funcionalidades ?? []) as $chave => $info): ?>
+            <?php
+            $liberada = array_key_exists($chave, (array) ($features ?? []));
+            $cota = $liberada ? ($features[$chave] ?? null) : null;
+            ?>
+            <div class="feature-row">
+                <label class="invoice-radio">
+                    <input type="checkbox" name="features[]" value="<?= htmlspecialchars($chave) ?>"
+                        data-feature-toggle="<?= htmlspecialchars($chave) ?>" <?= $liberada ? 'checked' : '' ?>>
+                    <span>
+                        <strong><?= htmlspecialchars($info['label']) ?></strong>
+                        <small><?= htmlspecialchars($info['desc']) ?><?= !empty($info['paid']) ? ' · recurso pago' : '' ?></small>
+                    </span>
+                </label>
+                <label class="feature-quota">
+                    <span>Cota mensal</span>
+                    <input type="number" min="0" step="1" inputmode="numeric"
+                           name="feature_quota[<?= htmlspecialchars($chave) ?>]"
+                           value="<?= $cota === null ? '' : (int) $cota ?>"
+                           placeholder="sem limite" data-feature-quota="<?= htmlspecialchars($chave) ?>">
+                    <small><?= htmlspecialchars(\App\Support\Features::textoCota($chave, $cota)) ?> · vazio = sem limite</small>
+                </label>
+            </div>
+        <?php endforeach; ?>
+
         <div class="form-actions">
             <a class="button button-ghost" href="/admin/planos">Cancelar</a>
             <button class="button button-primary" type="submit"><?= $editando ? 'Salvar plano' : 'Criar plano' ?></button>
