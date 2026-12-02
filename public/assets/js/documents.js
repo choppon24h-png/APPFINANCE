@@ -2,12 +2,12 @@
  * Leitura de boletos, contas e cupons no navegador.
  *
  * Ordem da leitura (do mais barato para o mais caro):
- *  1. código de barras/QR: BarcodeDetector nativo e, se não houver, ZXing
- *     (MultiFormatReader + HybridBinarizer), com várias tentativas de recorte;
- *  2. OCR local (Tesseract) com pré-processamento: EXIF, recorte, cinza,
- *     contraste, ampliação e binarização; PSM 4 (colunas de tamanhos variados);
- *  3. OCR reserva (OCR.space), quando configurado no servidor;
- *  4. leitura com IA (Claude/Gemini), quando o plano libera a funcionalidade —
+ *  1. código de barras/QR com zxing-wasm (ITF do boleto e QR da NFC-e);
+ *  2. OCR local com PaddleOCR PP-OCRv6 tiny (ppu-paddle-ocr + onnxruntime-web),
+ *     modelos servidos pelo próprio site em /assets/ocr/v6-tiny/;
+ *  3. Tesseract como reserva, só se o PaddleOCR não carregar (navegador antigo);
+ *  4. OCR reserva no servidor (OCR.space), quando configurado;
+ *  5. leitura com IA (Claude/Gemini), quando o plano libera a funcionalidade —
  *     o arquivo vai junto no POST e o servidor decide se pode usar.
  *
  * O resultado sempre volta no mesmo formato, com `reader`, `field_sources`,
@@ -40,10 +40,18 @@
     var busy = false;
 
     var CDN = {
-        pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
-        pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
-        zxing: 'https://cdn.jsdelivr.net/npm/@zxing/library@0.23.0/umd/index.min.js',
+        pdf: '/assets/ocr/v6-tiny/pdf.min.js',
+        pdfWorker: '/assets/ocr/v6-tiny/pdf.worker.min.js',
+        pdfCdn: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+        pdfWorkerCdn: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
         tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'
+    };
+
+    // Leitor gratuito (PaddleOCR + zxing-wasm) servido pelo próprio site.
+    var LEITOR = {
+        script: '/assets/ocr/v6-tiny/somase-leitor.js',
+        versao: 'v6-tiny',
+        lentoMs: 12000
     };
 
     var MAX_AI_SIDE = 2576;
@@ -70,6 +78,39 @@
             s.onerror = function () { reject(new Error('Falha ao carregar ' + url)); };
             document.head.appendChild(s);
         });
+    }
+
+    var leitorPromessa = null;
+    var avisoLentidao = false;
+
+    /** Carrega o bundle do PaddleOCR uma única vez (modelos só quando usar). */
+    function carregarLeitor() {
+        if (window.SomaseLeitor) return Promise.resolve(window.SomaseLeitor);
+        if (leitorPromessa) return leitorPromessa;
+        leitorPromessa = loadScript(LEITOR.script, 'SomaseLeitor').then(function (L) {
+            if (!L || !L.ler) throw new Error('Leitor não disponível');
+            return L.iniciar().then(function () { return L; });
+        }).catch(function (erro) {
+            leitorPromessa = null;
+            throw erro;
+        });
+        return leitorPromessa;
+    }
+
+    /** Pré-carrega quando o cartão aparece na tela (não no carregamento da página). */
+    function preCarregarLeitor() {
+        if (window.SomaseLeitor || leitorPromessa) return;
+        carregarLeitor().catch(function () { /* segue com o Tesseract se falhar */ });
+    }
+
+    /** Guarda o tempo da leitura; acima de 12 s avisa que o aparelho é lento. */
+    function registrarTempo(ms) {
+        try {
+            var anterior = parseFloat(window.localStorage.getItem('somase.leitor.ms') || '0');
+            if (!anterior) window.localStorage.setItem('somase.leitor.ms', String(Math.round(ms)));
+        } catch (e) { /* modo privado: ignora */ }
+        if (ms > LEITOR.lentoMs) avisoLentidao = true;
+        log('leitura em', Math.round(ms), 'ms');
     }
 
     function setStatus(text, pct) {
@@ -201,6 +242,11 @@
         if (s.ai && s.ai.confidence) {
             resultBox.appendChild(chip('Confiança ' + s.ai.confidence, s.ai.confidence === 'alta' ? 'ok' : 'warn'));
         }
+        if (data.ocr_confidence && data.reader !== 'ia') {
+            var pct = Math.round(Number(data.ocr_confidence) * 100);
+            resultBox.appendChild(chip('OCR ' + pct + '%' + (data.ocr_lines ? ' · ' + data.ocr_lines + ' linhas' : ''),
+                pct >= 80 ? 'ok' : 'warn'));
+        }
         if (s.code_valid === false) resultBox.appendChild(chip('Dígito verificador não confere', 'warn'));
         if (s.duplicate) resultBox.appendChild(chip('Este código já foi lançado antes', 'warn'));
 
@@ -238,7 +284,7 @@
             dica.textContent = data.ai_hint;
             resultBox.appendChild(dica);
         }
-        if (data.reader !== 'ia' && data.ai_reason) {
+        if (data.reader !== 'ia' && data.ai_reason && !(data.ai_reason === 'sem_provedor' && !aiEnabled)) {
             var motivos = {
                 not_in_plan: 'Leitura com IA não incluída no seu plano.',
                 quota_exhausted: 'Sua cota de leituras com IA deste mês acabou.',
@@ -260,6 +306,9 @@
         var fd = new FormData();
         if (file) fd.append('file', file, file.name || 'documento.jpg');
         fd.append('text', payload.text || '');
+        if (payload.lines && payload.lines.length) {
+            fd.append('lines', JSON.stringify(payload.lines.slice(0, 300)));
+        }
         (payload.codes || []).forEach(function (c) { fd.append('codes[]', c); });
         if (payload.code) fd.append('code', payload.code);
         return fetch(readUrl, {
@@ -277,11 +326,15 @@
         });
     }
 
-    function analyze(text, codes, file) {
+    function analyze(text, codes, file, lines) {
         setStatus(file ? 'Interpretando documento (leitor e IA)…' : 'Interpretando documento…', 92);
-        return postForm({ text: text || '', codes: codes || [] }, file).then(function (data) {
+        return postForm({ text: text || '', codes: codes || [], lines: lines || [] }, file).then(function (data) {
             applySuggestion(data.suggestion || {});
             renderResult(data);
+            if (avisoLentidao) {
+                resultBox.hidden = false;
+                resultBox.appendChild(chip('Seu aparelho é lento para ler fotos; envie em PDF quando possível.', 'warn'));
+            }
             setStatus(data.reader === 'ia' ? 'Leitura com IA concluída.' : 'Leitura concluída.', 100);
             hideStatus();
             return data;
@@ -363,14 +416,7 @@
     function comBarcodeDetector(canvas) {
         if (!('BarcodeDetector' in window)) return Promise.resolve(null);
         var formatos = ['qr_code', 'itf', 'code_128', 'code_39', 'ean_13', 'data_matrix'];
-        var suportados;
-        try {
-            suportados = window.BarcodeDetector.getSupportedFormats
-                ? null : Promise.resolve(formatos);
-        } catch (e) {
-            return Promise.resolve(null);
-        }
-        return Promise.resolve(suportados).then(function () {
+        return Promise.resolve().then(function () {
             var detector;
             try {
                 detector = new window.BarcodeDetector({ formats: formatos });
@@ -385,64 +431,35 @@
         }).catch(function () { return null; });
     }
 
-    function comZXing(canvas) {
-        return loadScript(CDN.zxing, 'ZXing').then(function (ZXing) {
-            var hints = new Map();
-            hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-            hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-                ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODE_128,
-                ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.DATA_MATRIX
-            ]);
-            var reader = new ZXing.MultiFormatReader();
-            reader.setHints(hints);
-
-            function tentar(c) {
-                try {
-                    var luminancia = new ZXing.HTMLCanvasElementLuminanceSource(c);
-                    var bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminancia));
-                    var resultado = reader.decode(bitmap);
-                    var texto = resultado && resultado.getText ? resultado.getText() : '';
-                    log('ZXing decodificou', texto);
-                    return texto || null;
-                } catch (e) {
-                    return null;
-                } finally {
-                    try { reader.reset(); } catch (e2) { /* ignora */ }
-                }
-            }
-
-            var tentativas = [
-                canvas,
-                recorte(canvas, 0, 0.55),
-                recorte(canvas, 0.45, 1),
-                ampliar(canvas, 1.5),
-                emCinza(canvas, 1.6, false)
-            ];
-            for (var i = 0; i < tentativas.length; i++) {
-                var achado = tentar(tentativas[i]);
-                if (achado) return achado;
-            }
-            return null;
+    /** zxing-wasm (WebAssembly): lê ITF e QR e aceita ImageData. */
+    function comZXingWasm(canvas) {
+        return carregarLeitor().then(function (L) {
+            return L.codigos(canvas).then(function (lista) {
+                if (!lista || !lista.length) return null;
+                log('zxing-wasm decodificou', lista[0].format, lista[0].text);
+                return lista[0].text;
+            });
         }).catch(function (e) {
-            log('ZXing indisponível', e && e.message);
+            log('zxing-wasm indisponível', e && e.message);
             return null;
         });
     }
 
     function decodeBarcode(canvas) {
-        return comBarcodeDetector(canvas).then(function (codigo) {
+        return comZXingWasm(canvas).then(function (codigo) {
             if (codigo) return codigo;
-            return comZXing(canvas);
+            return comBarcodeDetector(canvas);
         }).catch(function () { return null; });
     }
 
     /* ================================== OCR ================================= */
 
-    function ocr(canvas, basePct, psm) {
+    /** Tesseract: reserva para navegador antigo, quando o PaddleOCR não carrega. */
+    function ocrTesseract(canvas, basePct) {
         return loadScript(CDN.tesseract, 'Tesseract').then(function (Tesseract) {
             if (Tesseract.createWorker) {
                 return Tesseract.createWorker('por').then(function (worker) {
-                    var config = { tessedit_pageseg_mode: String(psm || 4), preserve_interword_spaces: '1' };
+                    var config = { tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' };
                     var pronto = worker.setParameters ? worker.setParameters(config) : Promise.resolve();
                     return pronto.then(function () {
                         return worker.recognize(canvas, {}, {
@@ -475,27 +492,39 @@
         return (texto || '').replace(/\s+/g, ' ').trim().length;
     }
 
-    /** OCR em camadas: original, cinza/contraste, binarizada e metades ampliadas. */
+    /**
+     * OCR do leitor gratuito: PaddleOCR (PP-OCRv6 tiny) devolve as linhas em
+     * ordem de leitura, com caixa e confiança. Se o texto vier curto, tenta
+     * uma vez em tons de cinza; se o bundle não carregar, cai no Tesseract.
+     */
     function ocrComTratamento(canvas, basePct) {
-        var versoes = [
-            { nome: 'original', canvas: canvas },
-            { nome: 'cinza', canvas: emCinza(canvas, 1.35, false) },
-            { nome: 'binarizada', canvas: emCinza(canvas, 1.5, true) },
-            { nome: 'topo', canvas: ampliar(recorte(canvas, 0, 0.6), 1.4) },
-            { nome: 'base', canvas: ampliar(recorte(canvas, 0.4, 1), 1.4) }
-        ];
-        var melhor = '';
-        var cadeia = Promise.resolve();
-        versoes.forEach(function (versao, indice) {
-            cadeia = cadeia.then(function () {
-                if (textoUtil(melhor) >= 60) return null; // já deu para interpretar
-                setStatus('Lendo o texto (' + versao.nome + ')…', basePct + indice * 5);
-                return ocr(versao.canvas, basePct, indice === 0 ? 6 : 4).then(function (texto) {
-                    if (textoUtil(texto) > textoUtil(melhor)) melhor = texto;
-                }).catch(function () { return null; });
+        setStatus('Preparando o leitor…', basePct);
+        return carregarLeitor().then(function (L) {
+            L.aoProgredir(function (texto, pct) {
+                setStatus(texto, basePct + Math.round((pct || 0) * 0.3));
+            });
+            var inicio = performance.now();
+            return L.ler(canvas).then(function (resultado) {
+                if (textoUtil(resultado.text) >= 60) {
+                    registrarTempo(performance.now() - inicio);
+                    return resultado;
+                }
+                log('texto curto no original, tentando tons de cinza');
+                setStatus('Lendo o texto (tons de cinza)…', basePct + 20);
+                return L.ler(emCinza(canvas, 1.35, false)).then(function (segunda) {
+                    registrarTempo(performance.now() - inicio);
+                    return textoUtil(segunda.text) > textoUtil(resultado.text) ? segunda : resultado;
+                }, function () { return resultado; });
+            });
+        }).catch(function (erro) {
+            log('PaddleOCR falhou, usando Tesseract', erro && erro.message);
+            setStatus('Lendo o texto (modo reserva)…', basePct);
+            return ocrTesseract(canvas, basePct).then(function (texto) {
+                return { text: texto || '', lines: [], confidence: null, reserva: true };
+            }, function () {
+                return { text: '', lines: [], confidence: null, reserva: true };
             });
         });
-        return cadeia.then(function () { return melhor; });
     }
 
     function ocrSpaceFallback(file) {
@@ -529,8 +558,16 @@
 
     function handlePdf(file) {
         setStatus('Abrindo o PDF…', 12);
-        return loadScript(CDN.pdf, 'pdfjsLib').then(function (pdfjsLib) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+        return loadScript(CDN.pdf, 'pdfjsLib').catch(function () {
+            // Reserva: CDN, se o arquivo local não estiver publicado.
+            return loadScript(CDN.pdfCdn, 'pdfjsLib').then(function (pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorkerCdn;
+                return pdfjsLib;
+            });
+        }).then(function (pdfjsLib) {
+            if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+            }
             return file.arrayBuffer();
         }).then(function (buffer) {
             return window.pdfjsLib.getDocument({ data: buffer }).promise;
@@ -567,11 +604,13 @@
             setStatus('Procurando código de barras…', 50);
             return decodeBarcode(r.canvas).then(function (code) {
                 setStatus(code ? 'Código encontrado. Lendo o texto…' : 'Lendo o texto do PDF…', 60);
-                return ocrComTratamento(r.canvas, 60).catch(function () { return ''; }).then(function (texto) {
-                    if (textoUtil(texto) < 20) return ocrSpaceFallback(file);
-                    return texto;
-                }).then(function (texto) {
-                    return analyze(texto || r.text, code ? [code] : [], aiEnabled ? file : null);
+                return ocrComTratamento(r.canvas, 60).then(function (ocr) {
+                    if (textoUtil(ocr.text) >= 20) return ocr;
+                    return ocrSpaceFallback(file).then(function (texto) {
+                        return { text: texto, lines: [], confidence: null };
+                    });
+                }).then(function (ocr) {
+                    return analyze(ocr.text || r.text, code ? [code] : [], aiEnabled ? file : null, ocr.lines);
                 });
             });
         });
@@ -584,15 +623,17 @@
             setStatus('Procurando código de barras…', 35);
             return decodeBarcode(canvas).then(function (code) {
                 setStatus(code ? 'Código encontrado. Lendo o texto…' : 'Lendo o texto da imagem…', 50);
-                return ocrComTratamento(canvas, 50).catch(function () { return ''; }).then(function (texto) {
-                    if (textoUtil(texto) < 20) return ocrSpaceFallback(file);
-                    return texto;
-                }).then(function (texto) {
+                return ocrComTratamento(canvas, 50).then(function (ocr) {
+                    if (textoUtil(ocr.text) >= 20) return ocr;
+                    return ocrSpaceFallback(file).then(function (texto) {
+                        return { text: texto, lines: [], confidence: null };
+                    });
+                }).then(function (ocr) {
                     if (!aiEnabled) {
-                        return analyze(texto, code ? [code] : [], null);
+                        return analyze(ocr.text, code ? [code] : [], null, ocr.lines);
                     }
                     return prepararParaIA(file, canvas).then(function (arquivo) {
-                        return analyze(texto, code ? [code] : [], arquivo);
+                        return analyze(ocr.text, code ? [code] : [], arquivo, ocr.lines);
                     });
                 });
             });
@@ -682,6 +723,22 @@
                 attachment.files = dt.files;
             } catch (e) { /* navegador antigo: segue sem anexo */ }
         });
+    }
+
+    // Pré-carrega os modelos quando o cartão aparece na tela.
+    if ('IntersectionObserver' in window) {
+        var observador = new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (entrada) {
+                if (entrada.isIntersecting) {
+                    preCarregarLeitor();
+                    observador.disconnect();
+                }
+            });
+        }, { rootMargin: '200px' });
+        observador.observe(root);
+    } else {
+        root.addEventListener('pointerenter', preCarregarLeitor);
+        root.addEventListener('touchstart', preCarregarLeitor, { passive: true });
     }
 
     // Selo de cota no topo do leitor.
