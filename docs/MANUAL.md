@@ -162,6 +162,10 @@ botões (por exemplo, "Débitos de dezembro de 2026" ou "De 01/11/2026 a 30/11/2
 tela ao padrão (débitos do mês) e **🏠 Somente imóveis** volta ao mês filtrando só os
 centros de custo do tipo imóvel.
 
+No mês o chip acompanha o tipo escolhido: **Despesas** mostra "Débitos de dezembro de
+2026", **Receitas** mostra "Créditos de dezembro de 2026" e **Todos os tipos** mostra "Mês
+de dezembro de 2026".
+
 ### Como lançar
 
 Em `/lancamentos/novo`:

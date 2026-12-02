@@ -848,7 +848,13 @@ grupo('Lancamentos: seletor de periodo');
 $hojeTeste = '2026-12-15';
 $mes = \App\Support\DatePeriod::resolver('mes', null, null, $hojeTeste);
 check($mes['from'] === '2026-12-01' && $mes['to'] === '2026-12-31', 'mes vai do dia 1 ao ultimo dia', '2026-12-01..2026-12-31', $mes['from'] . '..' . $mes['to']);
-check($mes['label'] === 'Débitos de dezembro de 2026', 'rotulo do mes por extenso', 'Débitos de dezembro de 2026', $mes['label']);
+check($mes['label'] === 'Mês de dezembro de 2026', 'rotulo do mes por extenso', 'Mês de dezembro de 2026', $mes['label']);
+$mesDebito = \App\Support\DatePeriod::aplicarTipo($mes, 'expense');
+check($mesDebito['label'] === 'Débitos de dezembro de 2026', 'mes com despesas vira Debitos de ...', 'Débitos de dezembro de 2026', $mesDebito['label']);
+$mesCredito = \App\Support\DatePeriod::aplicarTipo($mes, 'income');
+check($mesCredito['label'] === 'Créditos de dezembro de 2026', 'mes com receitas vira Creditos de ...', 'Créditos de dezembro de 2026', $mesCredito['label']);
+check(\App\Support\DatePeriod::aplicarTipo($mes, null)['label'] === 'Mês de dezembro de 2026', 'mes sem tipo fica neutro');
+check(\App\Support\DatePeriod::aplicarTipo($dia = \App\Support\DatePeriod::resolver('dia', null, null, $hojeTeste), 'expense')['label'] === $dia['label'], 'tipo nao muda o rotulo de outros periodos');
 
 $dia = \App\Support\DatePeriod::resolver('dia', null, null, $hojeTeste);
 check($dia['from'] === $hojeTeste && $dia['to'] === $hojeTeste, 'dia = hoje', $hojeTeste, $dia['from'] . '..' . $dia['to']);

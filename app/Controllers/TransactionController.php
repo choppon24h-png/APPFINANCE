@@ -43,6 +43,9 @@ class TransactionController extends Controller
             $filters['date_from'] ?? null,
             $filters['date_to'] ?? null
         );
+        // "Débitos de dezembro" quando a lista é de despesas, "Créditos" para
+        // receitas e "Mês de ..." quando todos os tipos aparecem.
+        $periodo = DatePeriod::aplicarTipo($periodo, $filters['type'] ?? null);
         $filters['periodo'] = $periodo['periodo'];
         $filters['date_from'] = $periodo['from'] ?? '';
         $filters['date_to'] = $periodo['to'] ?? '';

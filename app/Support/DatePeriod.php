@@ -26,9 +26,11 @@ class DatePeriod
 
     /** valor => rótulo do <option> */
     public const OPCOES = [
-        self::MES           => 'Despesas do mês',
-        self::DIA           => 'Do dia (hoje)',
-        self::SEMANA        => 'Da semana',
+        // Os rótulos falam só de período: o tipo (despesa/receita) tem o seu
+        // próprio seletor, então "Despesas do mês" mentiria ao listar receitas.
+        self::MES           => 'Este mês',
+        self::DIA           => 'Hoje',
+        self::SEMANA        => 'Esta semana',
         self::TRIMESTRE     => 'Últimos 3 meses',
         self::PERSONALIZADO => 'Personalizado (escolher datas)',
         self::TODOS         => 'Todos os períodos',
@@ -102,7 +104,7 @@ class DatePeriod
                 $periodo = self::MES;
                 $inicio = $hojeData->modify('first day of this month');
                 $fim = $hojeData->modify('last day of this month');
-                $label = 'Débitos de ' . self::MESES[(int) $inicio->format('n')] . ' de ' . $inicio->format('Y');
+                $label = 'Mês de ' . self::MESES[(int) $inicio->format('n')] . ' de ' . $inicio->format('Y');
                 break;
         }
 
@@ -121,6 +123,24 @@ class DatePeriod
     public static function rotulo(string $periodo): string
     {
         return self::OPCOES[$periodo] ?? self::OPCOES[self::MES];
+    }
+
+    /**
+     * Deixa o rótulo do mês coerente com o tipo escolhido: "Débitos de
+     * dezembro de 2026" para despesas, "Créditos de ..." para receitas e
+     * "Mês de ..." quando a lista mostra todos os tipos.
+     *
+     * @param array{periodo:string,label:string} $info
+     */
+    public static function aplicarTipo(array $info, ?string $tipo): array
+    {
+        if (($info['periodo'] ?? '') !== self::MES) {
+            return $info;
+        }
+        $prefixo = $tipo === 'expense' ? 'Débitos de ' : ($tipo === 'income' ? 'Créditos de ' : 'Mês de ');
+        $resto = preg_replace('/^Mês de /', '', (string) ($info['label'] ?? ''));
+        $info['label'] = $prefixo . $resto;
+        return $info;
     }
 
     /** "01/12/2026 a 31/12/2026" (ou "—" quando não há limite). */
