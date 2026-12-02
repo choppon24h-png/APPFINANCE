@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `account_movements` (
   KEY `idx_account_movements_transfer` (`transfer_id`),
   CONSTRAINT `fk_account_movements_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_account_movements_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=766 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=985 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -107,7 +107,37 @@ CREATE TABLE IF NOT EXISTS `accounts` (
   KEY `idx_accounts_parent` (`parent_id`),
   CONSTRAINT `fk_accounts_parent` FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_accounts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=480 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=629 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `ai_providers` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `provider` varchar(20) NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `api_key_enc` text DEFAULT NULL,
+  `api_key_hint` varchar(40) DEFAULT NULL,
+  `model` varchar(80) DEFAULT NULL,
+  `price_input_per_mtok` decimal(10,4) NOT NULL DEFAULT 0.0000,
+  `price_output_per_mtok` decimal(10,4) NOT NULL DEFAULT 0.0000,
+  `priority` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `last_test_at` datetime DEFAULT NULL,
+  `last_test_ok` tinyint(1) DEFAULT NULL,
+  `last_test_message` varchar(255) DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ai_providers_provider` (`provider`),
+  KEY `idx_ai_providers_enabled` (`enabled`,`priority`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `app_settings` (
+  `setting_key` varchar(80) NOT NULL,
+  `value` text DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -126,7 +156,7 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   KEY `idx_tenant` (`tenant_id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_action` (`action`)
-) ENGINE=InnoDB AUTO_INCREMENT=496 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=617 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -140,7 +170,7 @@ CREATE TABLE IF NOT EXISTS `auth_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempts_lookup` (`action`,`ip`,`email`,`created_at`),
   KEY `idx_attempts_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=351 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=415 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -175,7 +205,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payment_items` (
   KEY `idx_card_payment_items_tx` (`transaction_id`),
   CONSTRAINT `fk_card_payment_items_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_items_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=291 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -191,7 +221,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payment_sources` (
   KEY `fk_card_payment_sources_account` (`account_id`),
   CONSTRAINT `fk_card_payment_sources_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_sources_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=225 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=312 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -209,7 +239,7 @@ CREATE TABLE IF NOT EXISTS `card_invoice_payments` (
   KEY `idx_card_payments_card` (`card_account_id`,`paid_on`),
   CONSTRAINT `fk_card_payments_account` FOREIGN KEY (`card_account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=144 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=199 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -306,7 +336,7 @@ CREATE TABLE IF NOT EXISTS `events` (
   PRIMARY KEY (`id`),
   KEY `idx_events_user` (`user_id`,`status`,`start_date`),
   KEY `idx_events_kind` (`user_id`,`kind`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -325,7 +355,63 @@ CREATE TABLE IF NOT EXISTS `exchange_rates` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_exchange_rate` (`base`,`quote`)
-) ENGINE=InnoDB AUTO_INCREMENT=189 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=251 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `feature_overrides` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `feature_key` varchar(60) NOT NULL,
+  `scope` enum('global','plan','user') NOT NULL,
+  `target_id` int(10) unsigned DEFAULT NULL,
+  `mode` enum('allow','deny') NOT NULL DEFAULT 'allow',
+  `monthly_quota` int(10) unsigned DEFAULT NULL,
+  `starts_at` datetime DEFAULT NULL,
+  `ends_at` datetime DEFAULT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_feature_overrides_lookup` (`feature_key`,`scope`,`target_id`),
+  KEY `idx_feature_overrides_window` (`feature_key`,`starts_at`,`ends_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `feature_usage` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `period` char(7) NOT NULL,
+  `uses` int(10) unsigned NOT NULL DEFAULT 0,
+  `cost_micros` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_feature_usage` (`user_id`,`feature_key`,`period`),
+  KEY `idx_feature_usage_period` (`feature_key`,`period`)
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `feature_usage_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `provider` varchar(20) DEFAULT NULL,
+  `model` varchar(80) DEFAULT NULL,
+  `input_tokens` int(10) unsigned NOT NULL DEFAULT 0,
+  `output_tokens` int(10) unsigned NOT NULL DEFAULT 0,
+  `cost_micros` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `duration_ms` int(10) unsigned NOT NULL DEFAULT 0,
+  `outcome` enum('ok','error','quota','fallback') NOT NULL DEFAULT 'ok',
+  `detail` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_feature_usage_log_user` (`user_id`,`created_at`),
+  KEY `idx_feature_usage_log_month` (`feature_key`,`created_at`),
+  KEY `idx_feature_usage_log_outcome` (`outcome`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -382,7 +468,7 @@ CREATE TABLE IF NOT EXISTS `investment_movements` (
   PRIMARY KEY (`id`),
   KEY `idx_investment_movements` (`investment_id`,`movement_date`),
   CONSTRAINT `fk_investment_movements_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=192 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=235 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -401,7 +487,7 @@ CREATE TABLE IF NOT EXISTS `investment_returns` (
   UNIQUE KEY `uq_investment_return_period` (`investment_id`,`reference_month`,`reference_year`),
   KEY `idx_investment_returns_period` (`reference_year`,`reference_month`),
   CONSTRAINT `fk_investment_returns_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=108 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -421,6 +507,36 @@ CREATE TABLE IF NOT EXISTS `investment_types` (
   KEY `idx_investment_types_user` (`user_id`,`status`),
   CONSTRAINT `fk_investment_types_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `investment_valuations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `account_id` int(10) unsigned NOT NULL,
+  `investment_id` int(10) unsigned DEFAULT NULL,
+  `valuation_date` date NOT NULL,
+  `previous_value` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `new_value` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `change_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `change_percentage` decimal(12,6) NOT NULL DEFAULT 0.000000,
+  `month_return_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `month_return_percentage` decimal(12,6) NOT NULL DEFAULT 0.000000,
+  `reference_month` tinyint(3) unsigned DEFAULT NULL,
+  `reference_year` smallint(5) unsigned DEFAULT NULL,
+  `source` enum('manual','quote') NOT NULL DEFAULT 'manual',
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_investment_valuations_user` (`user_id`,`valuation_date`),
+  KEY `idx_investment_valuations_investment` (`investment_id`,`valuation_date`),
+  KEY `idx_investment_valuations_account` (`account_id`,`valuation_date`),
+  KEY `idx_investment_valuations_period` (`reference_year`,`reference_month`),
+  CONSTRAINT `fk_investment_valuations_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_investment_valuations_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_investment_valuations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -457,7 +573,7 @@ CREATE TABLE IF NOT EXISTS `investments` (
   KEY `idx_investments_type` (`user_id`,`investment_type_id`),
   CONSTRAINT `fk_investments_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`),
   CONSTRAINT `fk_investments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=157 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -476,7 +592,7 @@ CREATE TABLE IF NOT EXISTS `notifications` (
   UNIQUE KEY `uq_notification_dedupe` (`user_id`,`dedupe_key`),
   KEY `idx_notification_user_read` (`user_id`,`read_at`),
   KEY `idx_notification_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=1342 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1892 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -508,7 +624,7 @@ CREATE TABLE IF NOT EXISTS `patrimony_assets` (
   PRIMARY KEY (`id`),
   KEY `idx_patrimony_user` (`user_id`,`status`),
   KEY `idx_patrimony_kind` (`user_id`,`kind`)
-) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -543,6 +659,21 @@ CREATE TABLE IF NOT EXISTS `permissions` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS `plan_features` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `plan_id` int(10) unsigned NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `monthly_quota` int(10) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_plan_features` (`plan_id`,`feature_key`),
+  KEY `idx_plan_features_feature` (`feature_key`)
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE IF NOT EXISTS `plan_settings` (
   `id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `free_plan_id` int(10) unsigned DEFAULT NULL,
@@ -574,7 +705,7 @@ CREATE TABLE IF NOT EXISTS `plans` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_plans_slug` (`slug`),
   KEY `idx_plans_status` (`status`,`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -605,7 +736,7 @@ CREATE TABLE IF NOT EXISTS `recurring_transactions` (
   CONSTRAINT `fk_recurring_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=89 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -691,7 +822,7 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   CONSTRAINT `fk_transactions_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_recurrence` FOREIGN KEY (`recurrence_id`) REFERENCES `recurring_transactions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1593 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -751,7 +882,7 @@ CREATE TABLE IF NOT EXISTS `user_plans` (
   KEY `idx_user_plans_user` (`user_id`,`status`),
   KEY `idx_user_plans_plan` (`plan_id`,`status`),
   KEY `idx_user_plans_expira` (`status`,`expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -788,6 +919,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `two_factor_secret` varchar(64) DEFAULT NULL,
   `two_factor_confirmed_at` datetime DEFAULT NULL,
   `text_case` enum('upper','lower') NOT NULL DEFAULT 'upper',
+  `ai_opt_out` tinyint(1) NOT NULL DEFAULT 0,
   `password_changed_at` datetime DEFAULT NULL,
   `email_verified_at` datetime DEFAULT NULL,
   `terms_accepted_at` datetime DEFAULT NULL,
@@ -803,7 +935,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   KEY `idx_users_provider` (`auth_provider`),
   KEY `idx_users_created` (`created_at`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -818,7 +950,7 @@ CREATE TABLE IF NOT EXISTS `voucher_redemptions` (
   PRIMARY KEY (`id`),
   KEY `idx_voucher_redemptions_voucher` (`voucher_id`),
   KEY `idx_voucher_redemptions_user` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -842,7 +974,7 @@ CREATE TABLE IF NOT EXISTS `vouchers` (
   UNIQUE KEY `uk_vouchers_code` (`code`),
   KEY `idx_vouchers_plan` (`plan_id`,`status`),
   KEY `idx_vouchers_user` (`user_id`,`status`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -2809,6 +2941,159 @@ SELECT (SELECT COUNT(*) FROM information_schema.TABLES
        (SELECT COUNT(*) FROM information_schema.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'transactions'
           AND COLUMN_NAME = 'event_id') AS `coluna_event_id`;
+
+-- ============================================================
+-- 0019_features_ai.sql — incluída integralmente (idempotente)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `app_settings` (
+    `setting_key` VARCHAR(80) NOT NULL,
+    `value`       TEXT NULL DEFAULT NULL,
+    `updated_at`  TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `ai_providers` (
+    `id`                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `provider`               VARCHAR(20) NOT NULL,
+    `enabled`                TINYINT(1) NOT NULL DEFAULT 0,
+    `api_key_enc`            TEXT NULL DEFAULT NULL,
+    `api_key_hint`           VARCHAR(40) NULL DEFAULT NULL,
+    `model`                  VARCHAR(80) NULL DEFAULT NULL,
+    `price_input_per_mtok`   DECIMAL(10,4) NOT NULL DEFAULT 0.0000,
+    `price_output_per_mtok`  DECIMAL(10,4) NOT NULL DEFAULT 0.0000,
+    `priority`               TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    `last_test_at`           DATETIME NULL DEFAULT NULL,
+    `last_test_ok`           TINYINT(1) NULL DEFAULT NULL,
+    `last_test_message`      VARCHAR(255) NULL DEFAULT NULL,
+    `updated_at`             TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_ai_providers_provider` (`provider`),
+    KEY `idx_ai_providers_enabled` (`enabled`, `priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `ai_providers` (`provider`, `enabled`, `model`, `price_input_per_mtok`, `price_output_per_mtok`, `priority`)
+SELECT 'claude', 0, 'claude-sonnet-4-5', 3.0000, 15.0000, 1
+WHERE NOT EXISTS (SELECT 1 FROM `ai_providers` WHERE `provider` = 'claude');
+INSERT INTO `ai_providers` (`provider`, `enabled`, `model`, `price_input_per_mtok`, `price_output_per_mtok`, `priority`)
+SELECT 'gemini', 0, 'gemini-2.5-flash', 0.3000, 2.5000, 2
+WHERE NOT EXISTS (SELECT 1 FROM `ai_providers` WHERE `provider` = 'gemini');
+CREATE TABLE IF NOT EXISTS `plan_features` (
+    `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `plan_id`       INT UNSIGNED NOT NULL,
+    `feature_key`   VARCHAR(60) NOT NULL,
+    `enabled`       TINYINT(1) NOT NULL DEFAULT 1,
+    `monthly_quota` INT UNSIGNED NULL DEFAULT NULL,
+    `created_at`    TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`    TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_plan_features` (`plan_id`, `feature_key`),
+    KEY `idx_plan_features_feature` (`feature_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `feature_overrides` (
+    `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `feature_key`   VARCHAR(60) NOT NULL,
+    `scope`         ENUM('global','plan','user') NOT NULL,
+    `target_id`     INT UNSIGNED NULL DEFAULT NULL,
+    `mode`          ENUM('allow','deny') NOT NULL DEFAULT 'allow',
+    `monthly_quota` INT UNSIGNED NULL DEFAULT NULL,
+    `starts_at`     DATETIME NULL DEFAULT NULL,
+    `ends_at`       DATETIME NULL DEFAULT NULL,
+    `reason`        VARCHAR(255) NULL DEFAULT NULL,
+    `created_by`    INT NULL DEFAULT NULL,
+    `created_at`    TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`    TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_feature_overrides_lookup` (`feature_key`, `scope`, `target_id`),
+    KEY `idx_feature_overrides_window` (`feature_key`, `starts_at`, `ends_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `feature_usage` (
+    `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id`     INT NOT NULL,
+    `feature_key` VARCHAR(60) NOT NULL,
+    `period`      CHAR(7) NOT NULL,
+    `uses`        INT UNSIGNED NOT NULL DEFAULT 0,
+    `cost_micros` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `updated_at`  TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_feature_usage` (`user_id`, `feature_key`, `period`),
+    KEY `idx_feature_usage_period` (`feature_key`, `period`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `feature_usage_log` (
+    `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id`       INT NOT NULL,
+    `feature_key`   VARCHAR(60) NOT NULL,
+    `provider`      VARCHAR(20) NULL DEFAULT NULL,
+    `model`         VARCHAR(80) NULL DEFAULT NULL,
+    `input_tokens`  INT UNSIGNED NOT NULL DEFAULT 0,
+    `output_tokens` INT UNSIGNED NOT NULL DEFAULT 0,
+    `cost_micros`   BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `duration_ms`   INT UNSIGNED NOT NULL DEFAULT 0,
+    `outcome`       ENUM('ok','error','quota','fallback') NOT NULL DEFAULT 'ok',
+    `detail`        VARCHAR(255) NULL DEFAULT NULL,
+    `created_at`    TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_feature_usage_log_user` (`user_id`, `created_at`),
+    KEY `idx_feature_usage_log_month` (`feature_key`, `created_at`),
+    KEY `idx_feature_usage_log_outcome` (`outcome`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+SET @has := (SELECT COUNT(*) FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'ai_opt_out');
+SET @sql := IF(@has = 0,
+    'ALTER TABLE `users` ADD COLUMN `ai_opt_out` TINYINT(1) NOT NULL DEFAULT 0 AFTER `text_case`',
+    'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+INSERT INTO `app_settings` (`setting_key`, `value`)
+SELECT 'feature_kill_switch.ai_ocr', '0'
+WHERE NOT EXISTS (SELECT 1 FROM `app_settings` WHERE `setting_key` = 'feature_kill_switch.ai_ocr');
+INSERT INTO `app_settings` (`setting_key`, `value`)
+SELECT 'ai_monthly_budget_usd', '0'
+WHERE NOT EXISTS (SELECT 1 FROM `app_settings` WHERE `setting_key` = 'ai_monthly_budget_usd');
+INSERT INTO `app_settings` (`setting_key`, `value`)
+SELECT 'ai_reader_hint_enabled', '1'
+WHERE NOT EXISTS (SELECT 1 FROM `app_settings` WHERE `setting_key` = 'ai_reader_hint_enabled');
+INSERT INTO `app_settings` (`setting_key`, `value`)
+SELECT 'ai_reader_hint_text',
+       'Dica: com a leitura por IA, cupons e contas amassados são reconhecidos com muito mais precisão. Fale com o suporte para liberar no seu plano.'
+WHERE NOT EXISTS (SELECT 1 FROM `app_settings` WHERE `setting_key` = 'ai_reader_hint_text');
+INSERT INTO `app_settings` (`setting_key`, `value`)
+SELECT 'ai_privacy_notice',
+       'A imagem é enviada a um serviço de inteligência artificial apenas para ler os dados deste documento e não fica guardada.'
+WHERE NOT EXISTS (SELECT 1 FROM `app_settings` WHERE `setting_key` = 'ai_privacy_notice');
+SELECT (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME IN ('app_settings','ai_providers','plan_features','feature_overrides',
+                             'feature_usage','feature_usage_log')) AS `tabelas_0019`,
+       (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'users' AND COLUMN_NAME = 'ai_opt_out') AS `coluna_ai_opt_out`,
+       (SELECT COUNT(*) FROM `ai_providers`) AS `provedores`;
+
+-- ============================================================
+-- 0020_investment_valuations.sql — incluída integralmente (idempotente)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `investment_valuations` (
+    `id`                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id`                 INT UNSIGNED NOT NULL,
+    `account_id`              INT UNSIGNED NOT NULL,
+    `investment_id`           INT UNSIGNED NULL DEFAULT NULL,
+    `valuation_date`          DATE NOT NULL,
+    `previous_value`          DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    `new_value`               DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    `change_amount`           DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    `change_percentage`       DECIMAL(12,6) NOT NULL DEFAULT 0.000000,
+    `month_return_amount`     DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    `month_return_percentage` DECIMAL(12,6) NOT NULL DEFAULT 0.000000,
+    `reference_month`         TINYINT UNSIGNED NULL DEFAULT NULL,
+    `reference_year`          SMALLINT UNSIGNED NULL DEFAULT NULL,
+    `source`                  ENUM('manual','quote') NOT NULL DEFAULT 'manual',
+    `notes`                   VARCHAR(255) NULL DEFAULT NULL,
+    `created_at`              TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`              TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_investment_valuations_user` (`user_id`,`valuation_date`),
+    KEY `idx_investment_valuations_investment` (`investment_id`,`valuation_date`),
+    KEY `idx_investment_valuations_account` (`account_id`,`valuation_date`),
+    KEY `idx_investment_valuations_period` (`reference_year`,`reference_month`),
+    CONSTRAINT `fk_investment_valuations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_investment_valuations_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_investment_valuations_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- 3. CATEGORIAS PADRAO (globais, sem duplicar)

@@ -41,7 +41,7 @@ CREATE TABLE `account_movements` (
   KEY `idx_account_movements_transfer` (`transfer_id`),
   CONSTRAINT `fk_account_movements_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_account_movements_transaction` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=766 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=985 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `account_movements` WRITE;
@@ -51,12 +51,13 @@ INSERT INTO `account_movements` VALUES
 (38,18,184,NULL,'transaction',2500.00,2304.21,'2026-11-10','2026-11-28 00:46:53'),
 (39,18,185,NULL,'transaction',-10.50,2293.71,'2026-11-27','2026-11-28 00:48:03'),
 (40,18,186,NULL,'transaction',-10.50,2283.21,'2026-11-27','2026-11-28 00:48:37'),
-(53,1,203,NULL,'transaction',-123.45,55117.75,'2026-11-28','2026-11-28 11:26:37'),
 (54,1,NULL,NULL,'investment',-10000.00,45117.75,'2026-11-28','2026-11-28 11:27:07'),
 (122,18,294,NULL,'transaction',-480.00,1803.21,'2026-11-28','2026-11-28 20:06:38'),
 (125,18,296,NULL,'transaction',95.00,1898.21,'2026-11-28','2026-11-28 20:11:00'),
 (132,18,295,NULL,'transaction',-210.00,1688.21,'2026-11-25','2026-11-28 20:12:24'),
-(297,140,NULL,NULL,'investment',-5558.20,0.00,'2026-11-29','2026-11-29 10:50:48');
+(297,140,NULL,NULL,'investment',-5558.20,0.00,'2026-11-29','2026-11-29 10:50:48'),
+(921,581,NULL,NULL,'investment',-1000.00,0.00,'2026-10-23','2026-12-02 13:55:57'),
+(922,582,NULL,NULL,'investment',5.00,505.00,'2026-12-02','2026-12-02 13:58:02');
 /*!40000 ALTER TABLE `account_movements` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `accounts`;
@@ -102,7 +103,7 @@ CREATE TABLE `accounts` (
   KEY `idx_accounts_parent` (`parent_id`),
   CONSTRAINT `fk_accounts_parent` FOREIGN KEY (`parent_id`) REFERENCES `accounts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_accounts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=480 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=629 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `accounts` WRITE;
@@ -117,8 +118,61 @@ INSERT INTO `accounts` VALUES
 (58,2,57,'BANCO TESTE POUPANCA','Banco Teste','999',NULL,0,0,NULL,NULL,NULL,NULL,'savings','BRL',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,2500.00,2500.00,'2026-11-28','active',NULL,'2026-11-28 19:04:58','2026-11-28 19:10:52'),
 (140,2,NULL,'TESTE NOMAD DOLAR',NULL,NULL,'Nomad',1,1,NULL,5.558200,'2026-11-29 07:50:40',1000.00,'investment','USD',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,5558.20,0.00,'2026-11-29','active',NULL,'2026-11-29 10:50:40','2026-11-29 10:50:48'),
 (141,2,NULL,'TESTE BINANCE BTC',NULL,NULL,'Binance',0,1,'BTC',324546.000000,'2026-11-29 07:50:45',500.00,'investment','CRYPTO',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,162273000.00,162273000.00,'2026-11-29','active',NULL,'2026-11-29 10:50:45','2026-11-29 10:50:45'),
-(150,2,NULL,'RESERVA NOMAD DOLAR',NULL,NULL,'Nomad',1,1,NULL,5.558200,'2026-11-29 07:52:56',2500.00,'investment','USD',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,13895.50,13895.50,'2026-11-29','active',NULL,'2026-11-29 10:52:56','2026-11-29 10:52:56');
+(150,2,NULL,'RESERVA NOMAD DOLAR',NULL,NULL,'Nomad',1,1,NULL,5.558200,'2026-11-29 07:52:56',2500.00,'investment','USD',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,13895.50,13895.50,'2026-11-29','active',NULL,'2026-11-29 10:52:56','2026-11-29 10:52:56'),
+(581,44,NULL,'CDB TESTE 1000','Banco Teste',NULL,NULL,0,0,NULL,NULL,NULL,NULL,'investment','BRL',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,1000.00,0.00,'2026-12-02','active','Conta criada para teste da atualização de valor','2026-12-02 13:55:57','2026-12-02 13:55:57'),
+(582,44,NULL,'CONTA INVEST TESTE','Banco Teste',NULL,NULL,0,0,NULL,NULL,NULL,NULL,'investment','BRL',NULL,NULL,'annual',NULL,NULL,NULL,NULL,NULL,NULL,NULL,500.00,505.00,'2026-12-02','active','teste rodada 15','2026-12-02 13:57:43','2026-12-02 13:58:02');
 /*!40000 ALTER TABLE `accounts` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `ai_providers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_providers` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `provider` varchar(20) NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `api_key_enc` text DEFAULT NULL,
+  `api_key_hint` varchar(40) DEFAULT NULL,
+  `model` varchar(80) DEFAULT NULL,
+  `price_input_per_mtok` decimal(10,4) NOT NULL DEFAULT 0.0000,
+  `price_output_per_mtok` decimal(10,4) NOT NULL DEFAULT 0.0000,
+  `priority` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `last_test_at` datetime DEFAULT NULL,
+  `last_test_ok` tinyint(1) DEFAULT NULL,
+  `last_test_message` varchar(255) DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ai_providers_provider` (`provider`),
+  KEY `idx_ai_providers_enabled` (`enabled`,`priority`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `ai_providers` WRITE;
+/*!40000 ALTER TABLE `ai_providers` DISABLE KEYS */;
+INSERT INTO `ai_providers` VALUES
+(1,'claude',0,NULL,NULL,'claude-sonnet-4-5',3.0000,15.0000,1,NULL,NULL,NULL,'2026-12-02 11:39:45'),
+(2,'gemini',0,NULL,NULL,'gemini-2.5-flash',0.3000,2.5000,2,NULL,NULL,NULL,'2026-12-02 11:39:45');
+/*!40000 ALTER TABLE `ai_providers` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `app_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `app_settings` (
+  `setting_key` varchar(80) NOT NULL,
+  `value` text DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `app_settings` WRITE;
+/*!40000 ALTER TABLE `app_settings` DISABLE KEYS */;
+INSERT INTO `app_settings` VALUES
+('ai_monthly_budget_usd','0','2026-12-02 11:39:45'),
+('ai_privacy_notice','A imagem é enviada a um serviço de inteligência artificial apenas para ler os dados deste documento e não fica guardada.','2026-12-02 11:39:45'),
+('ai_reader_hint_enabled','1','2026-12-02 11:39:45'),
+('ai_reader_hint_text','Dica: com a leitura por IA, cupons e contas amassados são reconhecidos com muito mais precisão. Fale com o suporte para liberar no seu plano.','2026-12-02 11:39:45'),
+('feature_kill_switch.ai_ocr','0','2026-12-02 11:52:24');
+/*!40000 ALTER TABLE `app_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -138,7 +192,7 @@ CREATE TABLE `audit_logs` (
   KEY `idx_tenant` (`tenant_id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_action` (`action`)
-) ENGINE=InnoDB AUTO_INCREMENT=496 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=617 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `audit_logs` WRITE;
@@ -630,7 +684,128 @@ INSERT INTO `audit_logs` VALUES
 (492,NULL,2,'status','event',3,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:41'),
 (493,NULL,2,'create','event',4,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:03:42'),
 (494,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:04:23'),
-(495,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:05:04');
+(495,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:05:04'),
+(496,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:08:01'),
+(497,NULL,2,'status','event',3,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:08:02'),
+(498,NULL,2,'delete','event',3,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:08:03'),
+(499,NULL,2,'update','transaction',1592,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:08:05'),
+(500,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:08:23'),
+(501,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:03'),
+(502,NULL,2,'create','event',5,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:06'),
+(503,NULL,2,'create','transaction',1662,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:08'),
+(504,NULL,2,'update','event',5,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:12'),
+(505,NULL,2,'status','event',5,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:13'),
+(506,NULL,2,'create','event',6,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:15'),
+(507,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:25'),
+(508,NULL,2,'status','event',5,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:26'),
+(509,NULL,2,'delete','event',5,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:27'),
+(510,NULL,2,'update','transaction',1662,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:29'),
+(511,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:09:44'),
+(512,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:22'),
+(513,NULL,2,'create','event',7,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:25'),
+(514,NULL,2,'create','transaction',1663,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:27'),
+(515,NULL,2,'update','event',7,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:31'),
+(516,NULL,2,'status','event',7,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:32'),
+(517,NULL,2,'create','event',8,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:34'),
+(518,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:37'),
+(519,NULL,2,'status','event',7,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:38'),
+(520,NULL,2,'delete','event',7,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:39'),
+(521,NULL,2,'update','transaction',1663,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:42'),
+(522,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:10:58'),
+(523,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:12'),
+(524,NULL,2,'create','event',9,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:16'),
+(525,NULL,2,'create','transaction',1679,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:18'),
+(526,NULL,2,'update','event',9,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:22'),
+(527,NULL,2,'status','event',9,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:23'),
+(528,NULL,2,'create','event',10,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:24'),
+(529,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:28'),
+(530,NULL,2,'status','event',9,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:29'),
+(531,NULL,2,'delete','event',9,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:30'),
+(532,NULL,2,'update','transaction',1679,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:11:32'),
+(533,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:07'),
+(534,NULL,2,'create','event',11,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:11'),
+(535,NULL,2,'create','transaction',1710,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:13'),
+(536,NULL,2,'update','event',11,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:20'),
+(537,NULL,2,'status','event',11,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:21'),
+(538,NULL,2,'create','event',12,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:23'),
+(539,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:26'),
+(540,NULL,2,'status','event',11,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:27'),
+(541,NULL,2,'delete','event',11,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:28'),
+(542,NULL,2,'update','transaction',1710,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:31'),
+(543,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:40'),
+(544,NULL,2,'create','event',13,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:43'),
+(545,NULL,2,'create','transaction',1741,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:45'),
+(546,NULL,2,'update','event',13,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:49'),
+(547,NULL,2,'status','event',13,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:50'),
+(548,NULL,2,'create','event',14,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:52'),
+(549,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:55'),
+(550,NULL,2,'status','event',13,'{\"status\":\"active\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:56'),
+(551,NULL,2,'delete','event',13,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:12:57'),
+(552,NULL,2,'update','transaction',1741,'[]','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:13:00'),
+(553,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:13:51'),
+(554,NULL,2,'create','event',15,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:13:55'),
+(555,NULL,2,'create','transaction',1813,'{\"type\":\"expense\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:13:56'),
+(556,NULL,2,'update','event',15,'{\"name\":\"VIAGEM A PARIS\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:14:00'),
+(557,NULL,2,'status','event',15,'{\"status\":\"done\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:14:01'),
+(558,NULL,2,'create','event',16,'{\"name\":\"REFORMA DA COZINHA\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:14:03'),
+(559,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:14:06'),
+(560,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:15:15'),
+(561,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 10:18:43'),
+(562,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','curl/8.5.0','2026-12-02 11:52:05'),
+(563,NULL,44,'feature_campaign_create','feature',1,'{\"feature\":\"ai_ocr\",\"scope\":\"global\",\"target\":null,\"inicio\":\"2026-12-01 00:00:00\",\"fim\":\"2026-12-31 23:59:59\"}','127.0.0.1','curl/8.5.0','2026-12-02 11:52:15'),
+(564,NULL,44,'feature_user_override','feature',2,'{\"feature\":\"ai_ocr\",\"user_id\":2,\"modo\":\"deny\"}','127.0.0.1','curl/8.5.0','2026-12-02 11:52:15'),
+(565,NULL,44,'feature_kill_switch','feature',NULL,'{\"feature\":\"ai_ocr\",\"desligada\":1,\"por\":44}','127.0.0.1','curl/8.5.0','2026-12-02 11:52:15'),
+(566,NULL,44,'plan_update','plan',1,'{\"nome\":\"Plano Livre\",\"preco\":0,\"modulos\":\"todos\",\"funcionalidades\":[\"ai_ocr\"]}','127.0.0.1','curl/8.5.0','2026-12-02 11:54:42'),
+(567,NULL,44,'plan_create','plan',5,'{\"nome\":\"Plano Profissional\",\"preco\":2990,\"modulos\":\"todos\",\"funcionalidades\":[\"ai_ocr\"]}','127.0.0.1','curl/8.5.0','2026-12-02 11:54:49'),
+(568,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:02:49'),
+(569,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:05:49'),
+(570,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:07:51'),
+(571,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:08:10'),
+(572,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:08:47'),
+(573,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:09:13'),
+(574,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:10:13'),
+(575,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:12:56'),
+(576,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:13:20'),
+(577,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 12:14:10'),
+(578,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:25:34'),
+(579,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:26:13'),
+(580,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:26:41'),
+(581,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:27:03'),
+(582,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:29:08'),
+(583,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:29:51'),
+(584,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:30:08'),
+(585,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:30:46'),
+(586,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:31:02'),
+(587,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:31:29'),
+(588,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:34:36'),
+(589,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:35:41'),
+(590,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:35:58'),
+(591,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:37:09'),
+(592,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:37:36'),
+(593,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:39:47'),
+(594,NULL,2,'login','user',2,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:54:39'),
+(595,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:55:13'),
+(596,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:56:04'),
+(597,NULL,44,'update','investment_valuation',140,'{\"previous\":1000,\"new\":15050,\"change\":14050}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:56:07'),
+(598,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:56:32'),
+(599,NULL,44,'update','investment_valuation',140,'{\"previous\":1000,\"new\":2,\"change\":-998}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:56:35'),
+(600,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:57:11'),
+(601,NULL,44,'update','investment_valuation',140,'{\"previous\":1000,\"new\":1002,\"change\":2}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:57:14'),
+(602,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:57:59'),
+(603,NULL,44,'update','investment_account_valuation',582,'{\"previous\":500,\"new\":505,\"change\":5}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 13:58:02'),
+(604,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:01:19'),
+(605,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:01:22'),
+(606,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:02:08'),
+(607,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:02:11'),
+(608,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:02:29'),
+(609,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:02:48'),
+(610,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:02:51'),
+(611,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:03:20'),
+(612,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:03:33'),
+(613,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:03:36'),
+(614,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:03:53'),
+(615,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:03:58'),
+(616,NULL,44,'login','user',44,'{\"provider\":\"local\"}','127.0.0.1','Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36','2026-12-02 14:05:15');
 /*!40000 ALTER TABLE `audit_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `auth_attempts`;
@@ -646,7 +821,7 @@ CREATE TABLE `auth_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempts_lookup` (`action`,`ip`,`email`,`created_at`),
   KEY `idx_attempts_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=351 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=415 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `auth_attempts` WRITE;
@@ -990,7 +1165,71 @@ INSERT INTO `auth_attempts` VALUES
 (347,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:03:12'),
 (348,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:03:30'),
 (349,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:04:23'),
-(350,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:05:04');
+(350,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:05:04'),
+(351,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:08:01'),
+(352,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:08:23'),
+(353,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:09:03'),
+(354,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:09:25'),
+(355,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:09:44'),
+(356,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:10:22'),
+(357,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:10:37'),
+(358,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:10:58'),
+(359,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:11:12'),
+(360,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:11:28'),
+(361,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:12:07'),
+(362,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:12:26'),
+(363,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:12:40'),
+(364,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:12:55'),
+(365,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:13:51'),
+(366,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:14:06'),
+(367,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:15:15'),
+(368,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 10:18:43'),
+(369,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 11:52:05'),
+(370,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:02:49'),
+(371,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:05:49'),
+(372,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:07:51'),
+(373,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:08:10'),
+(374,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:08:47'),
+(375,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 12:09:13'),
+(376,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 12:10:13'),
+(377,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 12:12:56'),
+(378,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 12:13:20'),
+(379,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 12:14:10'),
+(380,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:25:34'),
+(381,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:26:13'),
+(382,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:26:41'),
+(383,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:27:03'),
+(384,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:29:08'),
+(385,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:29:51'),
+(386,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:30:08'),
+(387,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:30:46'),
+(388,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:31:02'),
+(389,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:31:29'),
+(390,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:34:36'),
+(391,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:35:41'),
+(392,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:35:58'),
+(393,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:37:09'),
+(394,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:37:36'),
+(395,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:39:47'),
+(396,'127.0.0.1','admin@somase.com','login',1,'2026-12-02 13:54:39'),
+(397,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:55:13'),
+(398,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:56:04'),
+(399,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:56:32'),
+(400,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:57:11'),
+(401,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 13:57:59'),
+(402,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:01:19'),
+(403,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:01:22'),
+(404,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:02:08'),
+(405,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:02:11'),
+(406,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:02:29'),
+(407,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:02:48'),
+(408,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:02:51'),
+(409,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:03:20'),
+(410,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:03:33'),
+(411,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:03:36'),
+(412,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:03:53'),
+(413,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:03:58'),
+(414,'127.0.0.1','admin@admin.com','login',1,'2026-12-02 14:05:15');
 /*!40000 ALTER TABLE `auth_attempts` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `banks`;
@@ -1498,7 +1737,7 @@ CREATE TABLE `card_invoice_payment_items` (
   KEY `idx_card_payment_items_tx` (`transaction_id`),
   CONSTRAINT `fk_card_payment_items_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_items_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=291 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payment_items` WRITE;
@@ -1520,7 +1759,7 @@ CREATE TABLE `card_invoice_payment_sources` (
   KEY `fk_card_payment_sources_account` (`account_id`),
   CONSTRAINT `fk_card_payment_sources_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payment_sources_payment` FOREIGN KEY (`payment_id`) REFERENCES `card_invoice_payments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=225 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=312 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payment_sources` WRITE;
@@ -1544,7 +1783,7 @@ CREATE TABLE `card_invoice_payments` (
   KEY `idx_card_payments_card` (`card_account_id`,`paid_on`),
   CONSTRAINT `fk_card_payments_account` FOREIGN KEY (`card_account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_card_payments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=144 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=199 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `card_invoice_payments` WRITE;
@@ -1697,14 +1936,14 @@ CREATE TABLE `events` (
   PRIMARY KEY (`id`),
   KEY `idx_events_user` (`user_id`,`status`,`start_date`),
   KEY `idx_events_kind` (`user_id`,`kind`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `events` WRITE;
 /*!40000 ALTER TABLE `events` DISABLE KEYS */;
 INSERT INTO `events` VALUES
-(3,2,'VIAGEM A PARIS','viagem','PASSAGENS, HOTEL E PASSEIOS DE 10 DIAS','2027-03-12','2027-03-22',1000.00,'done','2026-12-02 10:03:34','2026-12-02 10:03:41'),
-(4,2,'REFORMA DA COZINHA','obra',NULL,'2027-01-10',NULL,8000.00,'planned','2026-12-02 10:03:42','2026-12-02 10:03:42');
+(15,2,'VIAGEM A PARIS','viagem','PASSAGENS, HOTEL E PASSEIOS DE 10 DIAS','2027-03-12','2027-03-22',1000.00,'done','2026-12-02 10:13:55','2026-12-02 10:14:01'),
+(16,2,'REFORMA DA COZINHA','obra',NULL,'2027-01-10',NULL,8000.00,'planned','2026-12-02 10:14:03','2026-12-02 10:14:03');
 /*!40000 ALTER TABLE `events` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `exchange_rates`;
@@ -1725,31 +1964,107 @@ CREATE TABLE `exchange_rates` (
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_exchange_rate` (`base`,`quote`)
-) ENGINE=InnoDB AUTO_INCREMENT=189 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=251 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `exchange_rates` WRITE;
 /*!40000 ALTER TABLE `exchange_rates` DISABLE KEYS */;
 INSERT INTO `exchange_rates` VALUES
-(2,'EUR','BRL',6.08730000,'AwesomeAPI',6.08730000,'2026-12-02',6.07350000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:37:54','2026-12-02 10:01:30'),
-(3,'BTC','BRL',334330.00000000,'CoinGecko',334330.00000000,'2026-12-02',333733.00000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(4,'ETH','BRL',9340.96000000,'CoinGecko',9340.96000000,'2026-12-02',9280.72000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(5,'SOL','BRL',405.22000000,'CoinGecko',405.22000000,'2026-12-02',404.08000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(6,'XRP','BRL',5.26000000,'CoinGecko',5.26000000,'2026-12-02',5.28000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(7,'USDT','BRL',5.60000000,'CoinGecko',5.60000000,'2026-12-02',5.59000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(8,'USDC','BRL',5.60000000,'CoinGecko',5.60000000,'2026-12-02',5.59000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(9,'BNB','BRL',3161.05000000,'CoinGecko',3161.05000000,'2026-12-02',3160.43000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(10,'ADA','BRL',0.82909500,'CoinGecko',0.82909500,'2026-12-02',0.82400200,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(11,'DOGE','BRL',0.33071500,'CoinGecko',0.33071500,'2026-12-02',0.32718500,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(12,'LTC','BRL',237.49000000,'CoinGecko',237.49000000,'2026-12-02',239.86000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(13,'BCH','BRL',1189.09000000,'CoinGecko',1189.09000000,'2026-12-02',1187.21000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(14,'AVAX','BRL',36.28000000,'CoinGecko',36.28000000,'2026-12-02',36.13000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(15,'DOT','BRL',3.71000000,'CoinGecko',3.71000000,'2026-12-02',3.71000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(16,'LINK','BRL',49.96000000,'CoinGecko',49.96000000,'2026-12-02',49.73000000,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(17,'MATIC','BRL',0.70721700,'CoinGecko',0.70721700,'2026-12-02',0.70560200,0.0000,'2026-12-02 10:01:35','2026-11-29 10:37:57','2026-12-02 10:01:35'),
-(20,'GBP','BRL',7.28588000,'AwesomeAPI',7.28588000,'2026-12-02',7.27745000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:38:32','2026-12-02 10:01:30'),
-(23,'USD','BRL',5.59220000,'AwesomeAPI',5.59220000,'2026-12-02',5.59220000,0.0000,'2026-12-02 10:01:30','2026-11-29 10:47:48','2026-12-02 10:01:30');
+(2,'EUR','BRL',6.06850000,'AwesomeAPI',6.08730000,'2026-12-02',6.06590000,-0.3088,'2026-12-02 13:54:41','2026-11-29 10:37:54','2026-12-02 13:54:41'),
+(3,'BTC','BRL',334735.00000000,'CoinGecko',334330.00000000,'2026-12-02',334580.00000000,0.1211,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(4,'ETH','BRL',9393.74000000,'CoinGecko',9340.96000000,'2026-12-02',9376.82000000,0.5650,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(5,'SOL','BRL',404.08000000,'CoinGecko',405.22000000,'2026-12-02',404.26000000,-0.2813,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(6,'XRP','BRL',5.25000000,'CoinGecko',5.26000000,'2026-12-02',5.25000000,-0.1901,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(7,'USDT','BRL',5.58000000,'CoinGecko',5.60000000,'2026-12-02',5.57000000,-0.3571,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(8,'USDC','BRL',5.58000000,'CoinGecko',5.60000000,'2026-12-02',5.58000000,-0.3571,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(9,'BNB','BRL',3148.48000000,'CoinGecko',3161.05000000,'2026-12-02',3150.23000000,-0.3977,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(10,'ADA','BRL',0.83405300,'CoinGecko',0.82909500,'2026-12-02',0.82871500,0.5980,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(11,'DOGE','BRL',0.33090400,'CoinGecko',0.33071500,'2026-12-02',0.32980500,0.0571,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(12,'LTC','BRL',238.75000000,'CoinGecko',237.49000000,'2026-12-02',236.44000000,0.5305,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(13,'BCH','BRL',1198.99000000,'CoinGecko',1189.09000000,'2026-12-02',1183.49000000,0.8326,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(14,'AVAX','BRL',36.49000000,'CoinGecko',36.28000000,'2026-12-02',36.36000000,0.5788,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(15,'DOT','BRL',3.73000000,'CoinGecko',3.71000000,'2026-12-02',3.72000000,0.5391,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(16,'LINK','BRL',50.32000000,'CoinGecko',49.96000000,'2026-12-02',50.04000000,0.7206,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(17,'MATIC','BRL',0.70493400,'CoinGecko',0.70721700,'2026-12-02',0.70389900,-0.3228,'2026-12-02 13:25:44','2026-11-29 10:37:57','2026-12-02 13:25:44'),
+(20,'GBP','BRL',7.27914000,'AwesomeAPI',7.28588000,'2026-12-02',7.27172000,-0.0925,'2026-12-02 13:54:41','2026-11-29 10:38:32','2026-12-02 13:54:41'),
+(23,'USD','BRL',5.59370000,'AwesomeAPI',5.59220000,'2026-12-02',5.58480000,0.0268,'2026-12-02 14:05:28','2026-11-29 10:47:48','2026-12-02 14:05:28');
 /*!40000 ALTER TABLE `exchange_rates` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `feature_overrides`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `feature_overrides` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `feature_key` varchar(60) NOT NULL,
+  `scope` enum('global','plan','user') NOT NULL,
+  `target_id` int(10) unsigned DEFAULT NULL,
+  `mode` enum('allow','deny') NOT NULL DEFAULT 'allow',
+  `monthly_quota` int(10) unsigned DEFAULT NULL,
+  `starts_at` datetime DEFAULT NULL,
+  `ends_at` datetime DEFAULT NULL,
+  `reason` varchar(255) DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_feature_overrides_lookup` (`feature_key`,`scope`,`target_id`),
+  KEY `idx_feature_overrides_window` (`feature_key`,`starts_at`,`ends_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `feature_overrides` WRITE;
+/*!40000 ALTER TABLE `feature_overrides` DISABLE KEYS */;
+INSERT INTO `feature_overrides` VALUES
+(3,'ai_ocr','global',NULL,'allow',100,'2026-12-01 00:00:00','2026-12-31 23:59:59','Liberação de lançamento para todos',44,'2026-12-02 11:52:53','2026-12-02 11:52:53');
+/*!40000 ALTER TABLE `feature_overrides` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `feature_usage`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `feature_usage` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `period` char(7) NOT NULL,
+  `uses` int(10) unsigned NOT NULL DEFAULT 0,
+  `cost_micros` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_feature_usage` (`user_id`,`feature_key`,`period`),
+  KEY `idx_feature_usage_period` (`feature_key`,`period`)
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `feature_usage` WRITE;
+/*!40000 ALTER TABLE `feature_usage` DISABLE KEYS */;
+/*!40000 ALTER TABLE `feature_usage` ENABLE KEYS */;
+UNLOCK TABLES;
+DROP TABLE IF EXISTS `feature_usage_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `feature_usage_log` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `provider` varchar(20) DEFAULT NULL,
+  `model` varchar(80) DEFAULT NULL,
+  `input_tokens` int(10) unsigned NOT NULL DEFAULT 0,
+  `output_tokens` int(10) unsigned NOT NULL DEFAULT 0,
+  `cost_micros` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `duration_ms` int(10) unsigned NOT NULL DEFAULT 0,
+  `outcome` enum('ok','error','quota','fallback') NOT NULL DEFAULT 'ok',
+  `detail` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_feature_usage_log_user` (`user_id`,`created_at`),
+  KEY `idx_feature_usage_log_month` (`feature_key`,`created_at`),
+  KEY `idx_feature_usage_log_outcome` (`outcome`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `feature_usage_log` WRITE;
+/*!40000 ALTER TABLE `feature_usage_log` DISABLE KEYS */;
+/*!40000 ALTER TABLE `feature_usage_log` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `import_rules`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2588,14 +2903,15 @@ CREATE TABLE `investment_movements` (
   PRIMARY KEY (`id`),
   KEY `idx_investment_movements` (`investment_id`,`movement_date`),
   CONSTRAINT `fk_investment_movements_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=192 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=235 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investment_movements` WRITE;
 /*!40000 ALTER TABLE `investment_movements` DISABLE KEYS */;
 INSERT INTO `investment_movements` VALUES
 (17,11,'application',10000.00,'2026-11-28',110.000000,'Aplicação inicial','2026-11-28 11:27:07'),
-(80,45,'application',5558.20,'2026-11-29',NULL,'Aplicação inicial','2026-11-29 10:50:48');
+(80,45,'application',5558.20,'2026-11-29',NULL,'Aplicação inicial','2026-11-29 10:50:48'),
+(222,140,'application',1000.00,'2026-10-23',11.500000,'Aplicação inicial','2026-12-02 13:55:57');
 /*!40000 ALTER TABLE `investment_movements` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `investment_returns`;
@@ -2616,7 +2932,7 @@ CREATE TABLE `investment_returns` (
   UNIQUE KEY `uq_investment_return_period` (`investment_id`,`reference_month`,`reference_year`),
   KEY `idx_investment_returns_period` (`reference_year`,`reference_month`),
   CONSTRAINT `fk_investment_returns_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=108 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investment_returns` WRITE;
@@ -2628,7 +2944,8 @@ INSERT INTO `investment_returns` VALUES
 (4,2,10,2026,8000.00,71.20,0.890000,8071.20,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
 (5,1,9,2026,15000.00,139.50,0.930000,15139.50,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
 (6,2,9,2026,8000.00,74.40,0.930000,8074.40,'2026-11-27 16:31:16','2026-11-27 16:31:16'),
-(16,11,11,2026,10000.00,92.74,0.927400,10092.74,'2026-11-28 11:27:14','2026-11-28 11:27:14');
+(16,11,11,2026,10000.00,92.74,0.927400,10092.74,'2026-11-28 11:27:14','2026-11-28 11:27:14'),
+(95,140,12,2026,1000.00,2.00,0.200000,1002.00,'2026-12-02 13:57:14','2026-12-02 13:57:14');
 /*!40000 ALTER TABLE `investment_returns` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `investment_types`;
@@ -2672,6 +2989,45 @@ INSERT INTO `investment_types` VALUES
 (15,1,'CDB Teste','cdb_teste','cdi',110.000000,'annual','active','2026-11-28 11:27:01','2026-11-28 11:27:01');
 /*!40000 ALTER TABLE `investment_types` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `investment_valuations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `investment_valuations` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `account_id` int(10) unsigned NOT NULL,
+  `investment_id` int(10) unsigned DEFAULT NULL,
+  `valuation_date` date NOT NULL,
+  `previous_value` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `new_value` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `change_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `change_percentage` decimal(12,6) NOT NULL DEFAULT 0.000000,
+  `month_return_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `month_return_percentage` decimal(12,6) NOT NULL DEFAULT 0.000000,
+  `reference_month` tinyint(3) unsigned DEFAULT NULL,
+  `reference_year` smallint(5) unsigned DEFAULT NULL,
+  `source` enum('manual','quote') NOT NULL DEFAULT 'manual',
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_investment_valuations_user` (`user_id`,`valuation_date`),
+  KEY `idx_investment_valuations_investment` (`investment_id`,`valuation_date`),
+  KEY `idx_investment_valuations_account` (`account_id`,`valuation_date`),
+  KEY `idx_investment_valuations_period` (`reference_year`,`reference_month`),
+  CONSTRAINT `fk_investment_valuations_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_investment_valuations_investment` FOREIGN KEY (`investment_id`) REFERENCES `investments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_investment_valuations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `investment_valuations` WRITE;
+/*!40000 ALTER TABLE `investment_valuations` DISABLE KEYS */;
+INSERT INTO `investment_valuations` VALUES
+(3,44,581,140,'2026-12-02',1000.00,1002.00,2.00,0.200000,2.00,0.200000,12,2026,'manual',NULL,'2026-12-02 13:57:14','2026-12-02 13:57:14'),
+(4,44,582,NULL,'2026-12-02',500.00,505.00,5.00,1.000000,5.00,1.000000,12,2026,'manual',NULL,'2026-12-02 13:58:02','2026-12-02 13:58:02');
+/*!40000 ALTER TABLE `investment_valuations` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `investments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -2708,7 +3064,7 @@ CREATE TABLE `investments` (
   KEY `idx_investments_type` (`user_id`,`investment_type_id`),
   CONSTRAINT `fk_investments_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`),
   CONSTRAINT `fk_investments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=120 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=157 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `investments` WRITE;
@@ -2717,7 +3073,8 @@ INSERT INTO `investments` VALUES
 (1,1,1,'XP Investimentos','cdb',NULL,'CDB Liquidez Diaria',15000.00,'BRL',NULL,NULL,NULL,NULL,NULL,'2026-06-27',11.500000,'annual',NULL,'annual','cdi','diaria','2028-05-27','active','SOMASE demo','2026-11-27 16:31:16','2026-11-27 16:31:16'),
 (2,1,1,'Tesouro Direto','tesouro',NULL,'Tesouro Selic 2029',8000.00,'BRL',NULL,NULL,NULL,NULL,NULL,'2026-07-27',10.750000,'annual',NULL,'annual','selic','d1','2029-05-27','active','SOMASE demo','2026-11-27 16:31:16','2026-11-27 16:31:16'),
 (11,1,1,'Banco Teste','CDB Teste',15,'CDB Teste 110 CDI',10000.00,'BRL',NULL,NULL,NULL,NULL,NULL,'2026-11-28',110.000000,NULL,10.650000,'annual',NULL,NULL,NULL,'active',NULL,'2026-11-28 11:27:07','2026-11-28 11:27:07'),
-(45,2,140,'Nomad','Outros',NULL,'TESTE ETF S&P 500',5558.20,'USD',1000.00,5.558200,'VOO',2.00000000,NULL,'2026-11-29',NULL,NULL,NULL,'annual',NULL,NULL,NULL,'active',NULL,'2026-11-29 10:50:48','2026-11-29 10:50:48');
+(45,2,140,'Nomad','Outros',NULL,'TESTE ETF S&P 500',5558.20,'USD',1000.00,5.558200,'VOO',2.00000000,NULL,'2026-11-29',NULL,NULL,NULL,'annual',NULL,NULL,NULL,'active',NULL,'2026-11-29 10:50:48','2026-11-29 10:50:48'),
+(140,44,581,'Banco Teste','Ações',10,'CDB TESTE 1000',1000.00,'BRL',NULL,NULL,NULL,NULL,NULL,'2026-10-23',11.500000,NULL,10.650000,'annual','cdi',NULL,NULL,'active',NULL,'2026-12-02 13:55:57','2026-12-02 13:55:57');
 /*!40000 ALTER TABLE `investments` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `notifications`;
@@ -2738,7 +3095,7 @@ CREATE TABLE `notifications` (
   UNIQUE KEY `uq_notification_dedupe` (`user_id`,`dedupe_key`),
   KEY `idx_notification_user_read` (`user_id`,`read_at`),
   KEY `idx_notification_created` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=1342 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1892 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `notifications` WRITE;
@@ -2881,7 +3238,52 @@ INSERT INTO `notifications` VALUES
 (1301,2,'vencimento','critical','Conta vencida','INTERNET FIBRA — R$ 129,90 venceu há 12 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:293:2026-12-02',NULL,'2026-12-02 10:01:28'),
 (1302,2,'vencimento','critical','Conta vencida','CONDOMINIO DEZEMBRO — R$ 480,00 venceu há 4 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:294:2026-12-02',NULL,'2026-12-02 10:01:28'),
 (1304,2,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5922 · Euro: R$ 6,0735. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-02',NULL,'2026-12-02 10:01:28'),
-(1305,2,'patrimonio','warning','Teto do patrimônio atingido: LOTE NO JARDIM DAS ACÁCIAS','O total investido em LOTE NO JARDIM DAS ACÁCIAS chegou a R$ 14.000,00, no limite de R$ 11.000,00 que você definiu. Revise os gastos vinculados ao bem antes de continuar investindo.','/patrimonio/6','patrimonio-teto:6:2026-12-02',NULL,'2026-12-02 10:01:28');
+(1305,2,'patrimonio','warning','Teto do patrimônio atingido: LOTE NO JARDIM DAS ACÁCIAS','O total investido em LOTE NO JARDIM DAS ACÁCIAS chegou a R$ 14.000,00, no limite de R$ 11.000,00 que você definiu. Revise os gastos vinculados ao bem antes de continuar investindo.','/patrimonio/6','patrimonio-teto:6:2026-12-02',NULL,'2026-12-02 10:01:28'),
+(1346,1,'vencimento','critical','Conta vencida','Aluguel — R$ 2.400,00 venceu há 22 dia(s). Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2:2026-12-02',NULL,'2026-12-02 10:07:06'),
+(1347,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202070706 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1595:2026-12-02',NULL,'2026-12-02 10:07:06'),
+(1348,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202070706 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1598:2026-12-02',NULL,'2026-12-02 10:07:06'),
+(1351,1,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,0000 · Euro: R$ 6,0873. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-02',NULL,'2026-12-02 10:07:06'),
+(1352,1,'investimento','success','Investimento em alta','Smoke 20261202070706 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:120:2026-12-02',NULL,'2026-12-02 10:07:06'),
+(1366,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202070715 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1636:2026-12-02',NULL,'2026-12-02 10:07:15'),
+(1367,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202070715 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1639:2026-12-02',NULL,'2026-12-02 10:07:15'),
+(1371,1,'investimento','success','Investimento em alta','Smoke 20261202070715 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:122:2026-12-02',NULL,'2026-12-02 10:07:15'),
+(1469,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202071317 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1774:2026-12-02',NULL,'2026-12-02 10:13:17'),
+(1470,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202071317 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1777:2026-12-02',NULL,'2026-12-02 10:13:17'),
+(1474,1,'investimento','success','Investimento em alta','Smoke 20261202071317 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:124:2026-12-02',NULL,'2026-12-02 10:13:17'),
+(1506,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202071834 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1816:2026-12-02',NULL,'2026-12-02 10:18:34'),
+(1507,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202071834 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1819:2026-12-02',NULL,'2026-12-02 10:18:34'),
+(1511,1,'investimento','success','Investimento em alta','Smoke 20261202071834 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:126:2026-12-02',NULL,'2026-12-02 10:18:34'),
+(1526,44,'dolar','info','Cotação do dia','Dólar hoje: R$ 5,5922 · Euro: R$ 6,0873. Cotação atualizada automaticamente ao longo do dia.','/contas','usd-dia:2026-12-02',NULL,'2026-12-02 11:52:05'),
+(1547,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090035 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1857:2026-12-02',NULL,'2026-12-02 12:00:36'),
+(1548,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090035 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1860:2026-12-02',NULL,'2026-12-02 12:00:36'),
+(1552,1,'investimento','success','Investimento em alta','Smoke 20261202090035 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:128:2026-12-02',NULL,'2026-12-02 12:00:36'),
+(1566,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090139 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1898:2026-12-02',NULL,'2026-12-02 12:01:39'),
+(1567,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090139 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1901:2026-12-02',NULL,'2026-12-02 12:01:39'),
+(1571,1,'investimento','success','Investimento em alta','Smoke 20261202090139 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:130:2026-12-02',NULL,'2026-12-02 12:01:39'),
+(1586,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090531 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1926:2026-12-02',NULL,'2026-12-02 12:05:31'),
+(1587,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202090531 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1929:2026-12-02',NULL,'2026-12-02 12:05:31'),
+(1591,1,'investimento','success','Investimento em alta','Smoke 20261202090531 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:132:2026-12-02',NULL,'2026-12-02 12:05:31'),
+(1695,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103151 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1980:2026-12-02',NULL,'2026-12-02 13:31:52'),
+(1696,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103151 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:1983:2026-12-02',NULL,'2026-12-02 13:31:52'),
+(1700,1,'investimento','success','Investimento em alta','Smoke 20261202103151 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:134:2026-12-02',NULL,'2026-12-02 13:31:52'),
+(1717,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103217 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2021:2026-12-02',NULL,'2026-12-02 13:32:18'),
+(1718,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103217 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2024:2026-12-02',NULL,'2026-12-02 13:32:18'),
+(1722,1,'investimento','success','Investimento em alta','Smoke 20261202103217 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:136:2026-12-02',NULL,'2026-12-02 13:32:18'),
+(1736,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103234 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2049:2026-12-02',NULL,'2026-12-02 13:32:34'),
+(1737,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202103234 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2052:2026-12-02',NULL,'2026-12-02 13:32:34'),
+(1741,1,'investimento','success','Investimento em alta','Smoke 20261202103234 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:138:2026-12-02',NULL,'2026-12-02 13:32:34'),
+(1805,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110017 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2090:2026-12-02',NULL,'2026-12-02 14:00:18'),
+(1806,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110017 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2093:2026-12-02',NULL,'2026-12-02 14:00:18'),
+(1810,1,'investimento','success','Investimento em alta','Smoke 20261202110017 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:145:2026-12-02',NULL,'2026-12-02 14:00:18'),
+(1824,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110028 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2118:2026-12-02',NULL,'2026-12-02 14:00:28'),
+(1825,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110028 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2121:2026-12-02',NULL,'2026-12-02 14:00:28'),
+(1829,1,'investimento','success','Investimento em alta','Smoke 20261202110028 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:147:2026-12-02',NULL,'2026-12-02 14:00:28'),
+(1859,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110523 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2159:2026-12-02',NULL,'2026-12-02 14:05:23'),
+(1860,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110523 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2162:2026-12-02',NULL,'2026-12-02 14:05:23'),
+(1864,1,'investimento','success','Investimento em alta','Smoke 20261202110523 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:153:2026-12-02',NULL,'2026-12-02 14:05:23'),
+(1878,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110528 PENDENTE — R$ 100,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2187:2026-12-02',NULL,'2026-12-02 14:05:28'),
+(1879,1,'vencimento','critical','Conta vencendo hoje','SMOKE 20261202110528 RECORRÊNCIA — R$ 75,00 venceu hoje. Dê baixa em Lançamentos para atualizar o saldo.','/lancamentos?status=pending','venc-dia:2190:2026-12-02',NULL,'2026-12-02 14:05:28'),
+(1883,1,'investimento','success','Investimento em alta','Smoke 20261202110528 Investimento já rende 10,00% sobre o valor aplicado (R$ 30,00).','/investimentos','inv-alta:155:2026-12-02',NULL,'2026-12-02 14:05:28');
 /*!40000 ALTER TABLE `notifications` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `patrimony_assets`;
@@ -2915,7 +3317,7 @@ CREATE TABLE `patrimony_assets` (
   PRIMARY KEY (`id`),
   KEY `idx_patrimony_user` (`user_id`,`status`),
   KEY `idx_patrimony_kind` (`user_id`,`kind`)
-) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `patrimony_assets` WRITE;
@@ -2984,6 +3386,29 @@ INSERT INTO `permissions` VALUES
 (5,'access_admin_panel','Acessar painel administrativo','administracao','2026-11-27 19:35:57');
 /*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `plan_features`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `plan_features` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `plan_id` int(10) unsigned NOT NULL,
+  `feature_key` varchar(60) NOT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `monthly_quota` int(10) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_plan_features` (`plan_id`,`feature_key`),
+  KEY `idx_plan_features_feature` (`feature_key`)
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `plan_features` WRITE;
+/*!40000 ALTER TABLE `plan_features` DISABLE KEYS */;
+INSERT INTO `plan_features` VALUES
+(2,5,'ai_ocr',1,100,'2026-12-02 11:54:49','2026-12-02 11:54:49');
+/*!40000 ALTER TABLE `plan_features` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `plan_settings`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -3002,7 +3427,7 @@ CREATE TABLE `plan_settings` (
 LOCK TABLES `plan_settings` WRITE;
 /*!40000 ALTER TABLE `plan_settings` DISABLE KEYS */;
 INSERT INTO `plan_settings` VALUES
-(1,1,0,NULL,NULL,1,'2026-12-02 01:32:47');
+(1,1,0,NULL,NULL,1,'2026-12-02 14:05:29');
 /*!40000 ALTER TABLE `plan_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `plans`;
@@ -3026,13 +3451,14 @@ CREATE TABLE `plans` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_plans_slug` (`slug`),
   KEY `idx_plans_status` (`status`,`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `plans` WRITE;
 /*!40000 ALTER TABLE `plans` DISABLE KEYS */;
 INSERT INTO `plans` VALUES
-(1,'Plano Livre','livre','Todas as funcionalidades do SOMASE, sem custo.',0,'free',60,NULL,1,1,'active',0,'2026-11-30 10:47:27','2026-11-30 10:47:27');
+(1,'Plano Livre','plano_livre','Plano de entrada',0,'free',60,NULL,1,1,'active',0,'2026-11-30 10:47:27','2026-12-02 11:54:42'),
+(5,'Plano Profissional','plano_profissional','Leitura com IA e todos os módulos',2990,'monthly',NULL,NULL,0,0,'active',20,'2026-12-02 11:54:49','2026-12-02 11:54:49');
 /*!40000 ALTER TABLE `plans` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `recurring_transactions`;
@@ -3065,7 +3491,7 @@ CREATE TABLE `recurring_transactions` (
   CONSTRAINT `fk_recurring_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=89 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `recurring_transactions` WRITE;
@@ -3185,7 +3611,7 @@ CREATE TABLE `transactions` (
   CONSTRAINT `fk_transactions_cost_center` FOREIGN KEY (`cost_center_id`) REFERENCES `cost_centers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_recurrence` FOREIGN KEY (`recurrence_id`) REFERENCES `recurring_transactions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_transactions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1593 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2213 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `transactions` WRITE;
@@ -3296,7 +3722,6 @@ INSERT INTO `transactions` VALUES
 (184,2,18,NULL,NULL,NULL,NULL,NULL,'income','PIX recebido cliente ABC',2500.00,'2026-11-10','2026-11-10','2026-11-10','received','transfer','Importado de extrato em 27/11/2026 21:46',NULL,'csv:52916331a37041fe1e18a12008c2ef124a28b525',NULL,NULL,NULL,NULL,'2026-11-28 00:46:53','2026-11-28 00:46:53'),
 (185,2,18,NULL,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/dc246a97821d700a3bcb4020.pdf',NULL,NULL,NULL,'2026-11-28 00:48:03','2026-11-28 00:48:03'),
 (186,2,18,NULL,NULL,NULL,NULL,NULL,'expense','Teste anexo protegido',10.50,'2026-11-27',NULL,NULL,'paid',NULL,NULL,NULL,NULL,'u2/2026/11/b9bb855f2fe4eff0bb247d04.pdf',NULL,NULL,NULL,'2026-11-28 00:48:37','2026-11-28 00:48:37'),
-(203,1,1,NULL,NULL,NULL,NULL,NULL,'expense','CONTA DE TESTE MINUSCULA',123.45,'2026-11-28',NULL,NULL,'paid','debito_conta',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 11:26:37','2026-11-28 11:26:37'),
 (293,2,18,NULL,NULL,NULL,NULL,NULL,'expense','INTERNET FIBRA',129.90,'2026-11-20','2026-11-20',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:06:23'),
 (294,2,18,NULL,NULL,NULL,NULL,NULL,'expense','CONDOMINIO DEZEMBRO',480.00,'2026-11-28','2026-11-28',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:11:26'),
 (295,2,18,NULL,NULL,NULL,NULL,NULL,'expense','SEGURO DO CARRO',210.00,'2026-11-25','2026-12-03',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-28 20:06:23','2026-11-28 20:12:47'),
@@ -3306,7 +3731,7 @@ INSERT INTO `transactions` VALUES
 (1019,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 2/4',3000.00,'2027-01-29','2027-01-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
 (1020,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 3/4',3000.00,'2027-02-28','2027-02-28',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
 (1021,2,57,NULL,NULL,7,'aquisicao',NULL,'expense','CARRO COMPRA A PRAZO - PARCELA 4/4',3000.00,'2027-03-29','2027-03-29',NULL,'pending',NULL,'PARCELA GERADA NO CADASTRO DO PATRIMONIO',NULL,NULL,NULL,NULL,NULL,NULL,'2026-11-29 19:47:25','2026-11-29 19:47:25'),
-(1592,2,57,NULL,NULL,NULL,NULL,3,'expense','PASSAGEM AÉREA SÃO PAULO - PARIS',2500.00,'2027-03-12','2027-03-12',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-02 10:03:36','2026-12-02 10:03:36');
+(1813,2,57,NULL,NULL,NULL,NULL,15,'expense','PASSAGEM AÉREA SÃO PAULO - PARIS',2500.00,'2027-03-12','2027-03-12',NULL,'pending',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2026-12-02 10:13:56','2026-12-02 10:13:56');
 /*!40000 ALTER TABLE `transactions` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `user_identities`;
@@ -3388,7 +3813,7 @@ CREATE TABLE `user_plans` (
   KEY `idx_user_plans_user` (`user_id`,`status`),
   KEY `idx_user_plans_plan` (`plan_id`,`status`),
   KEY `idx_user_plans_expira` (`status`,`expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `user_plans` WRITE;
@@ -3443,6 +3868,7 @@ CREATE TABLE `users` (
   `two_factor_secret` varchar(64) DEFAULT NULL,
   `two_factor_confirmed_at` datetime DEFAULT NULL,
   `text_case` enum('upper','lower') NOT NULL DEFAULT 'upper',
+  `ai_opt_out` tinyint(1) NOT NULL DEFAULT 0,
   `password_changed_at` datetime DEFAULT NULL,
   `email_verified_at` datetime DEFAULT NULL,
   `terms_accepted_at` datetime DEFAULT NULL,
@@ -3458,17 +3884,17 @@ CREATE TABLE `users` (
   KEY `idx_users_provider` (`auth_provider`),
   KEY `idx_users_created` (`created_at`),
   CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=67 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
 INSERT INTO `users` VALUES
-(1,'Administrador','admin@example.com','$2y$10$V6bp80ftFofh3NiWojKaoePq0WQ/tERv8FF8mVx/aaY2nuW.zX9za',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,NULL,NULL,NULL,'2026-12-02 01:31:31',NULL,'2026-11-27 16:31:16','2026-12-02 01:32:47'),
-(2,'Administrador SOMASE','admin@somase.com','$2y$10$CLh5deExaEM80yzUleFVs.HBUfoLoeXRKr3TU4ACciq6a92wFoj/C',1,'active','1985-03-12','local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-27 19:36:04','2026-11-27 19:47:49',NULL,'2026-12-02 10:05:04',NULL,'2026-11-27 19:36:04','2026-12-02 10:05:04'),
-(3,'Maria Oliveira Souza','maria.teste@example.com','$2y$10$XfOy0Vu5/hp6noKYQRtnJ.A/o21Jl4j8XRsOoYlIgrjgnTZW5Wy4S',3,'active','1992-07-15','local',NULL,0,NULL,NULL,'upper',NULL,NULL,'2026-11-27 19:45:29','127.0.0.1','2026-11-27 19:45:50',NULL,'2026-11-27 19:45:29','2026-11-27 19:46:16'),
-(4,'Lucas Ferreira','lucas.oauth@example.com','$2y$10$UU7wwHE6Lk7YpQuTmk2nLeIv/Srqc.1G/G34.KIzinlCmBYRq7uWS',3,'active','1995-04-02','google',NULL,0,NULL,NULL,'upper',NULL,'2026-11-27 19:46:59','2026-11-27 19:53:45',NULL,'2026-11-27 19:55:14',NULL,'2026-11-27 19:46:59','2026-11-27 19:55:14'),
-(44,'Administrador','admin@admin.com','$2y$10$9n6/XJay72tdDJqH1L5fYON8/LpfmNi.XfeqFheYSNe2J2ErQF4ae',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',NULL,'2026-11-30 10:18:18','2026-11-30 10:18:18',NULL,'2026-12-02 01:20:51',NULL,'2026-11-30 10:18:18','2026-12-02 01:20:51');
+(1,'Administrador','admin@example.com','$2y$10$V6bp80ftFofh3NiWojKaoePq0WQ/tERv8FF8mVx/aaY2nuW.zX9za',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',0,NULL,NULL,NULL,NULL,'2026-12-02 01:31:31',NULL,'2026-11-27 16:31:16','2026-12-02 14:05:29'),
+(2,'Administrador SOMASE','admin@somase.com','$2y$10$CLh5deExaEM80yzUleFVs.HBUfoLoeXRKr3TU4ACciq6a92wFoj/C',1,'active','1985-03-12','local',NULL,0,NULL,NULL,'upper',0,NULL,'2026-11-27 19:36:04','2026-11-27 19:47:49',NULL,'2026-12-02 13:54:39',NULL,'2026-11-27 19:36:04','2026-12-02 13:54:39'),
+(3,'Maria Oliveira Souza','maria.teste@example.com','$2y$10$XfOy0Vu5/hp6noKYQRtnJ.A/o21Jl4j8XRsOoYlIgrjgnTZW5Wy4S',3,'active','1992-07-15','local',NULL,0,NULL,NULL,'upper',0,NULL,NULL,'2026-11-27 19:45:29','127.0.0.1','2026-11-27 19:45:50',NULL,'2026-11-27 19:45:29','2026-11-27 19:46:16'),
+(4,'Lucas Ferreira','lucas.oauth@example.com','$2y$10$UU7wwHE6Lk7YpQuTmk2nLeIv/Srqc.1G/G34.KIzinlCmBYRq7uWS',3,'active','1995-04-02','google',NULL,0,NULL,NULL,'upper',0,NULL,'2026-11-27 19:46:59','2026-11-27 19:53:45',NULL,'2026-11-27 19:55:14',NULL,'2026-11-27 19:46:59','2026-11-27 19:55:14'),
+(44,'Administrador','admin@admin.com','$2y$10$9n6/XJay72tdDJqH1L5fYON8/LpfmNi.XfeqFheYSNe2J2ErQF4ae',1,'active',NULL,'local',NULL,0,NULL,NULL,'upper',0,NULL,'2026-11-30 10:18:18','2026-11-30 10:18:18',NULL,'2026-12-02 14:05:15',NULL,'2026-11-30 10:18:18','2026-12-02 14:05:15');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 DROP TABLE IF EXISTS `voucher_redemptions`;
@@ -3485,7 +3911,7 @@ CREATE TABLE `voucher_redemptions` (
   PRIMARY KEY (`id`),
   KEY `idx_voucher_redemptions_voucher` (`voucher_id`),
   KEY `idx_voucher_redemptions_user` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `voucher_redemptions` WRITE;
@@ -3515,7 +3941,7 @@ CREATE TABLE `vouchers` (
   UNIQUE KEY `uk_vouchers_code` (`code`),
   KEY `idx_vouchers_plan` (`plan_id`,`status`),
   KEY `idx_vouchers_user` (`user_id`,`status`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=33 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `vouchers` WRITE;
