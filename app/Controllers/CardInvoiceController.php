@@ -29,7 +29,7 @@ class CardInvoiceController extends Controller
         $contas = new Account();
         $cartao = $contas->findForUser($cardId, $userId);
         if (!$cartao || ($cartao->account_type ?? '') !== 'credit_card') {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Cartão não encontrado.'];
+            \App\Core\Flash::set('error', 'Cartão não encontrado.');
             $this->redirect('/contas');
         }
 
@@ -123,15 +123,12 @@ class CardInvoiceController extends Controller
             } else {
                 $mensagem .= '. Fatura zerada.';
             }
-            $_SESSION['flash'] = ['type' => 'success', 'message' => $mensagem];
+            \App\Core\Flash::set('success', $mensagem);
         } catch (Throwable $e) {
             Logger::warning('cartao.pagamento_falhou', [
                 'user_id' => $userId, 'card_id' => $cardId, 'erro' => $e->getMessage(),
             ]);
-            $_SESSION['flash'] = [
-                'type' => 'error',
-                'message' => $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Não foi possível registrar o pagamento.',
-            ];
+            \App\Core\Flash::set('error', $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Não foi possível registrar o pagamento.');
         }
 
         $this->redirect('/cartoes/' . $cardId . '/fatura');

@@ -25,10 +25,7 @@ class EventController extends Controller
         return (int) Auth::user()->id;
     }
 
-    private function flash(string $type, string $message): void
-    {
-        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
-    }
+    private function flash(string $type, string $message): void { \App\Core\Flash::set($type, $message); }
 
     public function index(): void
     {

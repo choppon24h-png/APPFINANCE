@@ -26,10 +26,7 @@ class PatrimonyController extends Controller
     }
 
     /** Mensagem de retorno para a próxima tela (mesmo padrão dos outros controllers). */
-    private function flash(string $type, string $message): void
-    {
-        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
-    }
+    private function flash(string $type, string $message): void { \App\Core\Flash::set($type, $message); }
 
     public function index(): void
     {

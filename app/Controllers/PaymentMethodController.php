@@ -120,5 +120,5 @@ class PaymentMethodController extends Controller
         ];
     }
 
-    private function flash(string $type, string $message): void { $_SESSION['flash'] = ['type' => $type, 'message' => $message]; }
+    private function flash(string $type, string $message): void { \App\Core\Flash::set($type, $message); }
 }

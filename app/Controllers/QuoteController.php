@@ -129,8 +129,5 @@ class QuoteController extends Controller
         $this->redirect($destino);
     }
 
-    private function flash(string $tipo, string $mensagem): void
-    {
-        $_SESSION['flash'] = ['type' => $tipo, 'message' => $mensagem];
-    }
+    private function flash(string $tipo, string $mensagem): void { \App\Core\Flash::set($tipo, $mensagem); }
 }

@@ -57,7 +57,7 @@ class DashboardController extends Controller
     public function dismissOnboarding(): void
     {
         (new Onboarding())->dismiss((int) Auth::user()->id);
-        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Tudo bem! O manual fica no menu, abaixo de Suporte técnico, quando precisar.'];
+        \App\Core\Flash::set('success', 'Tudo bem! O manual fica no menu, abaixo de Suporte técnico, quando precisar.');
         $this->redirect('/dashboard');
     }
 
