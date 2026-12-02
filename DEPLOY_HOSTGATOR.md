@@ -259,6 +259,11 @@ Lançamentos. **Esta rodada tem migration.**
    SQL avulso e recarregue — o script só cria a tabela `events` e a coluna
    `transactions.event_id`, sem apagar nada.
 6. **Menu + Novo sem reação**: `app.js` em cache. Force a atualização (Ctrl+F5).
+7. **Planos personalizados**: o módulo **Eventos** entrou no catálogo de módulos
+   (`App\Support\PlanModules`, agora 10). Planos criados antes desta rodada guardam a
+   lista de módulos escolhida e **não** incluem o novo módulo — abra
+   **Administração → Planos**, edite o plano e marque **Eventos**. O Plano Livre
+   (`modules NULL`) já libera tudo, sem precisar fazer nada.
 
 ## Rodada 01/12/2026 — filtro de período em Lançamentos (sem migration)
 O filtro de `/lancamentos` deixou de ter "de/até" fixos: agora é um **seletor de
