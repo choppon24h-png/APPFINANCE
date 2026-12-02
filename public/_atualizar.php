@@ -191,6 +191,14 @@ const MIGRACOES = [
             'transactions' => ['event_id'],
         ],
     ],
+    '0019_features_ai.sql' => [
+        'label'   => '0019 — funcionalidades extras, campanhas e leitura com IA',
+        'tables'  => ['app_settings', 'ai_providers', 'plan_features', 'feature_overrides',
+                      'feature_usage', 'feature_usage_log'],
+        'columns' => [
+            'users' => ['ai_opt_out'],
+        ],
+    ],
 ];
 
 /**

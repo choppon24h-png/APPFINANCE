@@ -149,6 +149,16 @@ class Schema
                 'transactions' => ['event_id'],
             ],
         ],
+        [
+            'file'  => '0019_features_ai.sql',
+            'label' => '0019 (funcionalidades extras, campanhas e leitura de documentos com IA)',
+            'tables' => ['app_settings', 'ai_providers', 'plan_features', 'feature_overrides',
+                         'feature_usage', 'feature_usage_log'],
+            'columns' => [
+                'users' => ['ai_opt_out'],
+            ],
+            'min_rows' => ['ai_providers' => 2],
+        ],
     ];
 
     /** Nome do arquivo da migration que criou a tabela (para a tela de erro). */
@@ -171,6 +181,12 @@ class Schema
         'voucher_redemptions'          => '0017_plans_vouchers.sql',
         'plan_settings'                => '0017_plans_vouchers.sql',
         'events'                       => '0018_events.sql',
+        'app_settings'                 => '0019_features_ai.sql',
+        'ai_providers'                 => '0019_features_ai.sql',
+        'plan_features'                => '0019_features_ai.sql',
+        'feature_overrides'            => '0019_features_ai.sql',
+        'feature_usage'                => '0019_features_ai.sql',
+        'feature_usage_log'            => '0019_features_ai.sql',
     ];
 
     /** Lista de migrations conhecidas (arquivo + rotulo). */
